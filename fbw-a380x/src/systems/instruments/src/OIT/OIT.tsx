@@ -112,7 +112,6 @@ export class OIT extends DisplayComponent<OitProps> {
       // Switching domain hides the page being edited, so ESC cancels the edit
       this.avncsOrFltOps.sub(() => publishKey(this.props.bus, this.side, 'ESC')),
       this.oskField.sub((field) => {
-        // Measured unshifted, as moving between fields with the keyboard up would otherwise include the old shift
         this.contentTransform.set('');
         // The text is centred within the field's box, so the whole box is kept clear of the keyboard
         const box = field?.closest('.mfd-input-field-container') ?? field;
@@ -133,7 +132,6 @@ export class OIT extends DisplayComponent<OitProps> {
     );
   }
 
-  // Treat dismiss as Enter so the typed value is kept (ESC would discard)
   private readonly onOskKey = (key: string, text: string) =>
     publishKey(this.props.bus, this.side, key === 'DISMISS' ? 'ENT' : text);
 
