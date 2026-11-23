@@ -22,7 +22,7 @@ function box(field: HTMLElement): DOMRect {
   return (field.parentElement ?? field).getBoundingClientRect();
 }
 
-function focusedField(root: ParentNode & Node): HTMLElement | null {
+export function focusedField(root: ParentNode & Node): HTMLElement | null {
   const field = document.activeElement;
   return field instanceof HTMLElement && root.contains(field) && field.matches(InputField.FOCUSABLE_SELECTOR)
     ? field
