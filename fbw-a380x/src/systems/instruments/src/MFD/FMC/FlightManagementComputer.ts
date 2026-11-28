@@ -890,10 +890,8 @@ export class FlightManagementComputer implements FmcInterface {
       this.addMessageToQueue(NXFictionalMessages.noNavigraphUser, undefined, undefined);
       throw new Error('No Navigraph username provided');
     }
-
-    this.simBriefOfp = await SimBriefUplinkAdapter.downloadOfpForUserID(navigraphUsername, overrideSimBriefUserID);
-
     try {
+      this.simBriefOfp = await SimBriefUplinkAdapter.downloadOfpForUserID(navigraphUsername, overrideSimBriefUserID);
       this.cpnyFplnRequestedForPlan.set(intoPlan);
       await SimBriefUplinkAdapter.uplinkFlightPlanFromSimbrief(
         this,
