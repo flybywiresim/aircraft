@@ -30,6 +30,10 @@ enum EtpMessage {
 }
 
 export class MfdFmsFplnEquiTimePoint extends FmsPage {
+  private readonly bearingsAndTrackTrueReferenced = Subject.create(false);
+  private readonly bearingTrackUnit = this.bearingsAndTrackTrueReferenced
+    .map((v) => (v ? '°T' : '°'))
+    .withLifecycle(this.defaultLifecycle);
   private readonly timeToEtp = Subject.create('--:--');
   private readonly timeHeader = Subject.create('');
   private readonly distanceToEtp = Subject.create<number | null>(null);
@@ -85,6 +89,7 @@ export class MfdFmsFplnEquiTimePoint extends FmsPage {
 
   private update() {
     const etp = this.props.fmcService.master.getEquitimePoint();
+    this.bearingsAndTrackTrueReferenced.set(etp.bearingAndTrackTrue());
     this.timeHeader.set(this.props.fmcService.master.getTimePredictionHeader().padEnd(4, '\xa0'));
     const etpEtaSeconds = etp.pposTimeToEtp !== undefined ? etp.pposTimeToEtp * 3600 : null;
     this.timeToEtp.set(this.props.fmcService.master.formatEta(etpEtaSeconds));
@@ -246,6 +251,7 @@ export class MfdFmsFplnEquiTimePoint extends FmsPage {
               this.props.fmcService.master.showFmsErrorMessage(e.type, e.details);
             }}
             etpMessage={this.etpNotAvailable}
+            bearingOrTrackUnit={this.bearingTrackUnit}
           ></MfdEtpRefInfo>
         </div>
         <div class="mfd-etp-ref-info-container right">
@@ -270,6 +276,7 @@ export class MfdFmsFplnEquiTimePoint extends FmsPage {
               this.props.fmcService.master.showFmsErrorMessage(e.type, e.details);
             }}
             etpMessage={this.etpNotAvailable}
+            bearingOrTrackUnit={this.bearingTrackUnit}
           ></MfdEtpRefInfo>
         </div>
         <div class={{ 'mfd-fpln-etp-info': true, 'no-border': this.etpNotAvailable }}>
@@ -328,6 +335,7 @@ export interface MfdEtpRefInfoProps extends ComponentProps {
   onWindModified: (direction: number | null, speed: number | null) => void;
   errorHandler: (error: A380FmsError) => void;
   etpMessage: Subscribable<boolean>;
+  bearingOrTrackUnit: Subscribable<string>;
 }
 
 export class MfdEtpRefInfo extends LifecycleComponent<MfdEtpRefInfoProps> {
@@ -341,6 +349,7 @@ export class MfdEtpRefInfo extends LifecycleComponent<MfdEtpRefInfoProps> {
           timeToFix={this.props.timeToFix}
           isFromEtp={false}
           left={this.props.left}
+          bearingOrTrackUnit={this.props.bearingOrTrackUnit}
         ></MfdEtpBrgDistanceTimeToFixInfo>
         <div class="etp-ppos-ref-line"></div>
         <div class="etp-triangle-pointing-down mfd-fpln-etp-ppos-line-etp-triangle"></div>
@@ -424,6 +433,7 @@ export class MfdEtpRefInfo extends LifecycleComponent<MfdEtpRefInfoProps> {
           isFromEtp={true}
           left={this.props.left}
           etpNotAvail={this.props.etpMessage}
+          bearingOrTrackUnit={this.props.bearingOrTrackUnit}
         ></MfdEtpBrgDistanceTimeToFixInfo>
         <div class={{ 'mfd-etp-from-etp-vertical-line': true, left: this.props.left, right: !this.props.left }}></div>
         <div class={{ 'mfd-etp-from-etp-horizontal-line': true, left: this.props.left, right: !this.props.left }}></div>
@@ -440,6 +450,7 @@ export interface MfdEtpBrgDistanceTimeProps extends ComponentProps {
   isFromEtp: boolean;
   left: boolean;
   etpNotAvail?: Subscribable<boolean>;
+  bearingOrTrackUnit: Subscribable<string>;
 }
 
 export class MfdEtpBrgDistanceTimeToFixInfo extends LifecycleComponent<MfdEtpBrgDistanceTimeProps> {
@@ -499,7 +510,7 @@ export class MfdEtpBrgDistanceTimeToFixInfo extends LifecycleComponent<MfdEtpBrg
                     .withLifecycle(this.defaultLifecycle),
                 }}
               >
-                °
+                {this.props.bearingOrTrackUnit}
               </span>
             </div>
             <div class="fr">

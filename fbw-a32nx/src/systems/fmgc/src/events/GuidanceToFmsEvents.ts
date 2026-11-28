@@ -5,4 +5,9 @@ export interface GuidanceToFmsEvents {
    * Null if selected speed is not available.
    */
   fg_selected_speed: number | null;
+
+  /**
+   * Whether true referenced has been selected by the crew.
+   */
+  true_heading_selected: boolean;
 }

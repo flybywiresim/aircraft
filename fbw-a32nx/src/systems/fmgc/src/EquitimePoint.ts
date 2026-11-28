@@ -1,7 +1,7 @@
 // Copyright (c) 2026 FlyByWire Simulations
 //
 // SPDX-License-Identifier: GPL-3.0
-import { Airport, Fix, MathUtils } from '@flybywiresim/fbw-sdk';
+import { Airport, Fix, MagVar, MathUtils } from '@flybywiresim/fbw-sdk';
 import { Accessible, AeroMath, ClockEvents, ConsumerValue, EventBus, UnitType, Value } from '@microsoft/msfs-sdk';
 import { FlightPlanInterface } from './flightplanning/FlightPlanInterface';
 import { bearingTo, Coordinates, distanceTo } from 'msfs-geo';
@@ -78,6 +78,11 @@ export class EquitimePoint {
   private readonly isEtpRecomputingDueToInputChange = Value.create(false);
 
   private readonly etpSequenced = Value.create(false);
+
+  private readonly trueRefSelected = ConsumerValue.create(
+    this.bus.getSubscriber<GuidanceToFmsEvents>().on('true_heading_selected'),
+    false,
+  );
 
   constructor(
     private readonly bus: EventBus,
@@ -343,18 +348,17 @@ export class EquitimePoint {
     return this.pilotEnteredReferenceFix2 !== undefined;
   }
 
-  /** Bearing from the current A/C position to reference fix 1, in degrees true, or undefined */
+  /** Bearing from the current A/C position to reference fix 1, in degrees true or magentic, or undefined */
   get pposBearingToReferenceFix1(): number | undefined {
     const ppos = this.navigation.getPpos();
 
     if (!ppos || !this.referenceFix1) {
       return undefined;
     }
-
-    return bearingTo(ppos, this.referenceFix1.location);
+    return this.calculateMagneticOrTrue(ppos, this.referenceFix1.location);
   }
 
-  /** Bearing from the current A/C position to reference fix 2, in degrees true, or undefined */
+  /** Bearing from the current A/C position to reference fix 2, in degrees true or magentic, or undefined */
   get pposBearingToReferenceFix2(): number | undefined {
     const ppos = this.navigation.getPpos();
 
@@ -362,7 +366,7 @@ export class EquitimePoint {
       return undefined;
     }
 
-    return bearingTo(ppos, this.referenceFix2.location);
+    return this.calculateMagneticOrTrue(ppos, this.referenceFix2.location);
   }
 
   /** Distance from the current A/C position to reference fix 1, in nautical miles, or undefined */
@@ -397,22 +401,21 @@ export class EquitimePoint {
     return this.result.pposTimeToRef2;
   }
 
-  /** Bearing from the ETP to reference fix 1, in degrees true, or undefined */
+  /** Bearing from the ETP to reference fix 1, in degrees true or magentic, or undefined */
   get etpBearingToReferenceFix1(): number | undefined {
     if (!this.result.etp || !this.referenceFix1) {
       return undefined;
     }
 
-    return bearingTo(this.result.etp[0], this.referenceFix1.location);
+    return this.calculateMagneticOrTrue(this.result.etp[0], this.referenceFix1.location);
   }
 
-  /** Bearing from the ETP to reference fix 2, in degrees true, or undefined */
+  /** Bearing from the ETP to reference fix 2, in degrees true or magentic, or undefined */
   get etpBearingToReferenceFix2(): number | undefined {
     if (!this.result.etp || !this.referenceFix2) {
       return undefined;
     }
-
-    return bearingTo(this.result.etp[0], this.referenceFix2.location);
+    return this.calculateMagneticOrTrue(this.result.etp[0], this.referenceFix2.location);
   }
 
   /** Distance from the ETP to reference fix 1, in nautical miles, or undefined */
@@ -484,6 +487,13 @@ export class EquitimePoint {
   }
 
   /**
+   * Gets whetther the bearing and tracks are true north referenced instead of magentic heading.
+   */
+  bearingAndTrackTrue(): boolean {
+    return this.trueRefSelected.get();
+  }
+
+  /**
    * Computes the time to fly from one coordinate to another, taking into account the wind and true airspeed.
    * @param from the starting coordinates
    * @param to the destination coordinates
@@ -527,5 +537,11 @@ export class EquitimePoint {
     this.setFixWindVector(fix, undefined);
     this.reset(true);
     this.resetPposTimeToRef(fix);
+  }
+
+  private calculateMagneticOrTrue(origin: Coordinates, destination: Coordinates) {
+    const isTrue = this.trueRefSelected.get();
+    const trueBearing = bearingTo(origin, destination);
+    return isTrue ? trueBearing : MagVar.trueToMagnetic(trueBearing, MagVar.get(origin) ?? 0);
   }
 }

@@ -77,16 +77,15 @@ export class WindUtils {
     v1: WindVector,
     out: WindVector,
   ): WindVector {
+    // Use the direction or magnitude of one of the vectors if the other is undefined.
+    const vectorDirectionToUse =
+      v0.direction === undefined || v1.direction === undefined ? v0.direction ?? v1.direction : undefined;
+    const vectorMagnitudeToUse =
+      v0.magnitude === undefined || v1.magnitude === undefined ? v0.magnitude ?? v1.magnitude : undefined;
     return copyWindVector(
       {
-        direction:
-          v0.direction === undefined || v1.direction === undefined
-            ? undefined
-            : WindUtils.interpolateDirection(x, x0, x1, v0.direction, v1.direction),
-        magnitude:
-          v0.magnitude === undefined || v1.magnitude === undefined
-            ? undefined
-            : MathUtils.interpolate(x, x0, x1, v0.magnitude, v1.magnitude),
+        direction: vectorDirectionToUse ?? WindUtils.interpolateDirection(x, x0, x1, v0.direction!, v1.direction!),
+        magnitude: vectorMagnitudeToUse ?? MathUtils.interpolate(x, x0, x1, v0.magnitude!, v1.magnitude!),
       },
       out,
     );
