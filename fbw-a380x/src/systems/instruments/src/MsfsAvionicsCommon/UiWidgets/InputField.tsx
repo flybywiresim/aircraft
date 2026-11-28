@@ -696,7 +696,7 @@ export class InputField<
           <div
             ref={this.spanningDivRef}
             class="mfd-input-field-text-input-container"
-            style={`justify-content: ${this.alignTextSub.get()};`}
+            style={{'justify-content': this.alignTextSub}}
           >
             <span
               ref={this.textInputRef}
