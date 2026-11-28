@@ -2238,7 +2238,7 @@ export class FlightManagementComputer implements FmcInterface {
     }
   }
 
-  getTimePredictionHeader(forPlan: FlightPlanIndex): 'UTC' | 'TIME' {
+  getTimePredictionHeader(forPlan = FlightPlanIndex.Active): 'UTC' | 'TIME' {
     const phase = this.flightPhase.get();
     const plan = this.flightPlanInterface.has(forPlan) ? this.flightPlanInterface.get(forPlan) : null;
     const ett = plan?.performanceData.estimatedTakeoffTime.get() ?? null;
