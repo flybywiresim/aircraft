@@ -269,6 +269,7 @@ export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInte
   private toSpeedsNotInserted = false;
   private toSpeedsTooLow = false;
   private vSpeedDisagree = false;
+  private readonly trueRefRegisteredSimVar = RegisteredSimVar.createBoolean('L:A32NX_FMGC_TRUE_REF');
   public isTrueRefMode = false;
 
   public onAirport = () => {};
@@ -447,12 +448,14 @@ export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInte
 
   private readonly fgSelectedSpeed = MappedSubject.create(
     ([fgDiscreteWord5, fgSpeedSel1, fgSpeedSel2]) => {
-      return fgDiscreteWord5.isNormalOperation() ? fgSpeedSel1.valueOr(fgSpeedSel2.valueOr(null)) : null;
+      return fgDiscreteWord5.bitValueOr(20, false) ? fgSpeedSel1.valueOr(fgSpeedSel2.valueOr(null)) : null;
     },
     this.fmgcDiscreteWord5,
     Arinc429LocalVarConsumerSubject.create(this.bus.getSubscriber<A32NXFgBusEvents>().on('fmgc_selected_speed_1')),
     Arinc429LocalVarConsumerSubject.create(this.bus.getSubscriber<A32NXFgBusEvents>().on('fmgc_selected_speed_2')),
   );
+
+  private readonly managedSpeedActive = this.fmgcDiscreteWord5.map((v) => v.bitValueOr(19, false));
 
   constructor(public readonly bus: EventBus) {
     FMCMainDisplay.DEBUG_INSTANCE = this;
@@ -647,6 +650,9 @@ export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInte
       this.fgSelectedSpeed.sub((v) => {
         this.bus.getPublisher<GuidanceToFmsEvents>().pub('fg_selected_speed', v);
       }),
+      this.managedSpeedActive.sub((v) => {
+        this.bus.getPublisher<GuidanceToFmsEvents>().pub('managed_speed_active', v ?? false);
+      }),
     );
   }
 
@@ -811,7 +817,7 @@ export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInte
 
     updateComponents(deltaTime);
 
-    this.isTrueRefMode = SimVar.GetSimVarValue('L:A32NX_FMGC_TRUE_REF', 'boolean');
+    this.isTrueRefMode = this.trueRefRegisteredSimVar.get();
     const flightPhaseManagerDelta = this.flightPhaseUpdateThrottler.canUpdate(deltaTime);
     if (flightPhaseManagerDelta !== -1) {
       this.flightPhaseManager.shouldActivateNextPhase(flightPhaseManagerDelta);
@@ -820,7 +826,6 @@ export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInte
     if (this.fmsUpdateThrottler.canUpdate(deltaTime) !== -1) {
       this.checkSpeedLimit();
       this.navigation.update(deltaTime);
-      this.getGW();
       this.checkGWParams();
       this.toSpeedsChecks();
       this.thrustReductionAccelerationChecks();
@@ -4532,18 +4537,6 @@ export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInte
   //TODO: Can this be util?
   public getCG() {
     return SimVar.GetSimVarValue('CG PERCENT', 'Percent over 100') * 100;
-  }
-
-  //TODO: make this util or local var?
-  /** @deprecated Sim AP is not used! */
-  private isAirspeedManaged() {
-    return SimVar.GetSimVarValue('AUTOPILOT SPEED SLOT INDEX', 'number') === 2;
-  }
-
-  //TODO: make this util or local var?
-  /** @deprecated Sim AP is not used! */
-  private isAltitudeManaged() {
-    return SimVar.GetSimVarValue('AUTOPILOT ALTITUDE SLOT INDEX', 'number') === 2;
   }
 
   /**

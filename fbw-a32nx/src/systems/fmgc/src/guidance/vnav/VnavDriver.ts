@@ -30,10 +30,11 @@ import {
   VerticalWaypointPrediction,
 } from './profile/NavGeometryProfile';
 import { LegType, MathUtils } from '@flybywiresim/fbw-sdk';
-import { EventBus } from '@microsoft/msfs-sdk';
+import { ConsumerSubject, EventBus } from '@microsoft/msfs-sdk';
 import { FlightPlanIndex } from '../../flightplanning/FlightPlanManager';
 import { VnavConfig } from './VnavConfig';
 import { isLeg } from '../../flightplanning/legs/FlightPlanLeg';
+import { GuidanceToFmsEvents } from '../../events/GuidanceToFmsEvents';
 
 export class VnavDriver implements GuidanceComponent {
   version: number = 0;
@@ -71,6 +72,14 @@ export class VnavDriver implements GuidanceComponent {
   private requestDescentProfileRecomputation: boolean = false;
 
   private prevMcduPredReadyToDisplay = false;
+
+  /**
+   * Used to invalidate the vertical profile on speed auto control changes.
+   */
+  private readonly managedSpeedActive = ConsumerSubject.create(
+    this.bus.getSubscriber<GuidanceToFmsEvents>().on('managed_speed_active'),
+    false,
+  ).sub((_v) => this.invalidateFlightPlanProfile());
 
   constructor(
     private readonly bus: EventBus,
@@ -143,7 +152,6 @@ export class VnavDriver implements GuidanceComponent {
     this.constraintReader.updateFlightPlan();
 
     if (geometry.legs.size <= 0 || !this.computationParametersObserver.canComputeProfile()) {
-      //TODO: Performance data changes (approach page, zfw etc.) should also trigger a reset before recomputation of the predictions. Speed auto control changes too (selected vs managed).
       this.reset();
       return;
     }
@@ -153,6 +161,7 @@ export class VnavDriver implements GuidanceComponent {
     this.currentMcduSpeedProfile?.update(this.constraintReader.distanceToPresentPosition);
 
     // No predictions in go around phase
+    //TODO: Performance data changes (approach page, zfw etc.) should also trigger a reset before recomputation of the predictions.
     if (newParameters.flightPhase !== FmgcFlightPhase.GoAround) {
       this.profileManager.computeTacticalMcduPath();
     } else if (this.mcduProfile?.isReadyToDisplay) {

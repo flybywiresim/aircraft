@@ -7,6 +7,11 @@ export interface GuidanceToFmsEvents {
   fg_selected_speed: number | null;
 
   /**
+   * Whether the managed speed is active.
+   */
+  managed_speed_active: boolean;
+
+  /**
    * Whether true referenced has been selected by the crew.
    */
   true_heading_selected: boolean;

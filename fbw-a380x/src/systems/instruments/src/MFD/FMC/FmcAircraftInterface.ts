@@ -306,6 +306,8 @@ export class FmcAircraftInterface {
 
   private readonly trueRefSelected = this.masterPrimFgWord5.map((v) => v.bitValueOr(13, false));
 
+  private readonly managedSpeedActive = this.masterPrimFgWord5.map((v) => v.bitValueOr(17, null));
+
   constructor(
     private bus: EventBus,
     private fmc: FlightManagementComputer,
@@ -478,6 +480,9 @@ export class FmcAircraftInterface {
       }),
       this.selectedSpeed.sub((v) => {
         this.bus.getPublisher<GuidanceToFmsEvents>().pub('fg_selected_speed', v);
+      }),
+      this.managedSpeedActive.sub((v) => {
+        this.bus.getPublisher<GuidanceToFmsEvents>().pub('managed_speed_active', v ?? false);
       }),
     );
     // Simvar subs
@@ -1860,7 +1865,7 @@ export class FmcAircraftInterface {
   }
 
   isAirspeedManaged(): boolean | null {
-    return this.masterPrimFgWord5.get().bitValueOr(17, null);
+    return this.managedSpeedActive.get();
   }
 
   getTime(): number | null {
