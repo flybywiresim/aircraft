@@ -86,7 +86,7 @@ import { EquitimePoint } from '@fmgc/EquitimePoint';
 export interface FmsErrorMessage {
   message: McduMessage;
   messageText: string;
-  backgroundColor: 'white' | 'amber' | 'cyan'; // Whether the message should be colored.
+  backgroundAmber?: boolean; // Whether the message should be colored as amber, otherwise as white.
   cleared: boolean; // If message has been cleared from footer
   isResolvedOverride: () => boolean;
   onClearOverride: () => void;
@@ -1360,7 +1360,7 @@ export class FlightManagementComputer implements FmcInterface {
     const msg: FmsErrorMessage = {
       message: _message,
       messageText: details ? message.text.concat('\n').concat(details) : message.text,
-      backgroundColor: message.isAmber ? 'amber' : 'white',
+      backgroundAmber: message.isAmber,
       cleared: false,
       onClearOverride: isTypeIIMessage(message) ? message.onClear : () => {},
       isResolvedOverride: isTypeIIMessage(message) ? message.isResolved : () => false,

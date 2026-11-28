@@ -22,6 +22,7 @@ import { WaypointEntryUtils } from '@fmgc/flightplanning/WaypointEntryUtils';
 import { NXSystemMessages } from '../../../../shared/NXSystemMessages';
 import { FmsError } from '@fmgc/FmsError';
 import { ReturnButtonFooter } from '../../../common/ReturnButtonFooter';
+import { Footer } from '../../../common/Footer';
 
 enum EtpMessage {
   NO_ETP = 'ETP NOT FOUND',
@@ -295,6 +296,14 @@ export class MfdFmsFplnEquiTimePoint extends FmsPage {
           visible={true}
           onReturnClicked={() => this.props.mfd.uiService.navigateBack()}
         ></ReturnButtonFooter>
+        {/* FIXME: FOOTER should be handled on the subsystem side, not per page*/}
+        <Footer
+          bus={this.props.bus}
+          mfd={this.props.mfd}
+          fmcService={this.props.fmcService}
+          positionFixed={true}
+          flightPlanInterface={this.props.fmcService.master.flightPlanInterface}
+        />
       </>
     );
   }

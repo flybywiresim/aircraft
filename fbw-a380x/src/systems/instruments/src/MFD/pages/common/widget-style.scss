@@ -78,7 +78,7 @@
 
 .mfd-button {
   display: flex;
-  font-size: 22px;
+  font-size: 23px;
   background-color: $display-mfd-darker-grey;
   color: $display-white;
   font-family: "FBW-Display-EIS-A380-SlashedZero", monospace;
@@ -95,7 +95,8 @@
 }
 
 .mfd-button:hover {
-  border-color: $display-cyan;
+  border-color: $display-cyan; /*FIXME: The border should change to 5px on hover but that will shift all existing button elements. */
+
 }
 
 .mfd-button.disabled {

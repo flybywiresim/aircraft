@@ -1,18 +1,29 @@
-import { DisplayComponent, FSComponent, Subscription, Subject, VNode } from '@microsoft/msfs-sdk';
+// Copyright (c) 2024-2026 FlyByWire Simulations
+//
+// SPDX-License-Identifier: GPL-3.0
+import { FSComponent, Subscription, Subject, VNode, LifecycleComponent, Value } from '@microsoft/msfs-sdk';
 import { AbstractMfdPageProps } from '../../MFD';
 import { Button } from '../../../MsfsAvionicsCommon/UiWidgets/Button';
 
-export class Footer extends DisplayComponent<AbstractMfdPageProps> {
+export interface FooterProps extends AbstractMfdPageProps {
+  /** Whether to enforce a fixed position on the MFD, default false.
+   * Kept for legacy pages compability, all new pages should enforce it true. */
+  positionFixed?: boolean;
+}
+
+export class Footer extends LifecycleComponent<FooterProps> {
   // Make sure to collect all subscriptions here, otherwise page navigation doesn't work.
   protected readonly subs = [] as Subscription[];
 
-  private readonly buttonRef = FSComponent.createRef<Button>();
-
   private readonly buttonText = Subject.create('MSG\nLIST');
 
-  private readonly messageRef = FSComponent.createRef<HTMLSpanElement>();
+  private readonly messageText = Subject.create<string | null>(null);
 
-  private readonly messageToBeCleared = Subject.create<boolean>(false);
+  private readonly messageToBeCleared = Value.create(false);
+
+  private readonly messageWhite = Subject.create(false);
+
+  private readonly messageAmber = Subject.create(false);
 
   public onAfterRender(node: VNode): void {
     super.onAfterRender(node);
@@ -20,26 +31,13 @@ export class Footer extends DisplayComponent<AbstractMfdPageProps> {
     if (this.props.fmcService.master) {
       this.subs.push(
         this.props.fmcService.master.fmsErrors.sub((_, __, ___, arr) => {
-          const ind = arr.findIndex((el) => !el.cleared);
-
-          if (ind > -1 && this.messageRef.getOrDefault()) {
-            this.messageToBeCleared.set(true);
-            this.messageRef.instance.textContent = arr[ind].messageText;
-
-            if (arr[ind].backgroundColor === 'white') {
-              this.messageRef.instance.style.backgroundColor = '#ffffff';
-            } else if (arr[ind].backgroundColor === 'cyan') {
-              this.messageRef.instance.style.backgroundColor = '#00ffff';
-            } else if (arr[ind].backgroundColor === 'amber') {
-              this.messageRef.instance.style.backgroundColor = '#e68000';
-            }
-            this.buttonText.set('CLEAR\nINFO');
-          } else {
-            this.messageToBeCleared.set(false);
-            this.messageRef.instance.textContent = '';
-            this.messageRef.instance.style.backgroundColor = 'none';
-            this.buttonText.set('MSG\nLIST');
-          }
+          const msg = arr.find((el) => !el.cleared);
+          this.messageToBeCleared.set(true);
+          this.messageText.set(msg?.messageText ?? null);
+          this.messageWhite.set(!msg?.backgroundAmber);
+          this.messageAmber.set(msg?.backgroundAmber ?? false);
+          this.buttonText.set(msg ? 'CLEAR\nINFO' : 'MSG\nLIST');
+          this.messageToBeCleared.set(msg !== undefined);
         }, true),
       );
     }
@@ -54,10 +52,11 @@ export class Footer extends DisplayComponent<AbstractMfdPageProps> {
 
   render(): VNode {
     return (
-      <div class="mfd-footer">
+      <div class={{ 'mfd-footer': true, fixed: this.props.positionFixed ?? false, legacy: !this.props.positionFixed }}>
         <Button
-          ref={this.buttonRef}
-          buttonStyle="width: 100px;"
+          buttonStyle={`width: 100px; ${
+            this.props.positionFixed ? 'height= 60px; position:absolute; left: 4.5px; top: 1px;' : ''
+          }`}
           label={<span style="white-space: pre">{this.buttonText}</span>}
           onClick={() => {
             if (this.messageToBeCleared.get()) {
@@ -67,8 +66,21 @@ export class Footer extends DisplayComponent<AbstractMfdPageProps> {
             }
           }}
         />
-        <div class="mfd-footer-message-area">
-          <span ref={this.messageRef} />
+        <div
+          class={{
+            'mfd-footer-message-area': true,
+            white: this.messageWhite,
+            amber: this.messageAmber,
+            legacy: !this.props.positionFixed,
+            fixed: this.props.positionFixed ?? false,
+          }}
+          style={{
+            visibility: this.messageText
+              .map((v) => (v !== null ? 'inherit' : 'hidden'))
+              .withLifecycle(this.defaultLifecycle),
+          }}
+        >
+          <span>{this.messageText}</span>
         </div>
       </div>
     );
