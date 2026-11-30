@@ -13,18 +13,26 @@ void Bcm::update(double deltaTime, bool faultActive, bool bcsYellowPowered, bool
   isActive = !powerSupplyFault && !discreteInputs.prim1Inhibit && !discreteInputs.prim3Inhibit && !discreteInputs.sec1Inhibit &&
              !discreteInputs.sec3Inhibit;
 
-  auto stickPitchCommand = std::fmax(std::fmin(analogInputs.captPitchStickPos + analogInputs.foPitchStickPos, 1), -1);
-  auto stickRollCommand = std::fmax(std::fmin(analogInputs.captRollStickPos + analogInputs.foRollStickPos, 1), -1);
+  if (isActive) {
+    auto stickPitchCommand = std::fmax(std::fmin(analogInputs.captPitchStickPos + analogInputs.foPitchStickPos, 1), -1);
+    auto stickRollCommand = std::fmax(std::fmin(analogInputs.captRollStickPos + analogInputs.foRollStickPos, 1), -1);
 
-  // TODO Add pitch and yaw damping.
-  etaCommand = std::fmax(std::fmin(-30. * stickPitchCommand, 20), -30);
-  zetaCommand = -30. * analogInputs.rudderPedalPos;
-  auto xiCommand = -30. * stickRollCommand;
-  xiCommandLeft = std::fmax(std::fmin(-xiCommand, 20), -30);
-  xiCommandRight = std::fmax(std::fmin(xiCommand, 20), -30);
+    // TODO Add pitch and yaw damping.
+    etaCommand = std::fmax(std::fmin(-30. * stickPitchCommand, 20), -30);
+    zetaCommand = -30. * analogInputs.rudderPedalPos;
+    auto xiCommand = -30. * stickRollCommand;
+    xiCommandLeft = std::fmax(std::fmin(-xiCommand, 20), -30);
+    xiCommandRight = std::fmax(std::fmin(xiCommand, 20), -30);
 
-  const auto absRateC = 0.25;
-  thsRateCommand = discreteInputs.pitchTrimDownPressed ? absRateC : (discreteInputs.pitchTrimUpPressed ? -absRateC : 0);
+    const auto absRateC = 0.25;
+    thsRateCommand = discreteInputs.pitchTrimDownPressed ? absRateC : (discreteInputs.pitchTrimUpPressed ? -absRateC : 0);
+  } else {
+    etaCommand = 0;
+    zetaCommand = 0;
+    xiCommandLeft = 0;
+    xiCommandRight = 0;
+    thsRateCommand = 0;
+  }
 
   updateOutputs();
 }
