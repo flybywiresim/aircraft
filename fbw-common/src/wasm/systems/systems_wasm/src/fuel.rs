@@ -26,11 +26,17 @@ pub(super) fn fuel_pumps(
                 // TODO: this event expects 2 parameters:
                 // 0: pump index
                 // 1: status (0 = off, 1 = on, 2 = auto)
-                builder.on_change(
+                //
+                // The NaN starting value forces the command to be sent once
+                // after startup, so that a pump the simulator restored as
+                // active is reconciled with the FQMS command even when that
+                // command never changes from its initial OFF value.
+                builder.on_change_with_starting_values(
                     ExecuteOn::PostTick,
                     vec![Variable::Aspect(format!(
                         "FUEL_PUMP_{pump_index}_ACTIVE_COMMAND"
                     ))],
+                    vec![f64::NAN],
                     Box::new(move |_, new_values| {
                         let pump_state = new_values[0] as _;
                         trigger_key_event_ex1(
@@ -69,11 +75,17 @@ pub(super) fn fuel_valves(
                 // This event expects 2 parameters:
                 // 0: valve index
                 // 1: status (0 = closed, 1 = open)
-                builder.on_change(
+                //
+                // The NaN starting value forces the command to be sent once
+                // after startup, so that a valve the simulator restored as
+                // open is reconciled with the FQMS command even when that
+                // command never changes from its initial CLOSED value.
+                builder.on_change_with_starting_values(
                     ExecuteOn::PostTick,
                     vec![Variable::Aspect(format!(
                         "FUEL_VALVE_{valve_index}_OPEN_COMMAND"
                     ))],
+                    vec![f64::NAN],
                     Box::new(move |_, new_values| {
                         let valve_state = new_values[0] as _;
                         trigger_key_event_ex1(
