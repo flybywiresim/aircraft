@@ -118,6 +118,9 @@ export abstract class OitFltOpsContainer extends DisplayComponent<OitFltOpsConta
     );
 
     this.subscriptions.push(
+      this.props.displayUnitRef.instance.isOn.pipe(this.interactionMode, (on) =>
+        on ? InteractionMode.KeyboardOn : InteractionMode.KeyboardOff,
+      ),
       this.uiService.activeUri.sub((uri) => {
         this.activeUriChanged(uri);
       }),

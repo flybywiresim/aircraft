@@ -77,6 +77,9 @@ export abstract class OitAvncsContainer extends DisplayComponent<OitAvncsContain
     super.onAfterRender(node);
 
     this.subscriptions.push(
+      this.props.displayUnitRef.instance.isOn.pipe(this.interactionMode, (on) =>
+        on ? InteractionMode.KeyboardOn : InteractionMode.KeyboardOff,
+      ),
       this.uiService.activeUri.sub((uri) => {
         this.activeUriChanged(uri);
       }),

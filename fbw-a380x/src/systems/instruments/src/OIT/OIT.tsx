@@ -39,7 +39,7 @@ export interface AbstractOitAvncsPageProps extends ComponentProps {
 
 export type OisDomain = 'nss-avncs' | 'flt-ops';
 
-export interface OitProps {
+export interface OitProps extends ComponentProps {
   readonly bus: EventBus;
   readonly instrument: BaseInstrument;
   readonly captOrFo: 'CAPT' | 'FO';
@@ -63,7 +63,7 @@ export class OIT extends DisplayComponent<OitProps> {
     domainSwitch ? 'nss-avncs' : 'flt-ops',
   );
 
-  private readonly displayUnitRef = FSComponent.createRef<OitDisplayUnit>();
+  public readonly displayUnitRef = FSComponent.createRef<OitDisplayUnit>();
 
   public onAfterRender(node: VNode): void {
     super.onAfterRender(node);

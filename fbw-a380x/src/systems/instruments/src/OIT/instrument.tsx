@@ -73,9 +73,11 @@ class OitInstrument implements FsInstrument {
     this.backplane.init();
 
     const oit = document.getElementById('OIT_CONTENT');
+    const oitRef = FSComponent.createRef<OIT>();
 
     FSComponent.render(
       <OIT
+        ref={oitRef}
         bus={this.bus}
         instrument={this.instrument}
         captOrFo={this.instrument.instrumentIndex === 1 ? 'CAPT' : 'FO'}
@@ -87,11 +89,14 @@ class OitInstrument implements FsInstrument {
     );
 
     const side = this.instrument.instrumentIndex === 1 ? 'L' : 'R';
+    // The keyboard is switched off with its OIT (FCOM DSC-46-20-20-40)
+    const oitOn = oitRef.instance.displayUnitRef.instance.isOn;
+    const accepts = () => oitOn.get();
 
-    new HEventKeyPublisher(this.bus, 'A380X_LAPTOP_KEYBOARD', side);
+    new HEventKeyPublisher(this.bus, 'A380X_LAPTOP_KEYBOARD', side, accepts);
 
     if (oit) {
-      new PcKeyboardPublisher(oit, this.bus, side);
+      new PcKeyboardPublisher(oit, this.bus, side, accepts);
     }
 
     // Remove "instrument didn't load" text
