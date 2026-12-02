@@ -1,4 +1,4 @@
-// Copyright (c) 2023-2024 FlyByWire Simulations
+// Copyright (c) 2023-2026 FlyByWire Simulations
 // SPDX-License-Identifier: GPL-3.0
 
 import {
@@ -179,6 +179,8 @@ export class Oanc<T extends number> extends DisplayComponent<OancProps<T>> {
   private arpCoordinates = Subject.create<Coordinates | null>(null);
 
   private canvasCenterCoordinates: Coordinates | null = null;
+
+  private requestedAirportIcao = '';
 
   private readonly dataAirportName = Subject.create('');
 
@@ -441,13 +443,7 @@ export class Oanc<T extends number> extends DisplayComponent<OancProps<T>> {
     this.sub
       .on('oans_display_airport')
       .whenChanged()
-      .handle((airport) => {
-        if (this.oansPerformanceModeHide.get()) {
-          this.dataAirportIcao.set(airport);
-        } else {
-          this.loadAirportMap(airport);
-        }
-      });
+      .handle((airport) => this.loadAirportMap(airport));
 
     this.sub
       .on('oans_performance_mode_hide')
@@ -461,8 +457,8 @@ export class Oanc<T extends number> extends DisplayComponent<OancProps<T>> {
     this.oansPerformanceModeHide.sub((hide) => {
       if (hide) {
         this.unloadAirportMap(true);
-      } else if (this.dataAirportIcao.get()) {
-        this.loadAirportMap(this.dataAirportIcao.get(), true);
+      } else if (this.requestedAirportIcao) {
+        this.loadAirportMap(this.requestedAirportIcao, true);
       }
     });
 
@@ -616,6 +612,8 @@ export class Oanc<T extends number> extends DisplayComponent<OancProps<T>> {
 
   public unloadAirportMap(performanceModeUnload: boolean = false) {
     this.opId++;
+    this.dataLoading = false;
+    this.airportLoading.set(false);
 
     if (!performanceModeUnload) {
       this.btvUtils.clearSelection();
@@ -627,6 +625,9 @@ export class Oanc<T extends number> extends DisplayComponent<OancProps<T>> {
 
     this.arpCoordinates.set(null);
     this.data = undefined;
+    this.dataAirportName.set('');
+    this.dataAirportIcao.set('');
+    this.dataAirportIata.set('');
     this.aircraftWithinAirport.set(false);
 
     this.btvUtils.transmitRwyAheadAdvisory(false, '', true);
@@ -638,23 +639,20 @@ export class Oanc<T extends number> extends DisplayComponent<OancProps<T>> {
    * @returns
    */
   public async loadAirportMap(icao: string, performanceModeUnload: boolean = false) {
-    this.dataLoading = true;
-    this.airportLoading.set(true);
+    this.requestedAirportIcao = icao;
+    if (this.oansPerformanceModeHide.get()) {
+      return;
+    }
 
     this.unloadAirportMap(performanceModeUnload);
 
-    const opId = this.opId;
-
     if (!icao) {
-      this.dataLoading = false;
-      this.airportLoading.set(false);
-
-      this.dataAirportName.set('');
-      this.dataAirportIcao.set('');
-      this.dataAirportIata.set('');
-
       return;
     }
+
+    const opId = this.opId;
+    this.dataLoading = true;
+    this.airportLoading.set(true);
 
     const includeFeatureTypes: FeatureType[] = Object.values(LAYER_SPECIFICATIONS).reduce(
       (acc, it) => [
