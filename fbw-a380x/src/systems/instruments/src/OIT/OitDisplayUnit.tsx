@@ -78,6 +78,8 @@ export class OitDisplayUnit extends DisplayComponent<DisplayUnitProps & Componen
 
   public readonly powered = Subject.create(false);
 
+  public readonly isOn = this.state.map((state) => state === DisplayUnitState.On);
+
   private readonly brightness = ConsumerSubject.create(
     this.sub.on(this.props.displayUnitId === OitDisplayUnitID.CaptOit ? 'potentiometerCaptain' : 'potentiometerFo'),
     75,
@@ -157,6 +159,7 @@ export class OitDisplayUnit extends DisplayComponent<DisplayUnitProps & Componen
     );
 
     this.subs.push(
+      this.isOn,
       this.brightness,
       this.nssAnsu1Failed,
       this.nssAnsu2Failed,

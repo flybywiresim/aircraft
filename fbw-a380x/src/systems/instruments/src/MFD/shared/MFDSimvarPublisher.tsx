@@ -1,7 +1,7 @@
-import { EfisSide } from '@flybywiresim/fbw-sdk';
 import { EventBus, SimVarDefinition, SimVarPublisher, SimVarValueType } from '@microsoft/msfs-sdk';
+import { KccuSimVarDefinitions, KccuSimVars } from '../../MsfsAvionicsCommon/SimVarTypes';
 
-export type MfdSimvars = {
+export type MfdSimvars = KccuSimVars & {
   coldDark: number;
   elec: boolean;
   elecFo: boolean;
@@ -15,8 +15,6 @@ export type MfdSimvars = {
   adirs3MaintWord: number;
   leftMfdInView: boolean;
   rightMfdInView: boolean;
-  kccuOnL: boolean;
-  kccuOnR: boolean;
   xpdrAvail: boolean;
   xpdrCode: number;
   xpdrState: number;
@@ -40,11 +38,6 @@ export type MfdSimvars = {
   gpws2Failed: boolean;
 };
 
-export type InternalKccuKeyEvent = {
-  /** First element: Side on which KCCU was pressed, Second element: key string */
-  kccuKeyEvent: [EfisSide, string];
-};
-
 export enum MfdVars {
   coldDark = 'L:A32NX_COLD_AND_DARK_SPAWN',
   elec = 'L:A32NX_ELEC_AC_ESS_BUS_IS_POWERED',
@@ -59,8 +52,6 @@ export enum MfdVars {
   adirs3MaintWord = 'L:A32NX_ADIRS_IR_3_MAINT_WORD',
   leftMfdInView = 'IS CAMERA RAY INTERSECT WITH NODE:1',
   rightMfdInView = 'IS CAMERA RAY INTERSECT WITH NODE:2',
-  kccuOnL = 'L:A32NX_KCCU_L_KBD_ON_OFF',
-  kccuOnR = 'L:A32NX_KCCU_R_KBD_ON_OFF',
   xpdrAvail = 'TRANSPONDER AVAILABLE',
   xpdrCode = 'TRANSPONDER CODE:1',
   xpdrState = 'TRANSPONDER STATE:1',
@@ -87,6 +78,7 @@ export enum MfdVars {
 /** A publisher to poll and publish nav/com simvars. */
 export class MfdSimvarPublisher extends SimVarPublisher<MfdSimvars> {
   private static simvars = new Map<keyof MfdSimvars, SimVarDefinition>([
+    ...KccuSimVarDefinitions,
     ['elec', { name: MfdVars.elec, type: SimVarValueType.Bool }],
     ['elecFo', { name: MfdVars.elecFo, type: SimVarValueType.Bool }],
     ['potentiometerCaptain', { name: MfdVars.potentiometerCaptain, type: SimVarValueType.Number }],
@@ -99,8 +91,6 @@ export class MfdSimvarPublisher extends SimVarPublisher<MfdSimvars> {
     ['adirs3MaintWord', { name: MfdVars.adirs3MaintWord, type: SimVarValueType.Number }],
     ['leftMfdInView', { name: MfdVars.leftMfdInView, type: SimVarValueType.Bool }],
     ['rightMfdInView', { name: MfdVars.rightMfdInView, type: SimVarValueType.Bool }],
-    ['kccuOnL', { name: MfdVars.kccuOnL, type: SimVarValueType.Bool }],
-    ['kccuOnR', { name: MfdVars.kccuOnR, type: SimVarValueType.Bool }],
     ['xpdrAvail', { name: MfdVars.xpdrAvail, type: SimVarValueType.Bool }],
     ['xpdrCode', { name: MfdVars.xpdrCode, type: SimVarValueType.Number }],
     ['xpdrState', { name: MfdVars.xpdrState, type: SimVarValueType.Enum }],
