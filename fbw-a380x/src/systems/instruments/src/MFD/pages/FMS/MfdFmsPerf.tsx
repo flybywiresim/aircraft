@@ -1372,7 +1372,7 @@ export class MfdFmsPerf extends FmsFlightPlanPage<MfdFmsPerfProps> {
                   mandatory={this.crzFlIsMandatory}
                   value={this.crzFl}
                   errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                  keyConsumer={this.props.mfd.keyConsumer}
+                  hEventConsumer={this.props.mfd.hEventConsumer}
                   interactionMode={this.props.mfd.interactionMode}
                 />
               </div>
@@ -1448,7 +1448,7 @@ export class MfdFmsPerf extends FmsFlightPlanPage<MfdFmsPerfProps> {
                       inactive={this.toPageInactive}
                       value={this.toShift}
                       errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                      keyConsumer={this.props.mfd.keyConsumer}
+                      hEventConsumer={this.props.mfd.hEventConsumer}
                       interactionMode={this.props.mfd.interactionMode}
                     />
                   </div>
@@ -1468,7 +1468,7 @@ export class MfdFmsPerf extends FmsFlightPlanPage<MfdFmsPerfProps> {
                         value={this.toV1}
                         alignText="flex-end"
                         errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                        keyConsumer={this.props.mfd.keyConsumer}
+                        hEventConsumer={this.props.mfd.hEventConsumer}
                         interactionMode={this.props.mfd.interactionMode}
                       />
                     </div>
@@ -1530,7 +1530,7 @@ export class MfdFmsPerf extends FmsFlightPlanPage<MfdFmsPerfProps> {
                         value={this.toVR}
                         alignText="flex-end"
                         errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                        keyConsumer={this.props.mfd.keyConsumer}
+                        hEventConsumer={this.props.mfd.hEventConsumer}
                         interactionMode={this.props.mfd.interactionMode}
                       />
                     </div>
@@ -1562,7 +1562,7 @@ export class MfdFmsPerf extends FmsFlightPlanPage<MfdFmsPerfProps> {
                         value={this.toV2}
                         alignText="flex-end"
                         errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                        keyConsumer={this.props.mfd.keyConsumer}
+                        hEventConsumer={this.props.mfd.hEventConsumer}
                         interactionMode={this.props.mfd.interactionMode}
                       />
                     </div>
@@ -1643,7 +1643,7 @@ export class MfdFmsPerf extends FmsFlightPlanPage<MfdFmsPerfProps> {
                         inactive={this.toPageInactive}
                         value={this.toFlexTemp}
                         errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                        keyConsumer={this.props.mfd.keyConsumer}
+                        hEventConsumer={this.props.mfd.hEventConsumer}
                         interactionMode={this.props.mfd.interactionMode}
                       />
                     </div>
@@ -1663,7 +1663,7 @@ export class MfdFmsPerf extends FmsFlightPlanPage<MfdFmsPerfProps> {
                         containerStyle="width: 100px;"
                         numberOfDigitsForInputField={3}
                         alignLabels="flex-start"
-                        keyConsumer={this.props.mfd.keyConsumer}
+                        hEventConsumer={this.props.mfd.hEventConsumer}
                         interactionMode={this.props.mfd.interactionMode}
                       />
                     </div>
@@ -1708,7 +1708,7 @@ export class MfdFmsPerf extends FmsFlightPlanPage<MfdFmsPerfProps> {
                       containerStyle="width: 75px;"
                       numberOfDigitsForInputField={1}
                       alignLabels="center"
-                      keyConsumer={this.props.mfd.keyConsumer}
+                      hEventConsumer={this.props.mfd.hEventConsumer}
                       interactionMode={this.props.mfd.interactionMode}
                     />
                   </div>
@@ -1730,7 +1730,7 @@ export class MfdFmsPerf extends FmsFlightPlanPage<MfdFmsPerfProps> {
                       readonlyValue={this.takeoffThsFor}
                       alignText="flex-end"
                       errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                      keyConsumer={this.props.mfd.keyConsumer}
+                      hEventConsumer={this.props.mfd.hEventConsumer}
                       interactionMode={this.props.mfd.interactionMode}
                     />
                   </div>
@@ -1758,7 +1758,7 @@ export class MfdFmsPerf extends FmsFlightPlanPage<MfdFmsPerfProps> {
                       numberOfDigitsForInputField={8}
                       alignLabels="center"
                       containerStyle="width: 200px;"
-                      keyConsumer={this.props.mfd.keyConsumer}
+                      hEventConsumer={this.props.mfd.hEventConsumer}
                       interactionMode={this.props.mfd.interactionMode}
                     />
                   </div>
@@ -1786,7 +1786,7 @@ export class MfdFmsPerf extends FmsFlightPlanPage<MfdFmsPerfProps> {
                       numberOfDigitsForInputField={10}
                       alignLabels="center"
                       containerStyle="width: 225px;"
-                      keyConsumer={this.props.mfd.keyConsumer}
+                      hEventConsumer={this.props.mfd.hEventConsumer}
                       interactionMode={this.props.mfd.interactionMode}
                     />
                   </div>
@@ -1811,7 +1811,7 @@ export class MfdFmsPerf extends FmsFlightPlanPage<MfdFmsPerfProps> {
                       containerStyle="width: 150px;"
                       alignText="flex-end"
                       errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                      keyConsumer={this.props.mfd.keyConsumer}
+                      hEventConsumer={this.props.mfd.hEventConsumer}
                       interactionMode={this.props.mfd.interactionMode}
                     />
                   </div>
@@ -1845,7 +1845,7 @@ export class MfdFmsPerf extends FmsFlightPlanPage<MfdFmsPerfProps> {
                         containerStyle="width: 110px;"
                         alignText="flex-end"
                         errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                        keyConsumer={this.props.mfd.keyConsumer}
+                        hEventConsumer={this.props.mfd.hEventConsumer}
                         interactionMode={this.props.mfd.interactionMode}
                       />
                     </div>
@@ -1892,7 +1892,7 @@ export class MfdFmsPerf extends FmsFlightPlanPage<MfdFmsPerfProps> {
                       containerStyle="width: 150px;"
                       alignText="flex-end"
                       errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                      keyConsumer={this.props.mfd.keyConsumer}
+                      hEventConsumer={this.props.mfd.hEventConsumer}
                       interactionMode={this.props.mfd.interactionMode}
                     />
                   </div>
@@ -1926,7 +1926,7 @@ export class MfdFmsPerf extends FmsFlightPlanPage<MfdFmsPerfProps> {
                         containerStyle="width: 110px;"
                         alignText="flex-end"
                         errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                        keyConsumer={this.props.mfd.keyConsumer}
+                        hEventConsumer={this.props.mfd.hEventConsumer}
                         interactionMode={this.props.mfd.interactionMode}
                       />
                     </div>
@@ -1974,7 +1974,7 @@ export class MfdFmsPerf extends FmsFlightPlanPage<MfdFmsPerfProps> {
                         containerStyle="width: 150px;"
                         alignText="flex-end"
                         errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                        keyConsumer={this.props.mfd.keyConsumer}
+                        hEventConsumer={this.props.mfd.hEventConsumer}
                         interactionMode={this.props.mfd.interactionMode}
                       />
                     </div>
@@ -2002,7 +2002,7 @@ export class MfdFmsPerf extends FmsFlightPlanPage<MfdFmsPerfProps> {
                       containerStyle="width: 150px;"
                       alignText="flex-end"
                       errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                      keyConsumer={this.props.mfd.keyConsumer}
+                      hEventConsumer={this.props.mfd.hEventConsumer}
                       interactionMode={this.props.mfd.interactionMode}
                     />
                   </div>
@@ -2023,7 +2023,7 @@ export class MfdFmsPerf extends FmsFlightPlanPage<MfdFmsPerfProps> {
                       containerStyle="width: 150px;"
                       alignText="flex-end"
                       errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                      keyConsumer={this.props.mfd.keyConsumer}
+                      hEventConsumer={this.props.mfd.hEventConsumer}
                       interactionMode={this.props.mfd.interactionMode}
                     />
                   </div>
@@ -2065,7 +2065,7 @@ export class MfdFmsPerf extends FmsFlightPlanPage<MfdFmsPerfProps> {
                       containerStyle="width: 175px; margin-right: 15px;"
                       numberOfDigitsForInputField={7}
                       alignLabels="center"
-                      keyConsumer={this.props.mfd.keyConsumer}
+                      hEventConsumer={this.props.mfd.hEventConsumer}
                       interactionMode={this.props.mfd.interactionMode}
                     />
                     <span class="mfd-label mfd-spacing-right">CI</span>
@@ -2083,7 +2083,7 @@ export class MfdFmsPerf extends FmsFlightPlanPage<MfdFmsPerfProps> {
                       containerStyle="width: 75px;"
                       alignText="center"
                       errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                      keyConsumer={this.props.mfd.keyConsumer}
+                      hEventConsumer={this.props.mfd.hEventConsumer}
                       interactionMode={this.props.mfd.interactionMode}
                     />
                   </div>
@@ -2105,7 +2105,7 @@ export class MfdFmsPerf extends FmsFlightPlanPage<MfdFmsPerfProps> {
                       containerStyle="width: 125px;"
                       numberOfDigitsForInputField={4}
                       alignLabels="center"
-                      keyConsumer={this.props.mfd.keyConsumer}
+                      hEventConsumer={this.props.mfd.hEventConsumer}
                       interactionMode={this.props.mfd.interactionMode}
                     />
                   </div>
@@ -2134,7 +2134,7 @@ export class MfdFmsPerf extends FmsFlightPlanPage<MfdFmsPerfProps> {
                         containerStyle="width: 150px; margin-left: 15px;"
                         alignText="flex-end"
                         errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                        keyConsumer={this.props.mfd.keyConsumer}
+                        hEventConsumer={this.props.mfd.hEventConsumer}
                         interactionMode={this.props.mfd.interactionMode}
                       />
                     </div>
@@ -2168,7 +2168,7 @@ export class MfdFmsPerf extends FmsFlightPlanPage<MfdFmsPerfProps> {
                           }
                           alignText="flex-end"
                           errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                          keyConsumer={this.props.mfd.keyConsumer}
+                          hEventConsumer={this.props.mfd.hEventConsumer}
                           interactionMode={this.props.mfd.interactionMode}
                         />
                       }
@@ -2252,7 +2252,7 @@ export class MfdFmsPerf extends FmsFlightPlanPage<MfdFmsPerfProps> {
                       containerStyle="width: 150px;"
                       alignText="flex-end"
                       errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                      keyConsumer={this.props.mfd.keyConsumer}
+                      hEventConsumer={this.props.mfd.hEventConsumer}
                       interactionMode={this.props.mfd.interactionMode}
                     />
                   </div>
@@ -2286,7 +2286,7 @@ export class MfdFmsPerf extends FmsFlightPlanPage<MfdFmsPerfProps> {
                         containerStyle="width: 110px;"
                         alignText="flex-end"
                         errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                        keyConsumer={this.props.mfd.keyConsumer}
+                        hEventConsumer={this.props.mfd.hEventConsumer}
                         interactionMode={this.props.mfd.interactionMode}
                       />
                     </div>
@@ -2340,7 +2340,7 @@ export class MfdFmsPerf extends FmsFlightPlanPage<MfdFmsPerfProps> {
                       containerStyle="width: 150px;"
                       alignText="flex-end"
                       errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                      keyConsumer={this.props.mfd.keyConsumer}
+                      hEventConsumer={this.props.mfd.hEventConsumer}
                       interactionMode={this.props.mfd.interactionMode}
                     />
                   </div>
@@ -2374,7 +2374,7 @@ export class MfdFmsPerf extends FmsFlightPlanPage<MfdFmsPerfProps> {
                         containerStyle="width: 110px;"
                         alignText="flex-end"
                         errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                        keyConsumer={this.props.mfd.keyConsumer}
+                        hEventConsumer={this.props.mfd.hEventConsumer}
                         interactionMode={this.props.mfd.interactionMode}
                       />
                     </div>
@@ -2420,7 +2420,7 @@ export class MfdFmsPerf extends FmsFlightPlanPage<MfdFmsPerfProps> {
                         containerStyle="width: 150px;"
                         alignText="flex-end"
                         errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                        keyConsumer={this.props.mfd.keyConsumer}
+                        hEventConsumer={this.props.mfd.hEventConsumer}
                         interactionMode={this.props.mfd.interactionMode}
                       />
                     </div>
@@ -2470,7 +2470,7 @@ export class MfdFmsPerf extends FmsFlightPlanPage<MfdFmsPerfProps> {
                       containerStyle="width: 150px;"
                       alignText="flex-end"
                       errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                      keyConsumer={this.props.mfd.keyConsumer}
+                      hEventConsumer={this.props.mfd.hEventConsumer}
                       interactionMode={this.props.mfd.interactionMode}
                     />
                   </div>
@@ -2505,7 +2505,7 @@ export class MfdFmsPerf extends FmsFlightPlanPage<MfdFmsPerfProps> {
                       containerStyle="width: 175px; margin-right: 15px;"
                       numberOfDigitsForInputField={7}
                       alignLabels="center"
-                      keyConsumer={this.props.mfd.keyConsumer}
+                      hEventConsumer={this.props.mfd.hEventConsumer}
                       interactionMode={this.props.mfd.interactionMode}
                     />
                     <span class="mfd-label mfd-spacing-right">CI</span>
@@ -2523,7 +2523,7 @@ export class MfdFmsPerf extends FmsFlightPlanPage<MfdFmsPerfProps> {
                       containerStyle="width: 75px;"
                       alignText="center"
                       errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                      keyConsumer={this.props.mfd.keyConsumer}
+                      hEventConsumer={this.props.mfd.hEventConsumer}
                       interactionMode={this.props.mfd.interactionMode}
                     />
                   </div>
@@ -2610,7 +2610,7 @@ export class MfdFmsPerf extends FmsFlightPlanPage<MfdFmsPerfProps> {
                           readonlyValue={this.cruisePreSelectedMachDisplay}
                           alignText="flex-end"
                           errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                          keyConsumer={this.props.mfd.keyConsumer}
+                          hEventConsumer={this.props.mfd.hEventConsumer}
                           interactionMode={this.props.mfd.interactionMode}
                         />
                       }
@@ -2637,7 +2637,7 @@ export class MfdFmsPerf extends FmsFlightPlanPage<MfdFmsPerfProps> {
                           readonlyValue={this.cruisePreSelectedSpeedKnotsDisplay}
                           alignText="flex-end"
                           errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                          keyConsumer={this.props.mfd.keyConsumer}
+                          hEventConsumer={this.props.mfd.hEventConsumer}
                           interactionMode={this.props.mfd.interactionMode}
                         />
                       }
@@ -2802,7 +2802,7 @@ export class MfdFmsPerf extends FmsFlightPlanPage<MfdFmsPerfProps> {
                       containerStyle="width: 175px; margin-right: 15px;"
                       numberOfDigitsForInputField={7}
                       alignLabels="center"
-                      keyConsumer={this.props.mfd.keyConsumer}
+                      hEventConsumer={this.props.mfd.hEventConsumer}
                       interactionMode={this.props.mfd.interactionMode}
                     />
                     <span class="mfd-label mfd-spacing-right">CI</span>
@@ -2821,7 +2821,7 @@ export class MfdFmsPerf extends FmsFlightPlanPage<MfdFmsPerfProps> {
                       containerStyle="width: 75px;"
                       alignText="center"
                       errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                      keyConsumer={this.props.mfd.keyConsumer}
+                      hEventConsumer={this.props.mfd.hEventConsumer}
                       interactionMode={this.props.mfd.interactionMode}
                     />
                   </div>
@@ -2844,7 +2844,7 @@ export class MfdFmsPerf extends FmsFlightPlanPage<MfdFmsPerfProps> {
                       containerStyle="width: 175px;"
                       alignText="flex-end"
                       errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                      keyConsumer={this.props.mfd.keyConsumer}
+                      hEventConsumer={this.props.mfd.hEventConsumer}
                       interactionMode={this.props.mfd.interactionMode}
                     />
                   </div>
@@ -2869,7 +2869,7 @@ export class MfdFmsPerf extends FmsFlightPlanPage<MfdFmsPerfProps> {
                         containerStyle="width: 150px; margin-left: 15px;"
                         alignText="flex-end"
                         errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                        keyConsumer={this.props.mfd.keyConsumer}
+                        hEventConsumer={this.props.mfd.hEventConsumer}
                         interactionMode={this.props.mfd.interactionMode}
                       />
                     </div>
@@ -2901,7 +2901,7 @@ export class MfdFmsPerf extends FmsFlightPlanPage<MfdFmsPerfProps> {
                           value={this.desManagedMachTarget}
                           alignText="flex-end"
                           errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                          keyConsumer={this.props.mfd.keyConsumer}
+                          hEventConsumer={this.props.mfd.hEventConsumer}
                           interactionMode={this.props.mfd.interactionMode}
                         />
                       }
@@ -2928,7 +2928,7 @@ export class MfdFmsPerf extends FmsFlightPlanPage<MfdFmsPerfProps> {
                           value={this.desManagedSpdTarget}
                           alignText="flex-end"
                           errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                          keyConsumer={this.props.mfd.keyConsumer}
+                          hEventConsumer={this.props.mfd.hEventConsumer}
                           interactionMode={this.props.mfd.interactionMode}
                         />
                       }
@@ -3043,7 +3043,7 @@ export class MfdFmsPerf extends FmsFlightPlanPage<MfdFmsPerfProps> {
                             readonlyValue={this.approachWindDirection}
                             alignText="center"
                             errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                            keyConsumer={this.props.mfd.keyConsumer}
+                            hEventConsumer={this.props.mfd.hEventConsumer}
                             interactionMode={this.props.mfd.interactionMode}
                             disabled={this.isDestAirportMissing}
                           />
@@ -3057,7 +3057,7 @@ export class MfdFmsPerf extends FmsFlightPlanPage<MfdFmsPerfProps> {
                             containerStyle="margin-left: 10px;"
                             alignText="center"
                             errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                            keyConsumer={this.props.mfd.keyConsumer}
+                            hEventConsumer={this.props.mfd.hEventConsumer}
                             interactionMode={this.props.mfd.interactionMode}
                           />
                         </div>
@@ -3090,7 +3090,7 @@ export class MfdFmsPerf extends FmsFlightPlanPage<MfdFmsPerfProps> {
                           containerStyle="width: 125px;"
                           alignText="flex-end"
                           errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                          keyConsumer={this.props.mfd.keyConsumer}
+                          hEventConsumer={this.props.mfd.hEventConsumer}
                           interactionMode={this.props.mfd.interactionMode}
                           disabled={this.isDestAirportMissing}
                         />
@@ -3115,7 +3115,7 @@ export class MfdFmsPerf extends FmsFlightPlanPage<MfdFmsPerfProps> {
                           containerStyle="width: 125px;"
                           alignText="flex-end"
                           errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                          keyConsumer={this.props.mfd.keyConsumer}
+                          hEventConsumer={this.props.mfd.hEventConsumer}
                           interactionMode={this.props.mfd.interactionMode}
                           disabled={this.isDestAirportMissing}
                         />
@@ -3135,7 +3135,7 @@ export class MfdFmsPerf extends FmsFlightPlanPage<MfdFmsPerfProps> {
                           containerStyle="width: 150px;"
                           alignText="flex-end"
                           errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                          keyConsumer={this.props.mfd.keyConsumer}
+                          hEventConsumer={this.props.mfd.hEventConsumer}
                           interactionMode={this.props.mfd.interactionMode}
                         />
                       </div>
@@ -3154,7 +3154,7 @@ export class MfdFmsPerf extends FmsFlightPlanPage<MfdFmsPerfProps> {
                               containerStyle="width: 150px;"
                               alignText="flex-end"
                               errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                              keyConsumer={this.props.mfd.keyConsumer}
+                              hEventConsumer={this.props.mfd.hEventConsumer}
                               interactionMode={this.props.mfd.interactionMode}
                             />
                           }
@@ -3240,7 +3240,7 @@ export class MfdFmsPerf extends FmsFlightPlanPage<MfdFmsPerfProps> {
                           enteredByPilot={this.approachVappPilotEntry}
                           alignText="flex-end"
                           errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                          keyConsumer={this.props.mfd.keyConsumer}
+                          hEventConsumer={this.props.mfd.hEventConsumer}
                           interactionMode={this.props.mfd.interactionMode}
                         />
                       </div>
@@ -3272,7 +3272,7 @@ export class MfdFmsPerf extends FmsFlightPlanPage<MfdFmsPerfProps> {
                       containerStyle="width: 110px;"
                       alignText="flex-start"
                       errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                      keyConsumer={this.props.mfd.keyConsumer}
+                      hEventConsumer={this.props.mfd.hEventConsumer}
                       interactionMode={this.props.mfd.interactionMode}
                     />
                   </div>
@@ -3334,7 +3334,7 @@ export class MfdFmsPerf extends FmsFlightPlanPage<MfdFmsPerfProps> {
                         containerStyle="width: 150px;"
                         alignText="flex-end"
                         errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                        keyConsumer={this.props.mfd.keyConsumer}
+                        hEventConsumer={this.props.mfd.hEventConsumer}
                         interactionMode={this.props.mfd.interactionMode}
                       />
                     </div>
@@ -3358,7 +3358,7 @@ export class MfdFmsPerf extends FmsFlightPlanPage<MfdFmsPerfProps> {
                         containerStyle="width: 150px;"
                         alignText="flex-end"
                         errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                        keyConsumer={this.props.mfd.keyConsumer}
+                        hEventConsumer={this.props.mfd.hEventConsumer}
                         interactionMode={this.props.mfd.interactionMode}
                       />
                     </div>
@@ -3380,7 +3380,7 @@ export class MfdFmsPerf extends FmsFlightPlanPage<MfdFmsPerfProps> {
                         containerStyle="width: 150px;"
                         alignText="flex-end"
                         errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                        keyConsumer={this.props.mfd.keyConsumer}
+                        hEventConsumer={this.props.mfd.hEventConsumer}
                         interactionMode={this.props.mfd.interactionMode}
                       />
                     </div>

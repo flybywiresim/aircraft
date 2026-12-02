@@ -250,7 +250,7 @@ class AirwayLine extends DisplayComponent<AirwayLineProps> {
             class="yellow-when-disabled"
             disabled={this.viaFieldDisabled}
             errorHandler={(e) => this.props.fmc.showFmsErrorMessage(e.type)}
-            keyConsumer={this.props.mfd.keyConsumer}
+            hEventConsumer={this.props.mfd.hEventConsumer}
             interactionMode={this.props.mfd.interactionMode}
           />
         </div>
@@ -323,7 +323,7 @@ class AirwayLine extends DisplayComponent<AirwayLineProps> {
             class="yellow-when-disabled"
             disabled={this.toFieldDisabled}
             errorHandler={(e) => this.props.fmc.showFmsErrorMessage(e.type)}
-            keyConsumer={this.props.mfd.keyConsumer}
+            hEventConsumer={this.props.mfd.hEventConsumer}
             interactionMode={this.props.mfd.interactionMode}
           />
         </div>

@@ -350,7 +350,7 @@ export class MfdFmsPositionIrs extends FmsPage<MfdFmsPositionIrsProps> {
               alignText="flex-end"
               containerStyle="width: 150px; margin-left: 10px;"
               errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-              keyConsumer={this.props.mfd.keyConsumer}
+              hEventConsumer={this.props.mfd.hEventConsumer}
               interactionMode={this.props.mfd.interactionMode}
             />
           </div>

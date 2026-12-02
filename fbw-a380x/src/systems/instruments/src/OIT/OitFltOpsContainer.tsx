@@ -58,7 +58,7 @@ export abstract class OitFltOpsContainer extends DisplayComponent<OitFltOpsConta
 
   private readonly side = this.props.captOrFo === 'CAPT' ? 'L' : 'R';
 
-  public readonly keyConsumer = keyEvents(this.props.bus, this.side);
+  public readonly hEventConsumer = keyEvents(this.props.bus, this.side);
   public readonly interactionMode = Subject.create<InteractionMode>(InteractionMode.KeyboardOn);
 
   private readonly topRef = FSComponent.createRef<HTMLDivElement>();

@@ -92,7 +92,7 @@ export interface MfdDisplayInterface {
 
   get uiService(): MfdUiService;
 
-  keyConsumer: Consumer<string>;
+  hEventConsumer: Consumer<string>;
 
   interactionMode: Subscribable<InteractionMode>;
 
@@ -118,7 +118,7 @@ export class MfdComponent
     return this.#uiService;
   }
 
-  public readonly keyConsumer = keyEvents(this.props.bus, this.side);
+  public readonly hEventConsumer = keyEvents(this.props.bus, this.side);
 
   private readonly fmsDataKnob = ConsumerSubject.create(this.sub.on('fmsDataKnob').whenChanged(), 0);
 
@@ -258,7 +258,7 @@ export class MfdComponent
     this.kccu.init();
 
     this.subs.push(
-      this.keyConsumer.handle((key) => {
+      this.hEventConsumer.handle((key) => {
         const root = this.topRef.instance;
         if (DropdownListNavigation.handleFocusedKey(root, key)) {
           return;

@@ -52,7 +52,7 @@ export class MfdAtccomConnect extends DisplayComponent<MfdAtccomConnectProps> {
                 alignLabels="center"
                 numberOfDigitsForInputField={4}
                 tmpyActive={Subject.create(false)}
-                keyConsumer={this.props.mfd.keyConsumer}
+                hEventConsumer={this.props.mfd.hEventConsumer}
                 interactionMode={this.props.mfd.interactionMode}
               />
             </div>

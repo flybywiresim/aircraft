@@ -54,7 +54,7 @@ export interface InputFieldProps<T, U = T, S = T extends U ? true : false> exten
   /** Whether the temporary flight plan is active and should color this field yellow */
   tmpyActive?: Subscribable<boolean>;
   /** Keys for this side, from every input method */
-  keyConsumer: Consumer<string>;
+  hEventConsumer: Consumer<string>;
   /** When the keyboard is switched off, fields do not capture the PC keyboard from MSFS */
   interactionMode: Subscribable<InteractionMode>;
 
@@ -568,7 +568,7 @@ export class InputField<
       }),
     );
 
-    this.props.keyConsumer
+    this.props.hEventConsumer
       .handle((key) => {
         if (this.props.onKey?.(key) || !this.isFocused.get()) {
           return;

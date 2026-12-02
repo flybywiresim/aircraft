@@ -202,7 +202,7 @@ export class MfdFmsFplnHold extends FmsFlightPlanPage<MfdFmsFplnHoldProps> {
                 dataEntryFormat={new InboundCourseFormat()}
                 tmpyActive={this.tmpyActive}
                 errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                keyConsumer={this.props.mfd.keyConsumer}
+                hEventConsumer={this.props.mfd.hEventConsumer}
                 interactionMode={this.props.mfd.interactionMode}
               />
             </div>
@@ -234,7 +234,7 @@ export class MfdFmsFplnHold extends FmsFlightPlanPage<MfdFmsFplnHoldProps> {
                     value={this.legTime}
                     tmpyActive={this.tmpyActive}
                     errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                    keyConsumer={this.props.mfd.keyConsumer}
+                    hEventConsumer={this.props.mfd.hEventConsumer}
                     interactionMode={this.props.mfd.interactionMode}
                   />
                 </div>
@@ -244,7 +244,7 @@ export class MfdFmsFplnHold extends FmsFlightPlanPage<MfdFmsFplnHoldProps> {
                     value={this.legDistance}
                     tmpyActive={this.tmpyActive}
                     errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                    keyConsumer={this.props.mfd.keyConsumer}
+                    hEventConsumer={this.props.mfd.hEventConsumer}
                     interactionMode={this.props.mfd.interactionMode}
                   />
                 </div>

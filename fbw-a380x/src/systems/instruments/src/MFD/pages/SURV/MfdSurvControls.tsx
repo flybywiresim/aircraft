@@ -296,7 +296,7 @@ export class MfdSurvControls extends DisplayComponent<MfdSurvControlsProps> {
                       this.props.fmcService.master.showFmsErrorMessage(e.type, e.details);
                     }
                   }}
-                  keyConsumer={this.props.mfd.keyConsumer}
+                  hEventConsumer={this.props.mfd.hEventConsumer}
                   interactionMode={this.props.mfd.interactionMode}
                   alignText={'center'}
                 />

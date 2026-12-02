@@ -177,7 +177,7 @@ export class MfdFmsFplnDirectTo extends FmsFlightPlanPage<MfdFmsFplnDirectToProp
                     }}
                     numberOfDigitsForInputField={7}
                     tmpyActive={this.tmpyActive}
-                    keyConsumer={this.props.mfd.keyConsumer}
+                    hEventConsumer={this.props.mfd.hEventConsumer}
                     interactionMode={this.props.mfd.interactionMode}
                   />
                 </div>

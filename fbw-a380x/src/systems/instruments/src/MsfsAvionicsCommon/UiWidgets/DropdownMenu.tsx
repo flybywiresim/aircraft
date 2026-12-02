@@ -37,7 +37,7 @@ interface DropdownMenuProps extends ComponentProps {
   numberOfDigitsForInputField?: number;
   tmpyActive?: Subscribable<boolean>;
   /** Keys for this side, from every input method */
-  keyConsumer: Consumer<string>;
+  hEventConsumer: Consumer<string>;
   /** When the keyboard is switched off, fields do not capture the PC keyboard from MSFS */
   interactionMode: Subscribable<InteractionMode>;
 
@@ -318,7 +318,7 @@ export class DropdownMenu extends DisplayComponent<DropdownMenuProps> {
               disabled={this.disabled}
               handleFocusBlurExternally
               tmpyActive={this.tmpyActive}
-              keyConsumer={this.props.keyConsumer}
+              hEventConsumer={this.props.hEventConsumer}
               interactionMode={this.props.interactionMode}
               errorHandler={() => {}}
             />

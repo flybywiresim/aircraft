@@ -251,7 +251,7 @@ export class OansControlPanel extends DisplayComponent<OansProps> {
 
   private readonly activeDatabase = Subject.create('30DEC-27JAN');
 
-  public keyConsumer = keyEvents(this.props.bus, this.props.side);
+  public hEventConsumer = keyEvents(this.props.bus, this.props.side);
 
   private showLdgShiftPanel() {
     if (this.mapDataLdgShiftPanelRef.getOrDefault() && this.mapDataMainRef.getOrDefault()) {
@@ -739,7 +739,7 @@ export class OansControlPanel extends DisplayComponent<OansProps> {
                       freeTextAllowed={false}
                       onModified={(i) => this.selectedEntityIndex.set(i)}
                       inactive={this.fmsLandingRunwayNotSelectedInFallback}
-                      keyConsumer={this.keyConsumer}
+                      hEventConsumer={this.hEventConsumer}
                       interactionMode={this.props.interactionMode}
                     />
                     <div class="oans-cp-map-data-entitytype">
@@ -768,7 +768,7 @@ export class OansControlPanel extends DisplayComponent<OansProps> {
                             dataEntryFormat={new LengthFormat(Subject.create(0), Subject.create(4000))}
                             value={this.thresholdShift}
                             mandatory={Subject.create(false)}
-                            keyConsumer={this.keyConsumer}
+                            hEventConsumer={this.hEventConsumer}
                             interactionMode={this.props.interactionMode}
                             errorHandler={() => {}}
                           />
@@ -779,7 +779,7 @@ export class OansControlPanel extends DisplayComponent<OansProps> {
                             dataEntryFormat={new LengthFormat(Subject.create(0), Subject.create(4000))}
                             value={this.endShift}
                             mandatory={Subject.create(false)}
-                            keyConsumer={this.keyConsumer}
+                            hEventConsumer={this.hEventConsumer}
                             interactionMode={this.props.interactionMode}
                             errorHandler={() => {}}
                           />
@@ -874,7 +874,7 @@ export class OansControlPanel extends DisplayComponent<OansProps> {
                           readonlyValue={this.reqStoppingDistance}
                           mandatory={Subject.create(false)}
                           inactive={this.fmsLandingRunwayNotSelectedInFallback}
-                          keyConsumer={this.keyConsumer}
+                          hEventConsumer={this.hEventConsumer}
                           interactionMode={this.props.interactionMode}
                           errorHandler={() => {}}
                         />
@@ -915,7 +915,7 @@ export class OansControlPanel extends DisplayComponent<OansProps> {
                           it === ControlPanelAirportSearchMode.City ? 'flex-start' : 'center',
                         )}
                         idPrefix="oanc-search-airport"
-                        keyConsumer={this.keyConsumer}
+                        hEventConsumer={this.hEventConsumer}
                         interactionMode={this.props.interactionMode}
                       />
                     </div>

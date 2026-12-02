@@ -46,7 +46,7 @@ export class OitFltOpsStatus extends DisplayComponent<OitFltOpsStatusPageProps> 
                   alignLabels="center"
                   numberOfDigitsForInputField={8}
                   tmpyActive={Subject.create(false)}
-                  keyConsumer={this.props.container.keyConsumer}
+                  hEventConsumer={this.props.container.hEventConsumer}
                   interactionMode={this.props.container.interactionMode}
                 />
                 <div style="width: 40px;" />
@@ -77,7 +77,7 @@ export class OitFltOpsStatus extends DisplayComponent<OitFltOpsStatusPageProps> 
                   value={this.props.container.laptopData.fltNumber}
                   containerStyle="width: 600px; margin-right: 5px;"
                   alignText="center"
-                  keyConsumer={this.props.container.keyConsumer}
+                  hEventConsumer={this.props.container.hEventConsumer}
                   interactionMode={this.props.container.interactionMode}
                   overrideEmptyMandatoryPlaceholder="[]"
                   errorHandler={() => {}}
@@ -94,7 +94,7 @@ export class OitFltOpsStatus extends DisplayComponent<OitFltOpsStatusPageProps> 
                   value={this.props.container.laptopData.fromAirport}
                   containerStyle="width: 250px; margin-right: 5px;"
                   alignText="center"
-                  keyConsumer={this.props.container.keyConsumer}
+                  hEventConsumer={this.props.container.hEventConsumer}
                   interactionMode={this.props.container.interactionMode}
                   overrideEmptyMandatoryPlaceholder="[]"
                   errorHandler={() => {}}
@@ -108,7 +108,7 @@ export class OitFltOpsStatus extends DisplayComponent<OitFltOpsStatusPageProps> 
                   value={this.props.container.laptopData.toAirport}
                   containerStyle="width: 250px; margin-right: 5px;"
                   alignText="center"
-                  keyConsumer={this.props.container.keyConsumer}
+                  hEventConsumer={this.props.container.hEventConsumer}
                   interactionMode={this.props.container.interactionMode}
                   overrideEmptyMandatoryPlaceholder="[]"
                   errorHandler={() => {}}

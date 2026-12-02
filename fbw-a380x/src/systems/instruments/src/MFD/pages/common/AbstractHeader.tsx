@@ -105,7 +105,7 @@ export abstract class AbstractHeader extends DisplayComponent<AbstractMfdHeaderP
           onModified={(val) => this.changeSystem(val)}
           containerStyle="width: 25%;"
           alignLabels="flex-start"
-          keyConsumer={this.props.mfd.keyConsumer}
+          hEventConsumer={this.props.mfd.hEventConsumer}
           interactionMode={this.props.mfd.interactionMode}
         />
         <span class="mfd-header-callsign">{this.props.callsign.map((cs) => (cs !== null ? cs : '----------'))}</span>

@@ -808,7 +808,7 @@ export class MfdFmsFpln extends FmsFlightPlanPage<MfdFmsFplnProps> {
     );
 
     this.subs.push(
-      this.props.mfd.keyConsumer.handle((key) => {
+      this.props.mfd.hEventConsumer.handle((key) => {
         if ((key !== 'UP' && key !== 'DOWN') || this.props.mfd.arrowsInUse()) {
           return;
         }
