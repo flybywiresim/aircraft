@@ -646,6 +646,16 @@ div.yellow-when-disabled > div > div > .mfd-input-field-text-input.disabled {
   z-index: 999;
 }
 
+// The overlay covers all display content, so that the display ignores the mouse whilst the KCCU CCD is switched off
+.mfd-ccd-off-overlay {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1000;
+}
+
 .mfd-dialog {
   display: flex;
   flex-direction: column;

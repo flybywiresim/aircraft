@@ -12,14 +12,15 @@ import {
   Subject,
   Subscribable,
   SubscribableArray,
+  SubscribableMapFunctions,
   SubscribableUtils,
   Subscription,
   VNode,
 } from '@microsoft/msfs-sdk';
 import { DropdownListNavigation } from './DropdownListNavigation';
-import { InputField, InteractionMode } from './InputField';
+import { InputField } from './InputField';
+import { InteractionMode } from '../providers/KeyBus';
 import { DropdownFieldFormat } from '../../MFD/pages/common/DataEntryFormats';
-import { EfisSide } from '@flybywiresim/fbw-sdk';
 
 interface DropdownMenuProps extends ComponentProps {
   values: SubscribableArray<string>;
@@ -35,9 +36,9 @@ interface DropdownMenuProps extends ComponentProps {
   /** Defined by the width of the component */
   numberOfDigitsForInputField?: number;
   tmpyActive?: Subscribable<boolean>;
-  /** Only handles KCCU input for respective side, receives key name only */
-  hEventConsumer: Consumer<[EfisSide, string]>;
-  /** Kccu uses the HW keys, and doesn't focus input fields */
+  /** Keys for this side, from every input method */
+  keyConsumer: Consumer<string>;
+  /** When the keyboard is switched off, fields do not capture the PC keyboard from MSFS */
   interactionMode: Subscribable<InteractionMode>;
 
   /**
@@ -84,13 +85,15 @@ export class DropdownMenu extends DisplayComponent<DropdownMenuProps> {
     this.disabled,
   );
 
+  private readonly readOnly = MappedSubject.create(SubscribableMapFunctions.or(), this.inactive, this.disabled);
+
+  private readonly typingAllowed = this.props.keyboardEntryAllowed || this.props.freeTextAllowed;
+
   private readonly dropdownArrowFill = this.disabled.map((isDisabled) => (isDisabled ? 'gray' : 'white'));
 
   private readonly renderedDropdownOptions = ArraySubject.create<string>();
 
   private renderedDropdownOptionsIndices: number[] = [];
-
-  private onDropdownOpenedCallback: (() => void | undefined) | undefined = undefined;
 
   private readonly alignTextSub: Subscribable<'flex-start' | 'center' | 'flex-end'> = SubscribableUtils.toSubscribable(
     this.props.alignLabels ?? 'center',
@@ -98,21 +101,26 @@ export class DropdownMenu extends DisplayComponent<DropdownMenuProps> {
   );
 
   private onClick(i: number) {
-    if (!this.inactive.get() && !this.disabled.get()) {
-      if (this.props.onModified) {
-        this.props.onModified(this.renderedDropdownOptionsIndices[i], '');
-      } else if (SubscribableUtils.isMutableSubscribable(this.props.selectedIndex)) {
-        this.props.selectedIndex.set(this.renderedDropdownOptionsIndices[i]);
-      }
-      this.dropdownIsOpened.set(false);
+    const index = this.renderedDropdownOptionsIndices[i];
+    // Selecting the value already shown would repeat its effect, such as changing page or inserting a waypoint
+    const unchanged =
+      index === this.props.selectedIndex.get() && this.inputFieldValue.get() === this.props.values.get(index);
+    if (this.readOnly.get() || unchanged) {
+      return;
+    }
+
+    if (this.props.onModified) {
+      this.props.onModified(index, '');
+    } else if (SubscribableUtils.isMutableSubscribable(this.props.selectedIndex)) {
+      this.props.selectedIndex.set(index);
     }
   }
 
   private onFieldSubmit(text: string) {
-    if (!this.inactive.get() && !this.disabled.get()) {
+    if (!this.readOnly.get()) {
       let error = false;
 
-      if (this.props.keyboardEntryAllowed || this.props.freeTextAllowed) {
+      if (this.typingAllowed) {
         if (
           text.length > 0 &&
           this.props.errorOnNotInList !== undefined &&
@@ -194,9 +202,6 @@ export class DropdownMenu extends DisplayComponent<DropdownMenuProps> {
 
     this.subs.push(
       this.dropdownIsOpened.sub((opened) => {
-        this.onDropdownOpenedCallback?.();
-        this.onDropdownOpenedCallback = undefined;
-
         if (opened) {
           this.inputFieldRef.instance.textInputRef.instance.focus();
           this.inputFieldRef.instance.onFocus();
@@ -210,7 +215,7 @@ export class DropdownMenu extends DisplayComponent<DropdownMenuProps> {
       }),
     );
 
-    this.subs.push(this.dropdownArrowFill, this.disabledWhenActive);
+    this.subs.push(this.dropdownArrowFill, this.disabledWhenActive, this.readOnly);
 
     this.listNavigation = new DropdownListNavigation(
       this.dropdownIsOpened,
@@ -220,12 +225,21 @@ export class DropdownMenu extends DisplayComponent<DropdownMenuProps> {
       {
         close: () => this.closeKeepingEntry(),
         highlightOnOpen: () => this.renderedDropdownOptionsIndices.indexOf(this.props.selectedIndex.get() ?? -1),
+        canOpen: () => !this.readOnly.get(),
       },
+    );
+
+    this.subs.push(
+      this.readOnly.sub((readOnly) => {
+        if (readOnly) {
+          this.dropdownIsOpened.set(false);
+        }
+      }),
     );
   }
 
   private open() {
-    if (!this.inactive.get() && !this.disabled.get()) {
+    if (!this.readOnly.get()) {
       this.dropdownIsOpened.set(true);
     }
   }
@@ -254,25 +268,9 @@ export class DropdownMenu extends DisplayComponent<DropdownMenuProps> {
 
   private onOpenCloseClickHandler = this.onOpenCloseClick.bind(this);
 
-  /**
-   * Scrolls the dropdown list to the given index
-   *
-   * @param index the index of the value to scroll to
-   */
-  public scrollToValue(index: number): void {
-    this.onDropdownOpenedCallback = () => {
-      const element = Array.from(this.dropdownMenuRef.instance.children).find(
-        (it) => it.id === `${this.props.idPrefix}_${index}`,
-      );
-
-      this.dropdownMenuRef.instance.scrollTop = (element as unknown as { offsetTop: number }).offsetTop;
-    };
-  }
-
   public destroy(): void {
     // Destroy all subscriptions to remove all references to this instance.
     this.listNavigation?.destroy();
-    this.listNavigation = undefined;
     this.subs.forEach((x) => x.destroy());
 
     const textInput = this.inputFieldRef.getOrDefault()?.textInputRef.getOrDefault();
@@ -282,6 +280,7 @@ export class DropdownMenu extends DisplayComponent<DropdownMenuProps> {
     this.dropdownSelectorRef.getOrDefault()?.removeEventListener('click', this.onOpenCloseClickHandler);
 
     this.renderedDropdownOptions.clear();
+    this.inputFieldRef.getOrDefault()?.destroy();
 
     super.destroy();
   }
@@ -314,15 +313,14 @@ export class DropdownMenu extends DisplayComponent<DropdownMenuProps> {
               freeText={this.props.freeTextAllowed}
               onModified={(text) => this.onFieldSubmit(text ?? '')}
               onInput={(text) => this.filterList(text)}
-              onKey={(key) => this.listNavigation?.handleKey(key) ?? false}
+              onKey={(key) => (this.listNavigation?.handleKey(key) ?? false) || !this.typingAllowed}
               inactive={this.inactive}
               disabled={this.disabled}
               handleFocusBlurExternally
               tmpyActive={this.tmpyActive}
-              hEventConsumer={this.props.hEventConsumer}
+              keyConsumer={this.props.keyConsumer}
               interactionMode={this.props.interactionMode}
               errorHandler={() => {}}
-              fixedValuesDropDown={!this.props.keyboardEntryAllowed && !this.props.freeTextAllowed}
             />
           </div>
           <div

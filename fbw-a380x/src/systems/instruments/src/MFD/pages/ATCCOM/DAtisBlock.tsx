@@ -223,7 +223,7 @@ export class DAtisBlock extends DisplayComponent<DAtisBlockProps> {
             containerStyle="width: 106px; margin-left: 5px; position: absolute; top: 12px; height:40px"
             alignText="center"
             errorHandler={(e) => this.props.atcService?.showAtcErrorMessage(e.type, e.details)}
-            hEventConsumer={this.props.mfd.hEventConsumer}
+            keyConsumer={this.props.mfd.keyConsumer}
             interactionMode={this.props.mfd.interactionMode}
           />
           <DropdownMenu
@@ -236,7 +236,7 @@ export class DAtisBlock extends DisplayComponent<DAtisBlockProps> {
             alignLabels="flex-start"
             numberOfDigitsForInputField={3}
             tmpyActive={Subject.create(false)}
-            hEventConsumer={this.props.mfd.hEventConsumer}
+            keyConsumer={this.props.mfd.keyConsumer}
             interactionMode={this.props.mfd.interactionMode}
           />
           <div class="mfd-label atis-version">
@@ -260,7 +260,6 @@ export class DAtisBlock extends DisplayComponent<DAtisBlockProps> {
               containerStyle="position: absolute; left: 469px; top: 7px;"
             />
             <Button
-              hEventConsumer={this.props.mfd.hEventConsumer}
               label="UPDATE<br/>OR PRINT"
               disabled={false}
               onClick={() => {}}

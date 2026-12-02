@@ -3,7 +3,6 @@
 
 import {
   ComponentProps,
-  Consumer,
   DisplayComponent,
   FSComponent,
   Subject,
@@ -11,7 +10,6 @@ import {
   Subscription,
   VNode,
 } from '@microsoft/msfs-sdk';
-import { EfisSide } from '@flybywiresim/fbw-sdk';
 import { DropdownListNavigation } from './DropdownListNavigation';
 import { TriangleDown } from './shapes';
 
@@ -30,7 +28,6 @@ interface PageSelectorDropdownMenuProps extends ComponentProps {
   containerStyle?: string;
   labelStyle?: string;
   dropdownMenuStyle?: string;
-  hEventConsumer?: Consumer<[EfisSide, string]>;
 }
 export class PageSelectorDropdownMenu extends DisplayComponent<PageSelectorDropdownMenuProps> {
   // Make sure to collect all subscriptions here, otherwise page navigation doesn't work.
@@ -47,13 +44,6 @@ export class PageSelectorDropdownMenu extends DisplayComponent<PageSelectorDropd
   private readonly dropdownIsOpened = Subject.create(false);
 
   private listNavigation?: DropdownListNavigation;
-
-  private onMenuItemClick(val: PageSelectorMenuItem) {
-    if (!val.disabled) {
-      val.action();
-      this.dropdownIsOpened.set(false);
-    }
-  }
 
   private onOpenCloseDropdown() {
     if (this.props.menuItems.length > 1) {
@@ -85,8 +75,8 @@ export class PageSelectorDropdownMenu extends DisplayComponent<PageSelectorDropd
       this.dropdownIsOpened,
       this.topRef.instance,
       this.dropdownMenuRef.instance,
-      (index) => this.onMenuItemClick(this.props.menuItems[index]),
-      { keys: this.props.hEventConsumer },
+      (index) => this.props.menuItems[index].action(),
+      { takesFocus: true },
     );
   }
 

@@ -1,37 +1,55 @@
 //  Copyright (c) 2026 FlyByWire Simulations
 //  SPDX-License-Identifier: GPL-3.0
 
-import { Consumer, MutableSubscribable, Subscription } from '@microsoft/msfs-sdk';
-import { EfisSide } from '@flybywiresim/fbw-sdk';
+import { MutableSubscribable, SetSubject, Subscribable, Subscription } from '@microsoft/msfs-sdk';
 
 export class DropdownListNavigation {
-  private static readonly OPEN_CLASS = 'mfd-dropdown-open';
+  private static readonly openLists = SetSubject.create<DropdownListNavigation>();
 
-  public static isOpenWithin(element: Element): boolean {
-    return element.getElementsByClassName(DropdownListNavigation.OPEN_CLASS).length > 0;
+  /** Whether any list in this instrument is open */
+  public static readonly anyOpen: Subscribable<boolean> = DropdownListNavigation.openLists.map(
+    (lists) => lists.size > 0,
+  );
+
+  /** Whether a list within `root` is open */
+  public static isOpenWithin(root: Node): boolean {
+    for (const list of DropdownListNavigation.openLists.get()) {
+      if (root.contains(list.container)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** Passes a key to the focused open list within `root`. Returns true if the list handled it. */
+  public static handleFocusedKey(root: Node, key: string): boolean {
+    for (const list of DropdownListNavigation.openLists.get()) {
+      if (list.container === document.activeElement && root.contains(list.container)) {
+        return list.handleKey(key);
+      }
+    }
+    return false;
   }
 
   private readonly openSub: Subscription;
-
-  private keySub?: Subscription;
 
   private readonly optionElements: HTMLCollectionOf<HTMLElement>;
 
   private readonly highlightedElements: HTMLCollectionOf<Element>;
 
-  /**
-   * @param config.keys if set, the list takes focus while open. Otherwise the owner calls `handleKey`.
-   * @param config.close closes the list keeping any typed text, unlike ESC
-   */
   constructor(
     private readonly isOpen: MutableSubscribable<boolean>,
     private readonly container: HTMLElement,
     private readonly list: HTMLElement,
     private readonly select: (index: number) => void,
     private readonly config: {
-      keys?: Consumer<[EfisSide, string]>;
+      /** The list holds focus whilst open and receives keys from the display; otherwise, its owner calls handleKey */
+      takesFocus?: boolean;
+      /** Closes the list whilst retaining any typed text, unlike ESC */
       close?: () => void;
       highlightOnOpen?: () => number;
+      /** Whether the list can open, so that one press on a widget that opens on focus does not open and then close it */
+      canOpen?: () => boolean;
     } = {},
   ) {
     this.optionElements = list.getElementsByClassName('mfd-dropdown-menu-element') as HTMLCollectionOf<HTMLElement>;
@@ -45,7 +63,7 @@ export class DropdownListNavigation {
       return false;
     }
 
-    // Widgets outlive their page, so close a list whose page has gone
+    // A list removed with its page but not destroyed is closed, rather than continuing to receive keys
     if (!document.body.contains(this.container)) {
       this.isOpen.set(false);
       return false;
@@ -61,14 +79,13 @@ export class DropdownListNavigation {
       case 'ENT': {
         const highlighted = this.highlightedIndex();
         if (highlighted !== -1) {
-          this.select(highlighted);
+          this.pick(highlighted);
         } else {
           this.close();
         }
         return true;
       }
       case 'ESC':
-      case 'ESC2':
         this.isOpen.set(false);
         return true;
       default:
@@ -83,10 +100,8 @@ export class DropdownListNavigation {
   }
 
   private onOpened(): void {
-    this.container.classList.add(DropdownListNavigation.OPEN_CLASS);
-    if (this.config.keys) {
-      // Paused then resumed, so the last key isn't replayed
-      this.keySub = this.config.keys.handle((key) => this.handleKey(key[1]), true).resume();
+    DropdownListNavigation.openLists.add(this);
+    if (this.config.takesFocus) {
       this.container.tabIndex = -1;
       this.container.focus();
       this.container.addEventListener('blur', this.onBlur);
@@ -97,10 +112,8 @@ export class DropdownListNavigation {
   }
 
   private onClosed(): void {
-    this.container.classList.remove(DropdownListNavigation.OPEN_CLASS);
-    this.keySub?.destroy();
-    this.keySub = undefined;
-    if (this.config.keys) {
+    DropdownListNavigation.openLists.delete(this);
+    if (this.config.takesFocus) {
       this.container.removeEventListener('blur', this.onBlur);
       this.container.blur();
       this.container.removeAttribute('tabindex');
@@ -120,10 +133,14 @@ export class DropdownListNavigation {
 
   private readonly onBlur = (): void => this.close();
 
-  // Keeps focus, or the list would close before the click
-  private readonly onContainerMouseDown = (e: MouseEvent): void => e.preventDefault();
+  // A press on the widget retains focus, so that the list does not close before the click; other presses move focus as usual
+  private readonly onContainerMouseDown = (e: MouseEvent): void => {
+    if (this.isOpen.get() || this.config.canOpen?.()) {
+      e.preventDefault();
+    }
+  };
 
-  // Presses already handled, such as on-screen keyboard keys, leave the list open
+  // Presses that have already been handled, such as on-screen keyboard keys, leave the list open
   private readonly onDocumentMouseDown = (e: MouseEvent): void => {
     if (!e.defaultPrevented && !this.container.contains(e.target as Node)) {
       this.close();
@@ -133,9 +150,16 @@ export class DropdownListNavigation {
   private readonly onListClick = (e: MouseEvent): void => {
     const option = Array.prototype.indexOf.call(this.optionElements, e.target);
     if (option !== -1) {
-      this.select(option);
+      this.pick(option);
     }
   };
+
+  private pick(index: number): void {
+    if (!this.optionElements[index].classList.contains('disabled')) {
+      this.select(index);
+      this.isOpen.set(false);
+    }
+  }
 
   private highlightedIndex(): number {
     return Array.prototype.indexOf.call(this.optionElements, this.highlightedElements.item(0));

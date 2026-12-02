@@ -178,7 +178,7 @@ export class InsertNextWptFromWindow extends DisplayComponent<InsertNextWptFromW
                 alignLabels="flex-start"
                 onModified={(i, text) => this.onModified(i, text)}
                 numberOfDigitsForInputField={7}
-                hEventConsumer={this.props.mfd.hEventConsumer}
+                keyConsumer={this.props.mfd.keyConsumer}
                 interactionMode={this.props.mfd.interactionMode}
               />
             </div>

@@ -380,7 +380,7 @@ export class MfdFmsPositionNavaids extends FmsPage<MfdFmsPositionNavaidsProps> {
                       containerStyle="width: 125px;"
                       alignText="center"
                       errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                      hEventConsumer={this.props.mfd.hEventConsumer}
+                      keyConsumer={this.props.mfd.keyConsumer}
                       interactionMode={this.props.mfd.interactionMode}
                     />
                   </div>
@@ -394,7 +394,7 @@ export class MfdFmsPositionNavaids extends FmsPage<MfdFmsPositionNavaidsProps> {
                       containerStyle="width: 125px;"
                       alignText="center"
                       errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                      hEventConsumer={this.props.mfd.hEventConsumer}
+                      keyConsumer={this.props.mfd.keyConsumer}
                       interactionMode={this.props.mfd.interactionMode}
                     />
                   </div>
@@ -409,7 +409,7 @@ export class MfdFmsPositionNavaids extends FmsPage<MfdFmsPositionNavaidsProps> {
                       containerStyle="width: 125px;"
                       alignText="center"
                       errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                      hEventConsumer={this.props.mfd.hEventConsumer}
+                      keyConsumer={this.props.mfd.keyConsumer}
                       interactionMode={this.props.mfd.interactionMode}
                     />
                   </div>
@@ -436,7 +436,7 @@ export class MfdFmsPositionNavaids extends FmsPage<MfdFmsPositionNavaidsProps> {
                       containerStyle="width: 125px;"
                       alignText="center"
                       errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                      hEventConsumer={this.props.mfd.hEventConsumer}
+                      keyConsumer={this.props.mfd.keyConsumer}
                       interactionMode={this.props.mfd.interactionMode}
                     />
                   </div>
@@ -450,7 +450,7 @@ export class MfdFmsPositionNavaids extends FmsPage<MfdFmsPositionNavaidsProps> {
                       containerStyle="width: 125px;"
                       alignText="center"
                       errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                      hEventConsumer={this.props.mfd.hEventConsumer}
+                      keyConsumer={this.props.mfd.keyConsumer}
                       interactionMode={this.props.mfd.interactionMode}
                     />
                   </div>
@@ -465,7 +465,7 @@ export class MfdFmsPositionNavaids extends FmsPage<MfdFmsPositionNavaidsProps> {
                       containerStyle="width: 125px;"
                       alignText="center"
                       errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                      hEventConsumer={this.props.mfd.hEventConsumer}
+                      keyConsumer={this.props.mfd.keyConsumer}
                       interactionMode={this.props.mfd.interactionMode}
                     />
                   </div>
@@ -485,7 +485,6 @@ export class MfdFmsPositionNavaids extends FmsPage<MfdFmsPositionNavaidsProps> {
                 <div class="mfd-label br">
                   <div class={{ invisible: this.navaidDetailsButtonInvisible[0] }}>
                     <Button
-                      hEventConsumer={this.props.mfd.hEventConsumer}
                       label={this.selectedNavaids[0].ident}
                       onClick={() => {}}
                       showArrow
@@ -501,7 +500,6 @@ export class MfdFmsPositionNavaids extends FmsPage<MfdFmsPositionNavaidsProps> {
                 <div class="mfd-label br">
                   <div class={{ invisible: this.navaidDetailsButtonInvisible[1] }}>
                     <Button
-                      hEventConsumer={this.props.mfd.hEventConsumer}
                       label={this.selectedNavaids[1].ident}
                       onClick={() => {}}
                       showArrow
@@ -517,7 +515,6 @@ export class MfdFmsPositionNavaids extends FmsPage<MfdFmsPositionNavaidsProps> {
                 <div class="mfd-label br">
                   <div class={{ invisible: this.navaidDetailsButtonInvisible[2] }}>
                     <Button
-                      hEventConsumer={this.props.mfd.hEventConsumer}
                       label={this.selectedNavaids[2].ident}
                       onClick={() => {}}
                       showArrow
@@ -557,7 +554,7 @@ export class MfdFmsPositionNavaids extends FmsPage<MfdFmsPositionNavaidsProps> {
                     value={this.deselectedNavaids[0]}
                     alignText="center"
                     errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                    hEventConsumer={this.props.mfd.hEventConsumer}
+                    keyConsumer={this.props.mfd.keyConsumer}
                     interactionMode={this.props.mfd.interactionMode}
                   />
                 </div>
@@ -569,7 +566,7 @@ export class MfdFmsPositionNavaids extends FmsPage<MfdFmsPositionNavaidsProps> {
                     alignText="center"
                     disabled={this.deselectedNavaidIsEmpty[0]}
                     errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                    hEventConsumer={this.props.mfd.hEventConsumer}
+                    keyConsumer={this.props.mfd.keyConsumer}
                     interactionMode={this.props.mfd.interactionMode}
                   />
                 </div>
@@ -581,7 +578,7 @@ export class MfdFmsPositionNavaids extends FmsPage<MfdFmsPositionNavaidsProps> {
                     alignText="center"
                     disabled={this.deselectedNavaidIsEmpty[1]}
                     errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                    hEventConsumer={this.props.mfd.hEventConsumer}
+                    keyConsumer={this.props.mfd.keyConsumer}
                     interactionMode={this.props.mfd.interactionMode}
                   />
                 </div>
@@ -595,7 +592,7 @@ export class MfdFmsPositionNavaids extends FmsPage<MfdFmsPositionNavaidsProps> {
                     alignText="center"
                     disabled={this.deselectedNavaidIsEmpty[2]}
                     errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                    hEventConsumer={this.props.mfd.hEventConsumer}
+                    keyConsumer={this.props.mfd.keyConsumer}
                     interactionMode={this.props.mfd.interactionMode}
                   />
                 </div>
@@ -607,7 +604,7 @@ export class MfdFmsPositionNavaids extends FmsPage<MfdFmsPositionNavaidsProps> {
                     alignText="center"
                     disabled={this.deselectedNavaidIsEmpty[3]}
                     errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                    hEventConsumer={this.props.mfd.hEventConsumer}
+                    keyConsumer={this.props.mfd.keyConsumer}
                     interactionMode={this.props.mfd.interactionMode}
                   />
                 </div>
@@ -619,7 +616,7 @@ export class MfdFmsPositionNavaids extends FmsPage<MfdFmsPositionNavaidsProps> {
                     alignText="center"
                     disabled={this.deselectedNavaidIsEmpty[4]}
                     errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                    hEventConsumer={this.props.mfd.hEventConsumer}
+                    keyConsumer={this.props.mfd.keyConsumer}
                     interactionMode={this.props.mfd.interactionMode}
                   />
                 </div>
@@ -647,7 +644,7 @@ export class MfdFmsPositionNavaids extends FmsPage<MfdFmsPositionNavaidsProps> {
                   containerStyle="width: 125px;"
                   alignText="center"
                   errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                  hEventConsumer={this.props.mfd.hEventConsumer}
+                  keyConsumer={this.props.mfd.keyConsumer}
                   interactionMode={this.props.mfd.interactionMode}
                 />
               </div>
@@ -661,7 +658,7 @@ export class MfdFmsPositionNavaids extends FmsPage<MfdFmsPositionNavaidsProps> {
                   containerStyle="width: 125px;"
                   alignText="center"
                   errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                  hEventConsumer={this.props.mfd.hEventConsumer}
+                  keyConsumer={this.props.mfd.keyConsumer}
                   interactionMode={this.props.mfd.interactionMode}
                 />
               </div>
@@ -680,7 +677,7 @@ export class MfdFmsPositionNavaids extends FmsPage<MfdFmsPositionNavaidsProps> {
                   containerStyle="width: 125px;"
                   alignText="center"
                   errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                  hEventConsumer={this.props.mfd.hEventConsumer}
+                  keyConsumer={this.props.mfd.keyConsumer}
                   interactionMode={this.props.mfd.interactionMode}
                 />
               </div>

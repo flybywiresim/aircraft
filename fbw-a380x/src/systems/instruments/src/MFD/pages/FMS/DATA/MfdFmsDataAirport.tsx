@@ -248,7 +248,7 @@ export class MfdFmsDataAirport extends FmsPage<MfdFmsDataAirportProps> {
                       value={this.airportIcao}
                       alignText="center"
                       errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                      hEventConsumer={this.props.mfd.hEventConsumer}
+                      keyConsumer={this.props.mfd.keyConsumer}
                       interactionMode={this.props.mfd.interactionMode}
                       containerStyle="position: relative; right: 60px;"
                     />

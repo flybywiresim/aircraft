@@ -425,7 +425,7 @@ export class MfdFmsPositionMonitor extends FmsPage<MfdFmsPositionMonitorPageProp
                   containerStyle="width: 155px;"
                   alignText="center"
                   errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                  hEventConsumer={this.props.mfd.hEventConsumer}
+                  keyConsumer={this.props.mfd.keyConsumer}
                   interactionMode={this.props.mfd.interactionMode}
                   bigUnit={true}
                 />
@@ -650,7 +650,7 @@ export class MfdFmsPositionMonitor extends FmsPage<MfdFmsPositionMonitorPageProp
                   canBeCleared={Subject.create(true)}
                   alignText="center"
                   errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                  hEventConsumer={this.props.mfd.hEventConsumer}
+                  keyConsumer={this.props.mfd.keyConsumer}
                   interactionMode={this.props.mfd.interactionMode}
                   containerStyle='"width:130px;'
                 />

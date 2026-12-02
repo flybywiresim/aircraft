@@ -50,7 +50,6 @@ import {
 } from '@flybywiresim/fbw-sdk';
 import { MfdFmsFplnVertRev } from './MfdFmsFplnVertRev';
 import { ConditionalComponent } from '../../../../MsfsAvionicsCommon/UiWidgets/ConditionalComponent';
-import { InternalKccuKeyEvent } from '../../../shared/MFDSimvarPublisher';
 import { FlightPlanIndex } from '@fmgc/flightplanning/FlightPlanManager';
 import {
   formatWindPredictionDirection,
@@ -798,7 +797,7 @@ export class MfdFmsFpln extends FmsFlightPlanPage<MfdFmsFplnProps> {
       this.scrollToDest();
     }
 
-    const sub = this.props.bus.getSubscriber<ClockEvents & InternalKccuKeyEvent>();
+    const sub = this.props.bus.getSubscriber<ClockEvents>();
     this.subs.push(
       sub
         .on('realTime')
@@ -809,21 +808,17 @@ export class MfdFmsFpln extends FmsFlightPlanPage<MfdFmsFplnProps> {
     );
 
     this.subs.push(
-      // Paused then resumed, so the last key isn't replayed
-      sub
-        .on('kccuKeyEvent')
-        .handle((k) => {
-          if (k[0] !== this.props.mfd.side || this.props.mfd.hasOpenList()) {
-            return;
-          }
+      this.props.mfd.keyConsumer.handle((key) => {
+        if ((key !== 'UP' && key !== 'DOWN') || this.props.mfd.arrowsInUse()) {
+          return;
+        }
 
-          if (k[1] === 'UP') {
-            this.displayFplnFromLineIndex.set(this.displayFplnFromLineIndex.get() - 1);
-          } else if (k[1] === 'DOWN') {
-            this.displayFplnFromLineIndex.set(Math.min(this.displayFplnFromLineIndex.get() + 1, this.lineData.length));
-          }
-        }, true)
-        .resume(),
+        if (key === 'UP') {
+          this.displayFplnFromLineIndex.set(this.displayFplnFromLineIndex.get() - 1);
+        } else {
+          this.displayFplnFromLineIndex.set(Math.min(this.displayFplnFromLineIndex.get() + 1, this.lineData.length));
+        }
+      }),
     );
 
     this.subs.push(
@@ -1052,7 +1047,6 @@ export class MfdFmsFpln extends FmsFlightPlanPage<MfdFmsFplnProps> {
             </div>
             <div ref={this.spdAltEfobWindRef} class="mfd-fms-fpln-header-speed-alt">
               <Button
-                hEventConsumer={this.props.mfd.hEventConsumer}
                 label={
                   <div class="mfd-fms-fpln-button-speed-alt">
                     {this.displayEfobAndWind.map((v) =>
@@ -1228,7 +1222,6 @@ export class MfdFmsFpln extends FmsFlightPlanPage<MfdFmsFplnProps> {
               }
             />
             <Button
-              hEventConsumer={this.props.mfd.hEventConsumer}
               disabled={false}
               label="F-PLN INFO"
               onClick={() => {}}

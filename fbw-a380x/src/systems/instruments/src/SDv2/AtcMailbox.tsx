@@ -1,9 +1,19 @@
-//  Copyright (c) 2024 FlyByWire Simulations
+//  Copyright (c) 2024-2026 FlyByWire Simulations
 //  SPDX-License-Identifier: GPL-3.0
 
-import { DisplayComponent, EventBus, FSComponent, Subject, VNode } from '@microsoft/msfs-sdk';
+import {
+  ConsumerSubject,
+  DisplayComponent,
+  EventBus,
+  FSComponent,
+  MappedSubject,
+  Subject,
+  SubscribableMapFunctions,
+  VNode,
+} from '@microsoft/msfs-sdk';
 import { Button } from '../MsfsAvionicsCommon/UiWidgets/Button';
 import { MouseCursor } from '../MsfsAvionicsCommon/UiWidgets/MouseCursor';
+import { KccuSimVars } from '../MsfsAvionicsCommon/SimVarTypes';
 
 import './style.scss';
 
@@ -12,6 +22,15 @@ export interface AtcMailboxProps {
 }
 
 export class AtcMailbox extends DisplayComponent<AtcMailboxProps> {
+  private readonly sub = this.props.bus.getSubscriber<KccuSimVars>();
+
+  private readonly ccdOnL = ConsumerSubject.create(this.sub.on('kccuCcdOnL').whenChanged(), true);
+
+  private readonly ccdOnR = ConsumerSubject.create(this.sub.on('kccuCcdOnR').whenChanged(), true);
+
+  // Either KCCU can reach the mailbox
+  private readonly ccdOn = MappedSubject.create(SubscribableMapFunctions.or(), this.ccdOnL, this.ccdOnR);
+
   private readonly topRef = FSComponent.createRef<HTMLDivElement>();
 
   private readonly mouseCursorRef = FSComponent.createRef<MouseCursor>();
@@ -31,6 +50,9 @@ export class AtcMailbox extends DisplayComponent<AtcMailboxProps> {
   destroy(): void {
     this.topRef.getOrDefault()?.removeEventListener('mousemove', this.onMouseMoveHandler);
     this.mouseCursorRef.getOrDefault()?.destroy();
+    this.ccdOn.destroy();
+    this.ccdOnL.destroy();
+    this.ccdOnR.destroy();
 
     super.destroy();
   }
@@ -52,7 +74,7 @@ export class AtcMailbox extends DisplayComponent<AtcMailboxProps> {
           <Button label="CLOSE" onClick={() => {}} buttonStyle="height: 50px; justify-content: flex-end;"></Button>
           <Button label="PRINT" onClick={() => {}} buttonStyle="height: 50px; justify-content: flex-end;"></Button>
         </div>
-        <MouseCursor side={Subject.create('CAPT')} ref={this.mouseCursorRef} />
+        <MouseCursor side={Subject.create('CAPT')} ref={this.mouseCursorRef} ccdOn={this.ccdOn} />
       </div>
     );
   }

@@ -23,8 +23,8 @@ import { OitFltOpsHeader } from './Pages/FltOps/OitFltOpsHeader';
 import { OitNotFound } from './Pages/OitNotFound';
 import { OitFltOpsFooter } from './Pages/FltOps/OitFltOpsFooter';
 import { OisLaptop } from './OisLaptop';
-import { InternalKbdKeyEvent, OitSimvars } from './OitSimvarPublisher';
-import { InteractionMode } from '../MsfsAvionicsCommon/UiWidgets/InputField';
+import { OitSimvars } from './OitSimvarPublisher';
+import { InteractionMode, keyEvents, publishKey } from '../MsfsAvionicsCommon/providers/KeyBus';
 import { OitFltOpsLoadingScreen } from './Pages/FltOps/OitFltOpsLoadingScreen';
 import { OitFltOpsLogin } from './Pages/FltOps/OitFltOpsLogin';
 
@@ -56,8 +56,10 @@ export abstract class OitFltOpsContainer extends DisplayComponent<OitFltOpsConta
     return this.props.laptop.data;
   }
 
-  public readonly hEventConsumer = this.props.bus.getSubscriber<InternalKbdKeyEvent>().on('kbdKeyEvent');
-  public readonly interactionMode = Subject.create<InteractionMode>(InteractionMode.Touchscreen);
+  private readonly side = this.props.captOrFo === 'CAPT' ? 'L' : 'R';
+
+  public readonly keyConsumer = keyEvents(this.props.bus, this.side);
+  public readonly interactionMode = Subject.create<InteractionMode>(InteractionMode.KeyboardOn);
 
   private readonly topRef = FSComponent.createRef<HTMLDivElement>();
 
@@ -134,14 +136,23 @@ export abstract class OitFltOpsContainer extends DisplayComponent<OitFltOpsConta
   }
 
   private activeUriChanged(uri: OitUriInformation) {
+    // An edit or open list outside the page, such as in a header or dialog, would otherwise remain, so ESC cancels it first
+    publishKey(this.props.bus, this.side, 'ESC');
+
     // Remove and destroy old OIT page
     if (this.activePageRef.getOrDefault()) {
       while (this.activePageRef.instance.firstChild) {
         this.activePageRef.instance.removeChild(this.activePageRef.instance.firstChild);
       }
     }
-    if (this.activePage && this.activePage.instance instanceof DisplayComponent) {
-      this.activePage.instance.destroy();
+    // Pages do not destroy their own widgets, so every component in the old page is destroyed
+    if (this.activePage) {
+      FSComponent.visitNodes(this.activePage, (node) => {
+        if (node.instance instanceof DisplayComponent) {
+          node.instance.destroy();
+        }
+        return false;
+      });
     }
 
     // Mapping from URL to page component
@@ -168,11 +179,7 @@ export abstract class OitFltOpsContainer extends DisplayComponent<OitFltOpsConta
       <>
         <div ref={this.topRef} class={{ 'oit-main': true, hidden: this.hideContainer }}>
           <div class={{ 'oit-page-container': true, hidden: this.hideContent }}>
-            <OitFltOpsHeader
-              uiService={this.uiService}
-              avncsOrFltOps={this.props.avncsOrFltOps}
-              hEventConsumer={this.hEventConsumer}
-            />
+            <OitFltOpsHeader uiService={this.uiService} avncsOrFltOps={this.props.avncsOrFltOps} />
             <div ref={this.activePageRef} class="mfd-navigator-container" />
             <OitFltOpsFooter uiService={this.uiService} avncsOrFltOps={this.props.avncsOrFltOps} />
           </div>

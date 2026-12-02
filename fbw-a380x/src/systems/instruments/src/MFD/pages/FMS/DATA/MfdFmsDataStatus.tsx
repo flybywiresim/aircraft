@@ -152,7 +152,7 @@ export class MfdFmsDataStatus extends FmsPage<MfdFmsDataStatusProps> {
                   containerStyle="width: 155px;"
                   alignText="center"
                   errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type)}
-                  hEventConsumer={this.props.mfd.hEventConsumer}
+                  keyConsumer={this.props.mfd.keyConsumer}
                   interactionMode={this.props.mfd.interactionMode}
                 />
               </div>

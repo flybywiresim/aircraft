@@ -3,9 +3,10 @@
 
 import {
   ComponentProps,
-  Consumer,
   DisplayComponent,
   FSComponent,
+  MappedSubject,
+  MappedSubscribable,
   Subject,
   Subscribable,
   SubscribableMapFunctions,
@@ -13,7 +14,6 @@ import {
   Subscription,
   VNode,
 } from '@microsoft/msfs-sdk';
-import { EfisSide } from '@flybywiresim/fbw-sdk';
 import { DropdownListNavigation } from './DropdownListNavigation';
 import { TriangleDown, TriangleUp } from './shapes';
 
@@ -40,7 +40,6 @@ export interface ButtonProps extends ComponentProps {
   onClick: () => void;
   scrollToMenuItem?: Subscribable<number>;
   dropdownMenuRightAligned?: boolean;
-  hEventConsumer?: Consumer<[EfisSide, string]>;
 }
 
 /*
@@ -71,6 +70,8 @@ export class Button extends DisplayComponent<ButtonProps> {
 
   private readonly visible = SubscribableUtils.toSubscribable(this.props.visible ?? Subject.create(true), true);
 
+  private menuAvailable?: MappedSubscribable<boolean>;
+
   private onClick() {
     if (!this.disabled.get()) {
       const menuItems = this.props.menuItems?.get();
@@ -82,20 +83,14 @@ export class Button extends DisplayComponent<ButtonProps> {
 
   private onClickHandler = this.onClick.bind(this);
 
-  onDropdownMenuElementClick(val: ButtonMenuItem) {
-    if (
-      val.disabled === undefined ||
-      (typeof val.disabled === 'boolean' && val.disabled === false) ||
-      (SubscribableUtils.isSubscribable(val.disabled) && val.disabled.get() === false)
-    ) {
-      val.action();
-      this.dropdownIsOpened.set(false);
-    }
-  }
-
   private scrollMenuTo(elementIndex: number) {
     // Assume 36px height for each menu item div
     this.dropdownMenuRef.instance.scrollTo({ behavior: 'instant', left: 0, top: elementIndex * 36 });
+  }
+
+  private showMenu(show: boolean) {
+    this.dropdownMenuRef.instance.style.display = show ? 'block' : 'none';
+    this.buttonRef.instance.classList.toggle('opened', show);
   }
 
   public onAfterRender(node: VNode): void {
@@ -141,8 +136,25 @@ export class Button extends DisplayComponent<ButtonProps> {
 
     // Menu handling
     if (this.props.menuItems !== undefined) {
+      const menuItems = this.props.menuItems;
+
+      this.menuAvailable = MappedSubject.create(
+        ([items, disabled, visible]) => items.length > 0 && !disabled && visible,
+        menuItems,
+        this.disabled,
+        this.visible,
+      );
       this.subs.push(
-        this.props.menuItems.sub((items) => {
+        this.menuAvailable,
+        this.menuAvailable.sub((available) => {
+          if (!available) {
+            this.dropdownIsOpened.set(false);
+          }
+        }),
+      );
+
+      this.subs.push(
+        menuItems.sub((items) => {
           // Delete dropdownMenuRef's children
           while (this.dropdownMenuRef.instance.firstChild) {
             this.dropdownMenuRef.instance.removeChild(this.dropdownMenuRef.instance.firstChild);
@@ -171,8 +183,7 @@ export class Button extends DisplayComponent<ButtonProps> {
 
           // Check if menu would overflow vertically (i.e. leave screen at the bottom). If so, open menu upwards
           // Open menu for a split second to measure size
-          this.dropdownMenuRef.instance.style.display = 'block';
-          this.buttonRef.instance.classList.add('opened');
+          this.showMenu(true);
 
           // Check if menu leaves screen at the bottom, reposition if needed
           const boundingRect = this.dropdownMenuRef.instance.getBoundingClientRect();
@@ -183,19 +194,17 @@ export class Button extends DisplayComponent<ButtonProps> {
             this.dropdownMenuRef.instance.style.top = `${Math.round(-boundingRect.height)}px`;
           }
 
-          // Restore the open state, as the items can change while the menu is open
-          this.dropdownMenuRef.instance.style.display = this.dropdownIsOpened.get() ? 'block' : 'none';
-          this.buttonRef.instance.classList.toggle('opened', this.dropdownIsOpened.get());
+          // The items may change whilst the menu is open, so its previous state is restored
+          this.showMenu(this.dropdownIsOpened.get());
         }, true),
       );
 
-      const menuItems = this.props.menuItems;
       this.listNavigation = new DropdownListNavigation(
         this.dropdownIsOpened,
         this.topRef.instance,
         this.dropdownMenuRef.instance,
-        (index) => this.onDropdownMenuElementClick(menuItems.get()[index]),
-        { keys: this.props.hEventConsumer },
+        (index) => menuItems.get()[index].action(),
+        { takesFocus: true },
       );
     }
 
@@ -203,13 +212,7 @@ export class Button extends DisplayComponent<ButtonProps> {
 
     this.subs.push(
       this.dropdownIsOpened.sub((val) => {
-        this.dropdownMenuRef.instance.style.display = val ? 'block' : 'none';
-
-        if (val) {
-          this.buttonRef.instance.classList.add('opened');
-        } else {
-          this.buttonRef.instance.classList.remove('opened');
-        }
+        this.showMenu(val);
 
         if (this.props.scrollToMenuItem !== undefined) {
           this.scrollMenuTo(this.props.scrollToMenuItem.get());
@@ -231,7 +234,7 @@ export class Button extends DisplayComponent<ButtonProps> {
   }
 
   private onButtonClick() {
-    if (this.props.menuItems && this.props.menuItems.get().length > 0 && !this.disabled.get()) {
+    if (this.menuAvailable?.get()) {
       this.dropdownIsOpened.set(!this.dropdownIsOpened.get());
     }
   }

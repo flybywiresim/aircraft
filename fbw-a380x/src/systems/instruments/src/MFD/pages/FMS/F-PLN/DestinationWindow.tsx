@@ -93,7 +93,7 @@ export class DestinationWindow extends DisplayComponent<DestinationWindowProps> 
                 value={this.newDest}
                 alignText="center"
                 errorHandler={(e) => this.props.mfd.showFmsErrorMessage(e.type)}
-                hEventConsumer={this.props.mfd.hEventConsumer}
+                keyConsumer={this.props.mfd.keyConsumer}
                 interactionMode={this.props.mfd.interactionMode}
               />
             </div>

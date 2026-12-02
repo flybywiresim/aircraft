@@ -95,7 +95,7 @@ export class MfdFmsFplnFixInfo extends FmsFlightPlanPage {
                   errorHandler={(msg) => this.props.mfd.showFmsErrorMessage(msg.type)}
                   dataEntryFormat={new FixFormat()}
                   tmpyActive={this.flightPlanManager.temporaryPlanExists}
-                  hEventConsumer={this.props.mfd.hEventConsumer}
+                  keyConsumer={this.props.mfd.keyConsumer}
                   interactionMode={this.props.mfd.interactionMode}
                 />
               </div>
@@ -147,7 +147,7 @@ export class MfdFmsFplnFixInfo extends FmsFlightPlanPage {
                       errorHandler={(msg) => this.props.mfd.showFmsErrorMessage(msg.type)}
                       dataEntryFormat={new RadialFormat()}
                       tmpyActive={this.flightPlanManager.temporaryPlanExists}
-                      hEventConsumer={this.props.mfd.hEventConsumer}
+                      keyConsumer={this.props.mfd.keyConsumer}
                       interactionMode={this.props.mfd.interactionMode}
                     />
 
@@ -185,7 +185,7 @@ export class MfdFmsFplnFixInfo extends FmsFlightPlanPage {
                       errorHandler={(msg) => this.props.mfd.showFmsErrorMessage(msg.type)}
                       dataEntryFormat={new RadialFormat()}
                       tmpyActive={this.flightPlanManager.temporaryPlanExists}
-                      hEventConsumer={this.props.mfd.hEventConsumer}
+                      keyConsumer={this.props.mfd.keyConsumer}
                       interactionMode={this.props.mfd.interactionMode}
                     />
                   </span>
@@ -225,7 +225,7 @@ export class MfdFmsFplnFixInfo extends FmsFlightPlanPage {
                       errorHandler={(msg) => this.props.mfd.showFmsErrorMessage(msg.type)}
                       dataEntryFormat={new RadiusFormat()}
                       tmpyActive={this.flightPlanManager.temporaryPlanExists}
-                      hEventConsumer={this.props.mfd.hEventConsumer}
+                      keyConsumer={this.props.mfd.keyConsumer}
                       interactionMode={this.props.mfd.interactionMode}
                     />
                   </span>
