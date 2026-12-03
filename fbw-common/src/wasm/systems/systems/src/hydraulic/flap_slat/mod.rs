@@ -79,7 +79,9 @@ pub trait WingTipBrakeController {
 }
 
 pub struct SecondarySurface {
+    // The percentage with respect to the max synchro angle
     animation_id: VariableIdentifier,
+    animation_position: Ratio,
 
     surface_position_ids: Vec<VariableIdentifier>,
     surface_angle_ids: Vec<VariableIdentifier>,
@@ -87,6 +89,7 @@ pub struct SecondarySurface {
     surface_position_overall_id: VariableIdentifier,
     surface_angle_overall_id: VariableIdentifier,
 
+    // The percentage with respect to the max surface angle
     surface_percentages: Vec<Ratio>,
     surface_angles: Vec<Angle>,
 
@@ -105,6 +108,7 @@ impl SecondarySurface {
     ) -> Self {
         Self {
             animation_id: context.get_identifier(format!("{side}_{surface}_ANIMATION_POSITION",)),
+            animation_position: Ratio::default(),
             surface_position_ids: (1..number_of_surfaces + 1)
                 .map(|p| context.get_identifier(format!("{side}_{surface}_{p}_POSITION_PERCENT")))
                 .collect(),
@@ -133,15 +137,16 @@ impl SecondarySurface {
 
     // NOTE: No failures are considered. All surfaces have the same deflection.
     fn update(&mut self, synchro_angle: Angle) {
-        let surface_percentage = synchro_angle / self.max_synchro_angle;
-
-        for s in &mut self.surface_percentages {
-            *s = surface_percentage;
-        }
+        self.animation_position = synchro_angle / self.max_synchro_angle;
 
         let surface_angle = self.get_surface_angle(synchro_angle);
         for s in &mut self.surface_angles {
             *s = surface_angle;
+        }
+
+        let surface_percentage = surface_angle / self.get_surface_angle(self.max_synchro_angle);
+        for s in &mut self.surface_percentages {
+            *s = surface_percentage;
         }
     }
 
@@ -189,7 +194,8 @@ impl SimulationElement for SecondarySurface {
             &self.surface_position_overall_id,
             percentage.get::<percent>(),
         );
-        writer.write(&self.animation_id, percentage.get::<percent>());
+
+        writer.write(&self.animation_id, self.animation_position.get::<percent>());
 
         for (id, position) in self.surface_angle_ids.iter().zip(&self.surface_angles) {
             writer.write(id, position.get::<degree>());
