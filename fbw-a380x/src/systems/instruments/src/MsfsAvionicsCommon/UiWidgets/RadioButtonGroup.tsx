@@ -1,4 +1,4 @@
-//  Copyright (c) 2024-2025 FlyByWire Simulations
+//  Copyright (c) 2024-2026 FlyByWire Simulations
 //  SPDX-License-Identifier: GPL-3.0
 
 import {
@@ -31,6 +31,12 @@ interface RadioButtonGroupProps extends ComponentProps {
   additionalVerticalSpacing?: number;
   color?: Subscribable<RadioButtonColor>;
 }
+
+// No key acts on a radio button, so it releases focus rather than directing the PC keyboard to its display
+function releaseFocus(e: FocusEvent): void {
+  (e.target as HTMLElement).blur();
+}
+
 export class RadioButtonGroup extends DisplayComponent<RadioButtonGroupProps> {
   // Make sure to collect all subscriptions here, otherwise page navigation doesn't work.
   private subs = [] as Subscription[];
@@ -60,9 +66,10 @@ export class RadioButtonGroup extends DisplayComponent<RadioButtonGroupProps> {
       this.props.valuesDisabled = Subject.create<boolean[]>(this.props.values.map(() => false));
     }
 
-    this.inputRefs.forEach((ref, index) =>
-      ref.instance.addEventListener('change', this.changeEventHandler.bind(this, index)),
-    );
+    this.inputRefs.forEach((ref, index) => {
+      ref.instance.addEventListener('change', this.changeEventHandler.bind(this, index));
+      ref.instance.addEventListener('focus', releaseFocus);
+    });
 
     this.subs.push(
       this.props.selectedIndex.sub((val) => {
@@ -105,9 +112,10 @@ export class RadioButtonGroup extends DisplayComponent<RadioButtonGroupProps> {
     // Destroy all subscriptions to remove all references to this instance.
     this.subs.forEach((x) => x.destroy());
 
-    this.inputRefs.forEach((ref, index) =>
-      ref.instance.removeEventListener('change', this.changeEventHandler.bind(this, index)),
-    );
+    this.inputRefs.forEach((ref, index) => {
+      ref.instance.removeEventListener('change', this.changeEventHandler.bind(this, index));
+      ref.instance.removeEventListener('focus', releaseFocus);
+    });
 
     super.destroy();
   }
