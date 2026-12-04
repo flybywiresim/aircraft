@@ -1139,19 +1139,19 @@
 
 - A32NX_LEFT_FLAPS_ANIMATION_POSITION
     - Number
-    - Provides the animation position for left flaps. It is the percentage of synchro position out of 251 degrees
+    - Provides the animation position for left flaps. It is a percentage of the FPPU position.
 
 - A32NX_RIGHT_FLAPS_ANIMATION_POSITION
     - Number
-    - Provides the animation position for right flaps. It is the percentage of synchro position out of 251 degrees
+    - Provides the animation position for right flaps. It is a percentage of the FPPU position.
 
 - A32NX_LEFT_SLATS_ANIMATION_POSITION
     - Number
-    - Provides the animation position for left slats. It is the percentage of synchro position out of 334 degrees
+    - Provides the animation position for left slats. It is a percentage of the FPPU position.
 
 - A32NX_RIGHT_SLATS_ANIMATION_POSITION
     - Number
-    - Provides the animation position for right slats. It is the percentage of synchro position out of 334 degrees
+    - Provides the animation position for right slats. It is a percentage of the FPPU position.
 
 - A32NX_{side}_FLAPS_{number}_ANGLE
     - Degrees
