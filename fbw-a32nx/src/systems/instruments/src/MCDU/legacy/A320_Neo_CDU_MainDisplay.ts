@@ -1,5 +1,5 @@
 // @ts-strict-ignore
-// Copyright (c) 2021-2023, 2025 FlyByWire Simulations
+// Copyright (c) 2021-2023, 2025-2026 FlyByWire Simulations
 // SPDX-License-Identifier: GPL-3.0
 
 import { NXDataStore, UpdateThrottler } from '@flybywiresim/fbw-sdk';
@@ -915,8 +915,11 @@ export class A320_Neo_CDU_MainDisplay
     this.onRightInput = [];
     this.leftInputDelay = [];
     this.rightInputDelay = [];
-    this.onPrevPage = () => {};
-    this.onNextPage = () => {};
+    this.onPrevPage = this.onNextPage = () => {
+      if (this.activeSystem === 'ATSU') {
+        this.setScratchpadMessage(NXSystemMessages.keyNotActive);
+      }
+    };
     this.pageUpdate = () => {};
     this.pageRedrawCallback = null;
     if (this.page.Current === this.page.MenuPage) {
