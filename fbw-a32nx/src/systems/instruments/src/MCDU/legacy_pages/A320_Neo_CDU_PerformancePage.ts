@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0
 
-import { ApproachUtils, NXUnits, RunwayUtils, ApproachType } from '@flybywiresim/fbw-sdk';
+import { ApproachUtils, NXUnits, RunwayUtils } from '@flybywiresim/fbw-sdk';
 import { FmgcFlightPhase } from '@shared/flightphase';
 import { CDUStepAltsPage } from './A320_Neo_CDU_StepAltsPage';
 import { NXFictionalMessages, NXSystemMessages } from '../messages/NXSystemMessages';
@@ -330,21 +330,14 @@ export class CDUPerformancePage {
       }
     };
 
-    let next = 'NEXT\xa0';
-    let nextPhase = 'PHASE>';
+    let next = '';
+    let nextPhase = '';
     if (mcdu.shouldShowConfirmTakeoffData(forPlan)) {
       next = 'CONFIRM\xa0';
       nextPhase = 'TO DATA*';
       mcdu.onRightInput[5] = () => {
         mcdu.confirmTakeoffData();
         CDUPerformancePage.ShowTAKEOFFPage(mcdu, forPlan);
-      };
-    } else {
-      mcdu.rightInputDelay[5] = () => {
-        return mcdu.getDelaySwitchPage();
-      };
-      mcdu.onRightInput[5] = () => {
-        CDUPerformancePage.ShowCLBPage(mcdu, forPlan);
       };
     }
 
@@ -365,6 +358,14 @@ export class CDUPerformancePage {
     }
 
     const titleCell = `${titlePrefix}TAKE\xa0OFF\xa0RWY\xa0{green}${runway.padStart(3, '\xa0')}{end}\xa0\xa0\xa0\xa0[color]${titleColor}`;
+
+    mcdu.setArrows(false, false, false, true);
+    mcdu.onPrevPage = () => {
+      mcdu.setScratchpadMessage(NXSystemMessages.notAllowed);
+    };
+    mcdu.onNextPage = () => {
+      CDUPerformancePage.ShowCLBPage(mcdu, forPlan);
+    };
 
     mcdu.setTemplate([
       [titleCell],
@@ -534,8 +535,9 @@ export class CDUPerformancePage {
 
     const [toUtcLabel, toDistLabel] = shouldShowPredTo ? ['\xa0UTC', 'DIST'] : ['', ''];
 
-    const bottomRowLabels = ['\xa0PREV', 'NEXT\xa0'];
-    const bottomRowCells = ['<PHASE', 'PHASE>'];
+    const bottomRowLabels = ['', ''];
+    const bottomRowCells = ['', ''];
+    const allowPreviousPhase = !isCopyOfActivePlan || !isPhaseActive;
     mcdu.leftInputDelay[5] = () => mcdu.getDelaySwitchPage();
     if (isActivePlan && isPhaseActive) {
       if (confirmAppr) {
@@ -549,24 +551,8 @@ export class CDUPerformancePage {
       } else {
         bottomRowLabels[0] = '\xa0ACTIVATE[color]cyan';
         bottomRowCells[0] = '{APPR PHASE[color]cyan';
-        mcdu.onLeftInput[5] = () => {
-          CDUPerformancePage.ShowCLBPage(mcdu, forPlan, true);
-        };
       }
-    } else if (!isCopyOfActivePlan || !isPhaseActive) {
-      mcdu.onLeftInput[5] = () => {
-        CDUPerformancePage.ShowTAKEOFFPage(mcdu, forPlan);
-      };
-    } else {
-      // Don't allow going back to TO page for SEC plan that is a copy of active plan
-      bottomRowLabels[0] = '';
-      bottomRowCells[0] = '';
     }
-
-    mcdu.rightInputDelay[5] = () => mcdu.getDelaySwitchPage();
-    mcdu.onRightInput[5] = () => {
-      CDUPerformancePage.ShowCRZPage(mcdu, forPlan);
-    };
 
     let eoClrTitle: string;
     let eoClrText: string;
@@ -585,6 +571,18 @@ export class CDUPerformancePage {
     }
 
     const titleCell = `\xa0${titlePrefix}\xa0\xa0\xa0\xa0\xa0\xa0\xa0{${titleColor}}CLB{end}\xa0\xa0\xa0\xa0\xa0\xa0\xa0\xa0\xa0\xa0`;
+
+    mcdu.setArrows(false, false, allowPreviousPhase, true);
+    mcdu.onPrevPage = () => {
+      if (allowPreviousPhase) {
+        CDUPerformancePage.ShowTAKEOFFPage(mcdu, forPlan);
+      } else {
+        mcdu.setScratchpadMessage(NXSystemMessages.notAllowed);
+      }
+    };
+    mcdu.onNextPage = () => {
+      CDUPerformancePage.ShowCRZPage(mcdu, forPlan);
+    };
 
     mcdu.setTemplate([
       [titleCell],
@@ -701,13 +699,9 @@ export class CDUPerformancePage {
       (mcdu.flightPhaseManager.phase < FmgcFlightPhase.Descent ||
         mcdu.flightPhaseManager.phase > FmgcFlightPhase.GoAround);
 
-    const bottomRowLabels = ['\xa0PREV', 'NEXT\xa0'];
-    const bottomRowCells = ['<PHASE', 'PHASE>'];
-
-    mcdu.leftInputDelay[5] = () => {
-      return mcdu.getDelaySwitchPage();
-    };
-
+    const bottomRowLabels = ['', ''];
+    const bottomRowCells = ['', ''];
+    const allowPreviousPhase = !isCopyOfActivePlan || !isPhaseActive;
     if (isActivePlan && isPhaseActive) {
       if (confirmAppr) {
         bottomRowLabels[0] = '\xa0CONFIRM[color]amber';
@@ -720,9 +714,6 @@ export class CDUPerformancePage {
       } else {
         bottomRowLabels[0] = '\xa0ACTIVATE[color]cyan';
         bottomRowCells[0] = '{APPR PHASE[color]cyan';
-        mcdu.onLeftInput[5] = () => {
-          CDUPerformancePage.ShowCRZPage(mcdu, forPlan, true);
-        };
       }
     } else {
       mcdu.onLeftInput[3] = (value, scratchpadCallback) => {
@@ -732,16 +723,6 @@ export class CDUPerformancePage {
           scratchpadCallback();
         }
       };
-
-      if (!isCopyOfActivePlan || !isPhaseActive) {
-        mcdu.onLeftInput[5] = () => {
-          CDUPerformancePage.ShowCLBPage(mcdu, forPlan);
-        };
-      } else {
-        // Don't allow going back to CLB page for SEC plan that is a copy of active plan if CRZ is active
-        bottomRowLabels[0] = '';
-        bottomRowCells[0] = '';
-      }
     }
     if (canClickManagedSpeed) {
       mcdu.onLeftInput[2] = (_, scratchpadCallback) => {
@@ -769,11 +750,6 @@ export class CDUPerformancePage {
       };
     }
 
-    mcdu.rightInputDelay[5] = () => mcdu.getDelaySwitchPage();
-    mcdu.onRightInput[5] = () => {
-      CDUPerformancePage.ShowDESPage(mcdu, forPlan);
-    };
-
     let destEfobEoClrTitle: string;
     let destEfobEoClrText: string;
     if (mcdu.isEngineOutCondition.get()) {
@@ -791,6 +767,17 @@ export class CDUPerformancePage {
     }
 
     const titleCell = `\xa0${titlePrefix}\xa0\xa0\xa0\xa0\xa0\xa0\xa0{${titleColor}}CRZ{end}\xa0\xa0\xa0\xa0\xa0\xa0\xa0\xa0\xa0\xa0`;
+    mcdu.setArrows(false, false, allowPreviousPhase, true);
+    mcdu.onPrevPage = () => {
+      if (allowPreviousPhase) {
+        CDUPerformancePage.ShowCLBPage(mcdu, forPlan);
+      } else {
+        mcdu.setScratchpadMessage(NXSystemMessages.notAllowed);
+      }
+    };
+    mcdu.onNextPage = () => {
+      CDUPerformancePage.ShowDESPage(mcdu, forPlan);
+    };
 
     mcdu.setTemplate([
       [titleCell],
@@ -904,8 +891,9 @@ export class CDUPerformancePage {
     const [destEfobCell, destTimeCell] = CDUPerformancePage.formatDestEfobAndTime(mcdu, isFlying, forPlan);
     const [toUtcLabel, toDistLabel] = shouldShowPredTo ? ['\xa0UTC', 'DIST'] : ['', ''];
 
-    const bottomRowLabels = ['\xa0PREV', 'NEXT\xa0'];
-    const bottomRowCells = ['<PHASE', 'PHASE>'];
+    const bottomRowLabels = ['', ''];
+    const bottomRowCells = ['', ''];
+    const allowPreviousPhase = !isCopyOfActivePlan || !isPhaseActive;
     mcdu.leftInputDelay[5] = () => mcdu.getDelaySwitchPage();
     if (shouldShowPredTo) {
       mcdu.onRightInput[1] = (value, scratchpadCallback) => {
@@ -929,18 +917,7 @@ export class CDUPerformancePage {
       } else {
         bottomRowLabels[0] = '\xa0ACTIVATE[color]cyan';
         bottomRowCells[0] = '{APPR PHASE[color]cyan';
-        mcdu.onLeftInput[5] = () => {
-          CDUPerformancePage.ShowDESPage(mcdu, forPlan, true);
-        };
       }
-    } else if (!isCopyOfActivePlan || !isPhaseActive) {
-      mcdu.onLeftInput[5] = () => {
-        CDUPerformancePage.ShowCRZPage(mcdu, forPlan);
-      };
-    } else {
-      // Don't allow going back to CRZ page for SEC plan that is a copy of active plan
-      bottomRowLabels[0] = '';
-      bottomRowCells[0] = '';
     }
 
     mcdu.onLeftInput[1] = (value, scratchpadCallback) => {
@@ -963,11 +940,6 @@ export class CDUPerformancePage {
       };
     }
 
-    mcdu.rightInputDelay[5] = () => mcdu.getDelaySwitchPage();
-    mcdu.onRightInput[5] = () => {
-      CDUPerformancePage.ShowAPPRPage(mcdu, forPlan);
-    };
-
     let destEfobEoClrTitle: string;
     let destEfobEoClrText: string;
     if (mcdu.isEngineOutCondition.get()) {
@@ -985,6 +957,17 @@ export class CDUPerformancePage {
     }
 
     const titleCell = `\xa0${titlePrefix}\xa0\xa0\xa0\xa0\xa0\xa0\xa0{${titleColor}}DES{end}\xa0\xa0\xa0\xa0\xa0\xa0\xa0\xa0\xa0\xa0`;
+    mcdu.setArrows(false, false, allowPreviousPhase, true);
+    mcdu.onPrevPage = () => {
+      if (allowPreviousPhase) {
+        CDUPerformancePage.ShowCRZPage(mcdu, forPlan);
+      } else {
+        mcdu.setScratchpadMessage(NXSystemMessages.notAllowed);
+      }
+    };
+    mcdu.onNextPage = () => {
+      CDUPerformancePage.ShowAPPRPage(mcdu, forPlan);
+    };
 
     mcdu.setTemplate([
       [titleCell],
@@ -1156,69 +1139,30 @@ export class CDUPerformancePage {
       }
     };
 
-    const approach = plan.approach;
-    const isILS = approach && approach.type === ApproachType.Ils;
-    let radioLabel = '';
     let radioCell = '';
-    if (isILS) {
-      radioLabel = 'RADIO';
-
-      const dh = plan.performanceData.approachRadioMinimum.get();
-      if (typeof dh === 'number') {
-        radioCell = dh.toFixed(0);
-      } else if (dh === 'NO DH') {
-        radioCell = 'NO DH';
-      } else {
-        radioCell = '[\xa0]';
-      }
-      mcdu.onRightInput[2] = (value, scratchpadCallback) => {
-        if (mcdu.setPerfApprDH(value, forPlan) && mcdu.setPerfApprMDA(Keypad.clrValue, forPlan)) {
-          CDUPerformancePage.ShowAPPRPage(mcdu, forPlan);
-        } else {
-          scratchpadCallback();
-        }
-      };
+    const radioLabel = 'RADIO';
+    const dh = plan.performanceData.approachRadioMinimum.get();
+    if (typeof dh === 'number') {
+      radioCell = dh.toFixed(0);
+    } else if (dh === 'NO DH') {
+      radioCell = 'NO DH';
+    } else {
+      radioCell = '[\xa0]';
     }
-
-    const bottomRowLabels = ['\xa0PREV', 'NEXT\xa0'];
-    const bottomRowCells = ['<PHASE', 'PHASE>'];
+    mcdu.onRightInput[2] = (value, scratchpadCallback) => {
+      if (mcdu.setPerfApprDH(value, forPlan) && mcdu.setPerfApprMDA(Keypad.clrValue, forPlan)) {
+        CDUPerformancePage.ShowAPPRPage(mcdu, forPlan);
+      } else {
+        scratchpadCallback();
+      }
+    };
 
     const titlePrefix = forPlan >= FlightPlanIndex.FirstSecondary ? 'SEC' : '\xa0\xa0\xa0';
     const titleColor = isPhaseActive && isActivePlan ? 'green' : 'white';
-
-    if (isPhaseActive && plan.isActiveOrCopiedFromActive()) {
-      bottomRowLabels[0] = '';
-      bottomRowCells[0] = '';
-    } else {
-      if (mcdu.flightPhaseManager.phase === FmgcFlightPhase.GoAround) {
-        mcdu.leftInputDelay[5] = () => {
-          return mcdu.getDelaySwitchPage();
-        };
-        mcdu.onLeftInput[5] = () => {
-          CDUPerformancePage.ShowGOAROUNDPage(mcdu, forPlan);
-        };
-      } else {
-        mcdu.leftInputDelay[5] = () => {
-          return mcdu.getDelaySwitchPage();
-        };
-        mcdu.onLeftInput[5] = () => {
-          CDUPerformancePage.ShowDESPage(mcdu, forPlan);
-        };
-      }
-    }
-    if (mcdu.flightPhaseManager.phase === FmgcFlightPhase.GoAround) {
-      bottomRowLabels[1] = '';
-      bottomRowCells[1] = '';
-    } else {
-      mcdu.rightInputDelay[5] = () => {
-        return mcdu.getDelaySwitchPage();
-      };
-      mcdu.onRightInput[5] = () => {
-        CDUPerformancePage.ShowGOAROUNDPage(mcdu, forPlan);
-      };
-    }
+    const allowPreviousPhase = !plan.isActiveOrCopiedFromActive() || !isPhaseActive;
 
     let titleCell = `\xa0${titlePrefix}\xa0{${titleColor}}APPR{end}\xa0`;
+    const approach = plan.approach;
     if (approach) {
       const approachName = ApproachUtils.shortApproachName(approach);
       titleCell += `{green}${approachName}{end}` + '\xa0'.repeat(24 - 10 - approachName.length);
@@ -1242,6 +1186,18 @@ export class CDUPerformancePage {
       eoClrText = '';
     }
 
+    mcdu.setArrows(false, false, allowPreviousPhase, true);
+    mcdu.onPrevPage = () => {
+      if (allowPreviousPhase) {
+        CDUPerformancePage.ShowDESPage(mcdu, forPlan);
+      } else {
+        mcdu.setScratchpadMessage(NXSystemMessages.notAllowed);
+      }
+    };
+    mcdu.onNextPage = () => {
+      CDUPerformancePage.ShowGOAROUNDPage(mcdu, forPlan);
+    };
+
     mcdu.setTemplate([
       /* t  */ [titleCell],
       /* 1l */ ['QNH'],
@@ -1262,8 +1218,8 @@ export class CDUPerformancePage {
           ? '{cyan}CONF3/{end}{small}FULL{end}*'
           : '{cyan}FULL/{end}{small}CONF3{end}*',
       ],
-      /* 6l */ bottomRowLabels,
-      /* 6L */ bottomRowCells,
+      /* 6l */ [''],
+      /* 6L */ [''],
     ]);
   }
 
@@ -1349,7 +1305,8 @@ export class CDUPerformancePage {
       '\xa0\xa0\xa0\xa0\xa0\xa0\xa0\xa0\xa0\xa0\xa0\xa0',
       '\xa0\xa0\xa0\xa0\xa0\xa0\xa0\xa0\xa0\xa0\xa0\xa0',
     ];
-    if (isPhaseActive && plan.isActiveOrCopiedFromActive()) {
+    const gaActive = isPhaseActive && plan.isActiveOrCopiedFromActive();
+    if (gaActive) {
       if (isActivePlan) {
         if (confirmAppr) {
           bottomRowLabels[0] = '\xa0{amber}CONFIRM{amber}\xa0\xa0\xa0\xa0';
@@ -1365,31 +1322,13 @@ export class CDUPerformancePage {
         } else {
           bottomRowLabels[0] = '\xa0{cyan}ACTIVATE{end}\xa0\xa0\xa0';
           bottomRowCells[0] = '{cyan}{APPR\xa0PHASE{end}\xa0';
-          mcdu.leftInputDelay[5] = () => {
-            return mcdu.getDelaySwitchPage();
-          };
-          mcdu.onLeftInput[5] = () => {
-            CDUPerformancePage.ShowGOAROUNDPage(mcdu, forPlan, true);
-          };
         }
       }
-      bottomRowLabels[1] = '\xa0\xa0\xa0\xa0\xa0\xa0\xa0{white}NEXT{end}\xa0';
-      bottomRowCells[1] = '\xa0\xa0\xa0\xa0\xa0\xa0{white}PHASE>{end}';
-      mcdu.rightInputDelay[5] = () => {
-        return mcdu.getDelaySwitchPage();
-      };
-      mcdu.onRightInput[5] = () => {
-        CDUPerformancePage.ShowAPPRPage(mcdu, forPlan);
-      };
+      bottomRowLabels[1] = '';
+      bottomRowCells[1] = '';
     } else {
-      bottomRowLabels[0] = '\xa0{white}PREV{end}\xa0\xa0\xa0\xa0\xa0\xa0\xa0';
-      bottomRowCells[0] = '{white}<PHASE{end}\xa0\xa0\xa0\xa0\xa0\xa0';
-      mcdu.leftInputDelay[5] = () => {
-        return mcdu.getDelaySwitchPage();
-      };
-      mcdu.onLeftInput[5] = () => {
-        CDUPerformancePage.ShowAPPRPage(mcdu, forPlan);
-      };
+      bottomRowLabels[0] = '';
+      bottomRowCells[0] = '';
     }
 
     let eoClrTitle: string;
@@ -1407,6 +1346,22 @@ export class CDUPerformancePage {
       eoClrTitle = '\xa0\xa0\xa0';
       eoClrText = '\xa0\xa0\xa0\xa0';
     }
+
+    mcdu.setArrows(false, false, !gaActive, gaActive);
+    mcdu.onPrevPage = () => {
+      if (!gaActive) {
+        CDUPerformancePage.ShowAPPRPage(mcdu, forPlan);
+      } else {
+        mcdu.setScratchpadMessage(NXSystemMessages.notAllowed);
+      }
+    };
+    mcdu.onNextPage = () => {
+      if (gaActive) {
+        CDUPerformancePage.ShowAPPRPage(mcdu, forPlan);
+      } else {
+        mcdu.setScratchpadMessage(NXSystemMessages.notAllowed);
+      }
+    };
 
     mcdu.setTemplate([
       [`{${titleColor}}\xa0${titlePrefix}\xa0\xa0\xa0\xa0\xa0GO\xa0AROUND\xa0\xa0\xa0\xa0\xa0\xa0{end}`],
