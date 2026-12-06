@@ -1,10 +1,12 @@
-// Copyright (c) 2024 FlyByWire Simulations
+// Copyright (c) 2024-2026 FlyByWire Simulations
 // SPDX-License-Identifier: GPL-3.0
 
 import { EventBus, IndexedEventType, SimVarPublisherEntry, SimVarValueType } from '@microsoft/msfs-sdk';
 import {
   AdirsSimVarDefinitions,
   AdirsSimVars,
+  KccuSimVarDefinitions,
+  KccuSimVars,
   SwitchingPanelSimVarsDefinitions,
   SwitchingPanelVSimVars,
 } from '../MsfsAvionicsCommon/SimVarTypes';
@@ -12,7 +14,8 @@ import { UpdatableSimVarPublisher } from '../MsfsAvionicsCommon/UpdatableSimVarP
 
 // FIXME ideally migrate to singular publishers (split by source)
 export type BaseSDSimvars = AdirsSimVars &
-  SwitchingPanelVSimVars & {
+  SwitchingPanelVSimVars &
+  KccuSimVars & {
     moreActive: boolean;
     sdPageToShow: number;
     sdStsPageToShow: number;
@@ -67,6 +70,7 @@ export class SDSimvarPublisher extends UpdatableSimVarPublisher<SDSimvars> {
   private static simvars = new Map<keyof SDSimvars, SimVarPublisherEntry<any>>([
     ...AdirsSimVarDefinitions,
     ...SwitchingPanelSimVarsDefinitions,
+    ...KccuSimVarDefinitions,
     ['moreActive', { name: 'L:A32NX_ECAM_SD_MORE_SHOWN', type: SimVarValueType.Bool }],
     ['sdPageToShow', { name: 'L:A32NX_ECAM_SD_PAGE_TO_SHOW', type: SimVarValueType.Enum }],
     ['sdStsPageToShow', { name: 'L:A32NX_ECAM_SD_STS_PAGE_TO_SHOW', type: SimVarValueType.Enum }],

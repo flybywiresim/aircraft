@@ -1,4 +1,4 @@
-//  Copyright (c) 2025 FlyByWire Simulations
+//  Copyright (c) 2025-2026 FlyByWire Simulations
 //  SPDX-License-Identifier: GPL-3.0
 
 import {
@@ -18,8 +18,8 @@ import { OitUiService, OitUriInformation } from './OitUiService';
 import { OitDisplayUnit } from './OitDisplayUnit';
 import { avncsPageForUrl } from './OitPageDirectory';
 import { OitNotFound } from './Pages/OitNotFound';
-import { InternalKbdKeyEvent, OitSimvars } from './OitSimvarPublisher';
-import { InteractionMode } from '../MsfsAvionicsCommon/UiWidgets/InputField';
+import { OitSimvars } from './OitSimvarPublisher';
+import { InteractionMode, keyEvents, publishKey } from '../MsfsAvionicsCommon/providers/KeyBus';
 import { OitAvncsHeader } from './Pages/NssAvncs/OitAvncsHeader';
 import { OitAvncsFooter } from './Pages/NssAvncs/OitAvncsFooter';
 import { OitAvncsLoadingScreen } from './Pages/NssAvncs/OitAvncsLoadingScreen';
@@ -50,8 +50,10 @@ export abstract class OitAvncsContainer extends DisplayComponent<OitAvncsContain
     return this.props.ansu;
   }
 
-  public readonly hEventConsumer = this.props.bus.getSubscriber<InternalKbdKeyEvent>().on('kbdKeyEvent');
-  public readonly interactionMode = Subject.create<InteractionMode>(InteractionMode.Touchscreen);
+  private readonly side = this.props.captOrFo === 'CAPT' ? 'L' : 'R';
+
+  public readonly hEventConsumer = keyEvents(this.props.bus, this.side);
+  public readonly interactionMode = Subject.create<InteractionMode>(InteractionMode.KeyboardOn);
 
   private readonly topRef = FSComponent.createRef<HTMLDivElement>();
 
@@ -75,6 +77,9 @@ export abstract class OitAvncsContainer extends DisplayComponent<OitAvncsContain
     super.onAfterRender(node);
 
     this.subscriptions.push(
+      this.props.displayUnitRef.instance.isOn.pipe(this.interactionMode, (on) =>
+        on ? InteractionMode.KeyboardOn : InteractionMode.KeyboardOff,
+      ),
       this.uiService.activeUri.sub((uri) => {
         this.activeUriChanged(uri);
       }),
@@ -102,14 +107,23 @@ export abstract class OitAvncsContainer extends DisplayComponent<OitAvncsContain
       return;
     }
 
+    // An edit or open list outside the page, such as in a header or dialog, would otherwise remain, so ESC cancels it first
+    publishKey(this.props.bus, this.side, 'ESC');
+
     // Remove and destroy old OIT page
     if (this.activePageRef.getOrDefault()) {
       while (this.activePageRef.instance.firstChild) {
         this.activePageRef.instance.removeChild(this.activePageRef.instance.firstChild);
       }
     }
-    if (this.activePage && this.activePage.instance instanceof DisplayComponent) {
-      this.activePage.instance.destroy();
+    // Pages do not destroy their own widgets, so every component in the old page is destroyed
+    if (this.activePage) {
+      FSComponent.visitNodes(this.activePage, (node) => {
+        if (node.instance instanceof DisplayComponent) {
+          node.instance.destroy();
+        }
+        return false;
+      });
     }
 
     // Mapping from URL to page component
