@@ -23,6 +23,7 @@ import { NXSystemMessages } from '../../../../shared/NXSystemMessages';
 import { FmsError } from '@fmgc/FmsError';
 import { ReturnButtonFooter } from '../../../common/ReturnButtonFooter';
 import { Footer } from '../../../common/Footer';
+import { NoEtpReason } from '@fmgc/EquitimePoint';
 
 enum EtpMessage {
   NO_ETP = 'ETP NOT FOUND',
@@ -30,6 +31,20 @@ enum EtpMessage {
 }
 
 export class MfdFmsFplnEquiTimePoint extends FmsPage {
+  private static noEtpReasonToEtpMessage(reason: NoEtpReason | null) {
+    switch (reason) {
+      case NoEtpReason.SEQUENCED: {
+        return EtpMessage.SEQUENCED;
+      }
+      case NoEtpReason.NO_ETP: {
+        return EtpMessage.NO_ETP;
+      }
+      default: {
+        return null;
+      }
+    }
+  }
+
   private readonly bearingsAndTrackTrueReferenced = Subject.create(false);
   private readonly bearingTrackUnit = this.bearingsAndTrackTrueReferenced
     .map((v) => (v ? '°T' : '°'))
@@ -141,13 +156,7 @@ export class MfdFmsFplnEquiTimePoint extends FmsPage {
       (etpData !== undefined && flightplan ? flightplan.legElementAt(etpData[2]).ident : '-------') + '/',
     );
     this.etpWaypointDistance.set(etpData !== undefined ? (-etpData[1]).toFixed(1) + '\xa0NM' : '-----.-');
-    if ((etp.referenceFix1 !== undefined || etp.referenceFix2 !== undefined) && !etp.isEtpRecomputing().get()) {
-      this.etpMessage.set(
-        etp.isEtpSequenced().get() ? EtpMessage.SEQUENCED : etpData === undefined ? EtpMessage.NO_ETP : null,
-      );
-    } else {
-      this.etpMessage.set(null);
-    }
+    this.etpMessage.set(MfdFmsFplnEquiTimePoint.noEtpReasonToEtpMessage(etp.getNoEtpReason().get()));
   }
 
   private async onFixModified(fixIdent: string | null, number: 1 | 2) {

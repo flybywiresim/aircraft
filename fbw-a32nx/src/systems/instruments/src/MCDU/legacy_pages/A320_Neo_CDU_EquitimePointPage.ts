@@ -10,6 +10,7 @@ import { CDUWindPage } from './A320_Neo_CDU_WindPage';
 import { NXFictionalMessages, NXSystemMessages } from '../messages/NXSystemMessages';
 import { formatWindVector } from '@fmgc/flightplanning/data/wind';
 import { FmsError } from '@fmgc/FmsError';
+import { NoEtpReason } from '@fmgc/EquitimePoint';
 
 export class CDUEquitimePointPage {
   static ShowPage(mcdu: LegacyFmsPageInterface) {
@@ -229,7 +230,7 @@ export class CDUEquitimePointPage {
       }
     } else if (
       (etpService.referenceFix1 !== undefined || etpService.referenceFix2 !== undefined) &&
-      !etpService.isEtpRecomputing().get()
+      etpService.getNoEtpReason().get() !== NoEtpReason.RECOMPUTING
     ) {
       acToColumn.update('NO (ETP)');
     }

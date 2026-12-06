@@ -26,6 +26,13 @@ interface EquitimePointInterface {
   etp: ReturnType<Geometry['pointFromEndOfPath']>;
 }
 
+export enum NoEtpReason {
+  NO_DATA,
+  RECOMPUTING,
+  NO_ETP,
+  SEQUENCED,
+}
+
 export class EquitimePoint {
   /**
    * In miliseconds.
@@ -77,7 +84,7 @@ export class EquitimePoint {
 
   private readonly isEtpRecomputingDueToInputChange = Value.create(false);
 
-  private readonly etpSequenced = Value.create(false);
+  private readonly noEtpReason = Value.create<NoEtpReason | null>(null);
 
   private readonly trueRefSelected = ConsumerValue.create(
     this.bus.getSubscriber<GuidanceToFmsEvents>().on('true_heading_selected'),
@@ -116,14 +123,14 @@ export class EquitimePoint {
       this.onFixChange(2);
     } else {
       if (!ref1 || !ref2 || !ppos || !plan || !this.geometry || !cruiseLevel || !predictions?.isReadyToDisplay) {
-        this.reset(false, time);
+        this.reset(false, time, NoEtpReason.NO_DATA);
         this.resetPposTimeToRef(undefined);
         return;
       }
 
       if (time - this.lastEtpRecomputeTime >= EquitimePoint.MINIMUM_RECOMPUTE_INTERVAL + Math.random() * 1000) {
         const cruisePhase = this.flightPhase.get() === FmgcFlightPhase.Cruise;
-        const etpSequenced = this.etpSequenced.get();
+        const etpSequenced = this.noEtpReason.get() === NoEtpReason.SEQUENCED;
         const cruiseAltitude = cruiseLevel * 100;
         let tas: number | null = null;
         if (!etpSequenced || cruisePhase) {
@@ -188,7 +195,7 @@ export class EquitimePoint {
             );
 
             if (!this.result.etp) {
-              this.reset(false, time);
+              this.reset(false, time, NoEtpReason.NO_ETP);
               return undefined;
             }
 
@@ -224,7 +231,7 @@ export class EquitimePoint {
           );
 
           if (numIterations >= 10) {
-            this.reset(false, time);
+            this.reset(false, time, NoEtpReason.NO_ETP);
             return undefined;
           }
 
@@ -232,7 +239,7 @@ export class EquitimePoint {
           const legPredictions = predictions.waypointPredictions.get(legIndex);
 
           if (!legPredictions) {
-            this.reset(false, time);
+            this.reset(false, time, NoEtpReason.NO_DATA);
             return;
           }
 
@@ -242,7 +249,7 @@ export class EquitimePoint {
           this.result.pposTimeToEtp = sequenced
             ? undefined
             : predictions.interpolateTimeAtDistance(distanceToComputedEtp) / 3600;
-          this.etpSequenced.set(sequenced);
+          this.noEtpReason.set(sequenced ? NoEtpReason.SEQUENCED : null);
           this.isEtpRecomputingDueToInputChange.set(false);
         }
         this.lastEtpRecomputeTime = time;
@@ -252,13 +259,13 @@ export class EquitimePoint {
     this.destinationAirport = dest;
   }
 
-  private reset(cleanRecompute = true, at = this.clock.get()): void {
+  private reset(cleanRecompute = true, reason: NoEtpReason, at = this.clock.get()): void {
     this.result.etp = undefined;
     this.result.etpTimeToRef1 = undefined;
     this.result.etpTimeToRef2 = undefined;
     this.result.pposDistanceToEtp = undefined;
     this.result.pposTimeToEtp = undefined;
-    this.etpSequenced.set(false);
+    this.noEtpReason.set(reason);
     this.lastEtpRecomputeTime = at;
     this.isEtpRecomputingDueToInputChange.set(cleanRecompute);
   }
@@ -275,7 +282,7 @@ export class EquitimePoint {
   }
 
   get(): ReturnType<Geometry['pointFromEndOfPath']> | undefined {
-    return this.etpSequenced.get() ? undefined : this.result.etp;
+    return this.noEtpReason.get() ? undefined : this.result.etp;
   }
 
   /**
@@ -316,7 +323,7 @@ export class EquitimePoint {
     if (this.referenceFix1 !== undefined && !areWindVectorsTheSame(this.pilotEnteredWindToReferenceFix1, windVector)) {
       this.setFixWindVector(1, windVector);
       this.resetPposTimeToRef(1);
-      this.reset(true);
+      this.reset(true, NoEtpReason.RECOMPUTING);
     }
   }
 
@@ -328,7 +335,7 @@ export class EquitimePoint {
     if (this.referenceFix2 !== undefined && !areWindVectorsTheSame(this.pilotEnteredWindToReferenceFix2, windVector)) {
       this.setFixWindVector(2, windVector);
       this.resetPposTimeToRef(2);
-      this.reset(true);
+      this.reset(true, NoEtpReason.RECOMPUTING);
     }
   }
 
@@ -473,17 +480,10 @@ export class EquitimePoint {
   }
 
   /**
-   * Gets whether a ETP recomputing is in progress due to a change in the input data.
+   * Gets the reason why no ETP is available.
    */
-  isEtpRecomputing(): Accessible<boolean> {
-    return this.isEtpRecomputingDueToInputChange;
-  }
-
-  /**
-   * Gets whether the ETP has been sequenced.
-   */
-  isEtpSequenced(): Accessible<boolean> {
-    return this.etpSequenced;
+  getNoEtpReason(): Accessible<NoEtpReason | null> {
+    return this.noEtpReason;
   }
 
   /**
@@ -535,7 +535,7 @@ export class EquitimePoint {
 
   private onFixChange(fix: 1 | 2) {
     this.setFixWindVector(fix, undefined);
-    this.reset(true);
+    this.reset(true, NoEtpReason.RECOMPUTING);
     this.resetPposTimeToRef(fix);
   }
 
