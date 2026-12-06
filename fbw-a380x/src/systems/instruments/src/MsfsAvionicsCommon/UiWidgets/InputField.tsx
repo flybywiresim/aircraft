@@ -11,6 +11,7 @@ import {
   MutableSubscribable,
   Subject,
   Subscribable,
+  SubscribableMapFunctions,
   SubscribableUtils,
   Subscription,
   VNode,
@@ -18,12 +19,7 @@ import {
 import { DataEntryFormat } from '../../MFD/pages/common/DataEntryFormats';
 import { A380FmsError } from '../../MFD/shared/A380FmsError';
 import { FmsError, FmsErrorType } from '@fmgc/FmsError';
-import { EfisSide } from '@flybywiresim/fbw-sdk';
-
-export enum InteractionMode {
-  Touchscreen,
-  Kccu,
-}
+import { InteractionMode, SimKeyboardFocus } from '../providers/KeyBus';
 
 export interface InputFieldProps<T, U = T, S = T extends U ? true : false> extends ComponentProps {
   dataEntryFormat: DataEntryFormat<T, U>;
@@ -43,6 +39,8 @@ export interface InputFieldProps<T, U = T, S = T extends U ? true : false> exten
   onModified?: (newValue: U | null) => void | Promise<unknown>;
   /** Called for every character that is being typed */
   onInput?: (newValue: string) => void;
+  /** Receives every key first, whether or not the field is focused. Returns true if the key was handled. */
+  onKey?: (key: string) => boolean;
   /**
    * Function which modifies data within flight plan. Called during validation phase, after data entry format has been checked
    * @param newValue to be validated
@@ -55,9 +53,9 @@ export interface InputFieldProps<T, U = T, S = T extends U ? true : false> exten
   alignText?: 'flex-start' | 'center' | 'flex-end' | Subscribable<'flex-start' | 'center' | 'flex-end'>;
   /** Whether the temporary flight plan is active and should color this field yellow */
   tmpyActive?: Subscribable<boolean>;
-  /** Only handles KCCU input for respective side, receives key name only */
-  hEventConsumer: Consumer<[EfisSide, string]>;
-  /** Kccu uses the HW keys, and doesn't focus input fields */
+  /** Keys for this side, from every input method */
+  hEventConsumer: Consumer<string>;
+  /** When the keyboard is switched off, fields do not capture the PC keyboard from MSFS */
   interactionMode: Subscribable<InteractionMode>;
 
   /** Additional class */
@@ -69,9 +67,6 @@ export interface InputFieldProps<T, U = T, S = T extends U ? true : false> exten
 
   /* Whether to display the unit in a larger font size */
   bigUnit?: boolean;
-
-  /** Indicates whether the input field is part of a fixed values dropdown. If so, all keyboard inputs are ignored.*/
-  fixedValuesDropDown?: boolean;
 
   /** If true, text is rendered as white when input field is inactive, otherwise as green */
   whiteInactive?: Subscribable<boolean>;
@@ -94,6 +89,9 @@ export class InputField<
   S extends U extends T ? boolean : false = U extends T ? true : false,
 > extends LifecycleComponent<ConditionalInputFieldProps<T, U, S>> {
   private static readonly MAX_CHARACTERS_FREE_TEXT = 24;
+
+  /** Matches the text of every field that can be edited, for moving focus between fields */
+  public static readonly FOCUSABLE_SELECTOR = '.mfd-input-field-text-input:not(.disabled):not(.inactive)';
 
   // Make sure to collect all subscriptions here, otherwise page navigation doesn't work.
   private readonly subs = [] as Subscription[];
@@ -124,6 +122,13 @@ export class InputField<
 
   private readonly isFocused = Subject.create(false);
 
+  // Switching the keyboard off mid-edit returns the PC keyboard to MSFS, but the edit remains
+  private readonly takesPcKeyboard = MappedSubject.create(
+    ([focused, mode]) => focused && mode === InteractionMode.KeyboardOn,
+    this.isFocused,
+    this.props.interactionMode,
+  ).withLifecycle(this.defaultLifecycle);
+
   private readonly isValidating = Subject.create(false);
 
   private readonly alignTextSub: Subscribable<'flex-start' | 'center' | 'flex-end'> = SubscribableUtils.toSubscribable(
@@ -140,6 +145,19 @@ export class InputField<
   private readonly inactive = SubscribableUtils.toSubscribable(this.props.inactive ?? false, true);
 
   private readonly disabled = SubscribableUtils.toSubscribable(this.props.disabled ?? false, true);
+
+  private readonly readOnly = MappedSubject.create(
+    SubscribableMapFunctions.or(),
+    this.inactive,
+    this.disabled,
+  ).withLifecycle(this.defaultLifecycle);
+
+  // FOCUSABLE_SELECTOR relies on the disabled class, so it is applied to the text as well as its container
+  private readonly disabledWhenActive = MappedSubject.create(
+    ([inactive, disabled]) => !inactive && disabled,
+    this.inactive,
+    this.disabled,
+  ).withLifecycle(this.defaultLifecycle);
 
   private readonly canBeCleared = SubscribableUtils.toSubscribable(this.props.canBeCleared ?? true, true);
 
@@ -250,19 +268,8 @@ export class InputField<
     }
   }
 
-  private onKeyDown(ev: KeyboardEvent) {
-    if (!this.isFocused.get() || this.props.fixedValuesDropDown) {
-      return;
-    }
-
-    if (ev.keyCode === KeyCode.KEY_BACK_SPACE) {
-      this.handleBackspace();
-    }
-  }
-
-  private readonly onKeyDownHandler = this.onKeyDown.bind(this);
-
   private handleBackspace() {
+    this.valueSelected.set(false);
     if (this.modifiedFieldValue.get() === null) {
       this.modifiedFieldValue.set('');
     } else if (this.modifiedFieldValue.get()?.length === 0) {
@@ -274,33 +281,8 @@ export class InputField<
     this.onInput();
   }
 
-  private onKeyPress = (ev: KeyboardEvent) => {
-    if (!this.isFocused.get() || this.props.fixedValuesDropDown) {
-      return;
-    }
-
-    // Un-select the text
-    this.valueSelected.set(false);
-
-    // ev.key is undefined, so we have to use the deprecated keyCode here
-    const key = String.fromCharCode(ev.keyCode).toUpperCase();
-
-    if (ev.keyCode === KeyCode.KEY_ENTER) {
-      this.handleEnter();
-    }
-
-    if (key.match(/^[A-Z0-9/.+\- ]$/)) {
-      this.handleKeyInput(key);
-    }
-
-    if (key === ',') {
-      this.handleKeyInput('.');
-    }
-  };
-
-  private readonly onKeyPressHandler = this.onKeyPress.bind(this);
-
   private handleKeyInput = (key: string) => {
+    this.valueSelected.set(false);
     if (this.modifiedFieldValue.get() === null) {
       this.modifiedFieldValue.set('');
       this.spanningDivRef.instance.style.justifyContent = 'flex-start';
@@ -322,27 +304,33 @@ export class InputField<
     this.onInput();
   };
 
-  private handleEnter() {
-    if (this.props.handleFocusBlurExternally) {
-      this.onBlur(true);
-    } else {
+  private endEdit(validate: boolean) {
+    if (!this.isFocused.get()) {
+      return;
+    }
+
+    // The edit is ended first, so that the blur listener does not handle it again
+    this.onBlur(validate);
+    if (!this.props.handleFocusBlurExternally) {
       this.textInputRef.instance.blur();
     }
   }
 
-  public onFocus() {
-    if (!this.isFocused.get() && !this.isValidating.get() && !this.disabled.get() && !this.inactive.get()) {
-      if (this.props.interactionMode.get() === InteractionMode.Touchscreen) {
-        Coherent.trigger('FOCUS_INPUT_FIELD', this.guid, '', '', this.readValue.get(), false);
-      }
-      this.isFocused.set(true);
+  private toggleSign() {
+    this.valueSelected.set(false);
+    const val = this.modifiedFieldValue.get();
+    if (val && val.substring(0, 1) === '+') {
+      this.modifiedFieldValue.set(`-${val.substring(1)}`);
+    } else if (val && val.substring(0, 1) === '-') {
+      this.modifiedFieldValue.set(`+${val.substring(1)}`);
+    } else {
+      this.modifiedFieldValue.set(`-${this.modifiedFieldValue.get() ?? ''}`);
+    }
+  }
 
-      // After 20s, unfocus field, if some other weird focus error happens
-      setTimeout(() => {
-        if (this.isFocused.get()) {
-          Coherent.trigger('UNFOCUS_INPUT_FIELD', this.guid);
-        }
-      }, 20_000);
+  public onFocus() {
+    if (!this.isFocused.get() && !this.isValidating.get() && !this.readOnly.get()) {
+      this.isFocused.set(true);
       this.valueSelected.set(true);
       this.editing.set(true);
       if (this.mandatory.get()) {
@@ -356,17 +344,16 @@ export class InputField<
 
   private onFocusHandler = this.onFocus.bind(this);
 
+  private onBlurHandler = this.onBlur.bind(this, true);
+
   public async onBlur(validateAndUpdate: boolean = true) {
-    if (!this.disabled.get() && !this.inactive.get() && this.isFocused.get()) {
-      if (this.props.interactionMode.get() === InteractionMode.Touchscreen) {
-        Coherent.trigger('UNFOCUS_INPUT_FIELD', this.guid);
-      }
+    if (this.isFocused.get()) {
       this.isFocused.set(false);
       this.valueSelected.set(false);
       this.caretRef.instance.style.display = 'none';
       this.updateDisplayElement();
 
-      if (validateAndUpdate) {
+      if (validateAndUpdate && !this.readOnly.get()) {
         if (this.modifiedFieldValue.get() == null && this.readValue.get() !== null) {
           // Enter is pressed after no modification
           const [formatted] = this.props.dataEntryFormat.format(this.readValue.get());
@@ -374,10 +361,12 @@ export class InputField<
         } else {
           await this.validateAndUpdate(this.modifiedFieldValue.get() ?? '');
         }
+      } else {
+        this.modifiedFieldValue.set(null);
+      }
 
-        if (this.isOverFlow) {
-          this.overflow(false);
-        }
+      if (this.isOverFlow) {
+        this.overflow(false);
       }
 
       // Restore mandatory class for correct coloring of dot (e.g. non-placeholders)
@@ -395,7 +384,7 @@ export class InputField<
     this.leadingUnit.set(unitLeading ?? '');
     this.trailingUnit.set(unitTrailing ?? '');
 
-    if (this.mandatory.get() && !this.inactive.get() && !this.disabled.get()) {
+    if (this.mandatory.get() && !this.readOnly.get()) {
       this.textInputRef.instance.innerHTML =
         formatted?.replace(/-/gi, this.props.overrideEmptyMandatoryPlaceholder ?? '\u25AF') ?? '';
     } else {
@@ -532,16 +521,12 @@ export class InputField<
         if (!this.inactive.get()) {
           if (val) {
             this.textInputRef.instance.tabIndex = 0;
-            this.containerRef.instance.classList.add('disabled');
-            this.textInputRef.instance.classList.add('disabled');
 
             if (this.mandatory.get() && this.readValue.get() === null) {
               this.textInputRef.instance.classList.remove('mandatory');
             }
           } else {
             this.textInputRef.instance.tabIndex = -1;
-            this.containerRef.instance.classList.remove('disabled');
-            this.textInputRef.instance.classList.remove('disabled');
 
             if (this.mandatory.get() && this.readValue.get() === null) {
               this.textInputRef.instance.classList.add('mandatory');
@@ -556,70 +541,60 @@ export class InputField<
       this.subs.push(this.props.dataEntryFormat.reFormatTrigger.sub(() => this.updateDisplayElement()));
     }
 
-    this.textInputRef.instance.addEventListener('keypress', this.onKeyPressHandler);
-    this.textInputRef.instance.addEventListener('keydown', this.onKeyDownHandler);
-
     if (!this.props.handleFocusBlurExternally) {
       this.textInputRef.instance.addEventListener('focus', this.onFocusHandler);
-      this.textInputRef.instance.addEventListener('blur', this.onBlur.bind(this, true));
+      this.textInputRef.instance.addEventListener('blur', this.onBlurHandler);
       this.spanningDivRef.instance.addEventListener('click', this.onFocusTextInputHandler);
       this.leadingUnitRef.instance.addEventListener('click', this.onFocusTextInputHandler);
       this.trailingUnitRef.instance.addEventListener('click', this.onFocusTextInputHandler);
     }
 
-    this.props.hEventConsumer.handle((key) => {
-      if (!this.isFocused.get() || this.props.fixedValuesDropDown) {
-        return;
-      }
-
-      // Un-select the text
-      this.valueSelected.set(false);
-
-      if (key[1].match(/^[a-zA-Z0-9]{1}$/)) {
-        this.handleKeyInput(key[1]);
-      }
-
-      if (key[1] === 'ENT') {
-        this.handleEnter();
-      }
-
-      if (key[1] === 'SP') {
-        this.handleKeyInput(' ');
-      }
-
-      if (key[1] === 'SLASH') {
-        this.handleKeyInput('/');
-      }
-
-      if (key[1] === 'DOT') {
-        this.handleKeyInput('.');
-      }
-
-      if (key[1] === 'PLUSMINUS') {
-        const val = this.modifiedFieldValue.get();
-        if (val && val.substring(0, 1) === '+') {
-          this.modifiedFieldValue.set(`-${val.substring(1)}`);
-        } else if (val && val.substring(0, 1) === '-') {
-          this.modifiedFieldValue.set(`+${val.substring(1)}`);
+    this.subs.push(
+      this.takesPcKeyboard.sub((takes) => {
+        if (takes) {
+          SimKeyboardFocus.focus(this.guid, this.readValue.get());
         } else {
-          this.modifiedFieldValue.set(`-${this.modifiedFieldValue.get() ?? ''}`);
+          SimKeyboardFocus.unfocus(this.guid);
         }
-      }
+      }),
+    );
 
-      if (key[1] === 'BACKSPACE') {
-        this.handleBackspace();
-      }
+    // A field disabled mid-edit ends the edit, as it would otherwise continue to receive keys intended for other fields
+    this.subs.push(
+      this.readOnly.sub((readOnly) => {
+        if (readOnly) {
+          this.endEdit(false);
+        }
+      }),
+    );
 
-      if (key[1] === 'ESC' || key[1] === 'ESC2') {
-        const [formatted] = this.props.dataEntryFormat.format(this.readValue.get());
-        this.modifiedFieldValue.set(formatted);
-        this.handleEnter();
-      }
+    this.props.hEventConsumer
+      .handle((key) => {
+        if (this.props.onKey?.(key) || !this.isFocused.get()) {
+          return;
+        }
 
-      if (key[1] === 'UP' || key[1] === 'RIGHT' || key[1] === 'DOWN' || key[1] === 'LEFT') {
-        // Unsupported atm
-      }
-    });
+        switch (key) {
+          case 'ENT':
+            this.endEdit(true);
+            break;
+          case 'ESC':
+            this.endEdit(false);
+            break;
+          case 'BACKSPACE':
+            this.handleBackspace();
+            break;
+          case 'PLUSMINUS':
+            this.toggleSign();
+            break;
+          default:
+            // Unused keys, such as TAB, leave the value selected
+            if (/^[A-Za-z0-9 ./+-]$/.test(key)) {
+              this.handleKeyInput(key);
+            }
+        }
+      })
+      .withLifecycle(this.defaultLifecycle);
 
     // preparation for automatic un-focusing if the node isn't in view anymore. Model changes needed FIXME
     /* if (this.props.inViewEvent) {
@@ -639,15 +614,15 @@ export class InputField<
   }
 
   destroy(): void {
+    // A field destroyed mid-edit releases the PC keyboard, which MSFS would otherwise retain until the 20 s fallback
+    SimKeyboardFocus.unfocus(this.guid);
+
     // Destroy all subscriptions to remove all references to this instance.
     this.subs.forEach((x) => x.destroy());
 
-    this.textInputRef.getOrDefault()?.removeEventListener('keypress', this.onKeyPressHandler);
-    this.textInputRef.getOrDefault()?.removeEventListener('keydown', this.onKeyDownHandler);
-
     if (!this.props.handleFocusBlurExternally) {
       this.textInputRef.getOrDefault()?.removeEventListener('focus', this.onFocusHandler);
-      this.textInputRef.getOrDefault()?.removeEventListener('blur', this.onBlur.bind(this, true));
+      this.textInputRef.getOrDefault()?.removeEventListener('blur', this.onBlurHandler);
       this.spanningDivRef.getOrDefault()?.removeEventListener('click', this.onFocusTextInputHandler);
       this.leadingUnitRef.getOrDefault()?.removeEventListener('click', this.onFocusTextInputHandler);
       this.trailingUnitRef.getOrDefault()?.removeEventListener('click', this.onFocusTextInputHandler);
@@ -663,7 +638,7 @@ export class InputField<
       <div ref={this.topRef} class={`mfd-input-field-root ${this.props.class ?? ''}`}>
         <div
           ref={this.containerRef}
-          class={{ 'mfd-input-field-container': true, inactive: this.inactive }}
+          class={{ 'mfd-input-field-container': true, inactive: this.inactive, disabled: this.disabledWhenActive }}
           style={`${this.props.containerStyle ?? ''}`}
         >
           <span
@@ -697,6 +672,7 @@ export class InputField<
                   : false,
                 editing: this.editing,
                 inactive: this.inactive,
+                disabled: this.disabledWhenActive,
                 white: this.props.whiteInactive ?? false,
               }}
             >

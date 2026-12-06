@@ -1,4 +1,4 @@
-// Copyright (c) 2024 FlyByWire Simulations
+// Copyright (c) 2024-2026 FlyByWire Simulations
 // SPDX-License-Identifier: GPL-3.0
 
 import './oans-style.scss';
@@ -6,16 +6,15 @@ import './OansControlPanel.scss';
 
 import { Feature, Geometry, LineString, Point, Position } from 'geojson';
 import { LengthFormat } from '../MFD/pages/common/DataEntryFormats';
-import { InternalKccuKeyEvent } from '../MFD/shared/MFDSimvarPublisher';
+import { InteractionMode, keyEvents } from '../MsfsAvionicsCommon/providers/KeyBus';
 import { ResetPanelSimvars } from '../MsfsAvionicsCommon/providers/ResetPanelPublisher';
 import { AdirsSimVars } from '../MsfsAvionicsCommon/SimVarTypes';
 import { Button } from '../MsfsAvionicsCommon/UiWidgets/Button';
 import { DropdownMenu } from '../MsfsAvionicsCommon/UiWidgets/DropdownMenu';
 import { IconButton } from '../MsfsAvionicsCommon/UiWidgets/IconButton';
-import { InputField, InteractionMode } from '../MsfsAvionicsCommon/UiWidgets/InputField';
+import { InputField } from '../MsfsAvionicsCommon/UiWidgets/InputField';
 import { RadioButtonGroup } from '../MsfsAvionicsCommon/UiWidgets/RadioButtonGroup';
 import { TopTabNavigator, TopTabNavigatorPage } from '../MsfsAvionicsCommon/UiWidgets/TopTabNavigator';
-import { NDSimvars } from './NDSimvarPublisher';
 import { Coordinates, distanceTo } from 'msfs-geo';
 
 import {
@@ -71,6 +70,8 @@ export interface OansProps extends ComponentProps {
   side: EfisSide;
   isVisible: Subscribable<boolean>;
   togglePanel: () => void;
+  /** When the keyboard is switched off, fields do not capture the PC keyboard from MSFS */
+  interactionMode: Subscribable<InteractionMode>;
 }
 
 const months = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
@@ -79,14 +80,7 @@ export class OansControlPanel extends DisplayComponent<OansProps> {
   private readonly subs: Subscription[] = [];
 
   private readonly sub = this.props.bus.getSubscriber<
-    AdirsSimVars &
-      BtvData &
-      ClockEvents &
-      FmsOansData &
-      LgciuBusEvents &
-      NDSimvars &
-      OansControlEvents &
-      ResetPanelSimvars
+    AdirsSimVars & BtvData & ClockEvents & FmsOansData & LgciuBusEvents & OansControlEvents & ResetPanelSimvars
   >();
 
   /** If navigraph not available, this class will compute BTV features */
@@ -257,9 +251,7 @@ export class OansControlPanel extends DisplayComponent<OansProps> {
 
   private readonly activeDatabase = Subject.create('30DEC-27JAN');
 
-  public hEventConsumer = this.props.bus.getSubscriber<InternalKccuKeyEvent>().on('kccuKeyEvent');
-
-  public interactionMode = Subject.create<InteractionMode>(InteractionMode.Touchscreen);
+  public hEventConsumer = keyEvents(this.props.bus, this.props.side);
 
   private showLdgShiftPanel() {
     if (this.mapDataLdgShiftPanelRef.getOrDefault() && this.mapDataMainRef.getOrDefault()) {
@@ -448,13 +440,6 @@ export class OansControlPanel extends DisplayComponent<OansProps> {
     );
     this.subs.push(
       this.selectedEntityType.sub((v) => this.handleSelectMapDataSearchMode(v ?? ControlPanelMapDataSearchMode.Runway)),
-    );
-
-    this.subs.push(
-      this.sub
-        .on(this.props.side === 'L' ? 'kccuOnL' : 'kccuOnR')
-        .whenChanged()
-        .handle((it) => this.interactionMode.set(it ? InteractionMode.Kccu : InteractionMode.Touchscreen)),
     );
 
     this.subs.push(
@@ -755,7 +740,7 @@ export class OansControlPanel extends DisplayComponent<OansProps> {
                       onModified={(i) => this.selectedEntityIndex.set(i)}
                       inactive={this.fmsLandingRunwayNotSelectedInFallback}
                       hEventConsumer={this.hEventConsumer}
-                      interactionMode={this.interactionMode}
+                      interactionMode={this.props.interactionMode}
                     />
                     <div class="oans-cp-map-data-entitytype">
                       <RadioButtonGroup
@@ -784,7 +769,7 @@ export class OansControlPanel extends DisplayComponent<OansProps> {
                             value={this.thresholdShift}
                             mandatory={Subject.create(false)}
                             hEventConsumer={this.hEventConsumer}
-                            interactionMode={this.interactionMode}
+                            interactionMode={this.props.interactionMode}
                             errorHandler={() => {}}
                           />
                           <span class="mfd-label mfd-spacing-right bigger" style="justify-self: flex-end">
@@ -795,7 +780,7 @@ export class OansControlPanel extends DisplayComponent<OansProps> {
                             value={this.endShift}
                             mandatory={Subject.create(false)}
                             hEventConsumer={this.hEventConsumer}
-                            interactionMode={this.interactionMode}
+                            interactionMode={this.props.interactionMode}
                             errorHandler={() => {}}
                           />
                         </div>
@@ -890,7 +875,7 @@ export class OansControlPanel extends DisplayComponent<OansProps> {
                           mandatory={Subject.create(false)}
                           inactive={this.fmsLandingRunwayNotSelectedInFallback}
                           hEventConsumer={this.hEventConsumer}
-                          interactionMode={this.interactionMode}
+                          interactionMode={this.props.interactionMode}
                           errorHandler={() => {}}
                         />
                       </div>
@@ -931,7 +916,7 @@ export class OansControlPanel extends DisplayComponent<OansProps> {
                         )}
                         idPrefix="oanc-search-airport"
                         hEventConsumer={this.hEventConsumer}
-                        interactionMode={this.interactionMode}
+                        interactionMode={this.props.interactionMode}
                       />
                     </div>
                     <div class="oans-cp-arpt-sel-radio">

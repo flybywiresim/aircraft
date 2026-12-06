@@ -1,4 +1,4 @@
-//  Copyright (c) 2025 FlyByWire Simulations
+//  Copyright (c) 2025-2026 FlyByWire Simulations
 //  SPDX-License-Identifier: GPL-3.0
 
 import {
@@ -21,6 +21,9 @@ import { OitUiService } from './OitUiService';
 import { OitAvncsContainer } from './OitAvncsContainer';
 import { OitSimvars } from './OitSimvarPublisher';
 import { AnsuOps } from './System/AnsuOps';
+import { focusNextField } from '../MsfsAvionicsCommon/UiWidgets/FieldNavigation';
+import { DropdownListNavigation } from '../MsfsAvionicsCommon/UiWidgets/DropdownListNavigation';
+import { keyEvents } from '../MsfsAvionicsCommon/providers/KeyBus';
 
 export interface AbstractOitFltOpsPageProps extends ComponentProps {
   bus: EventBus;
@@ -36,7 +39,7 @@ export interface AbstractOitAvncsPageProps extends ComponentProps {
 
 export type OisDomain = 'nss-avncs' | 'flt-ops';
 
-export interface OitProps {
+export interface OitProps extends ComponentProps {
   readonly bus: EventBus;
   readonly instrument: BaseInstrument;
   readonly captOrFo: 'CAPT' | 'FO';
@@ -60,12 +63,20 @@ export class OIT extends DisplayComponent<OitProps> {
     domainSwitch ? 'nss-avncs' : 'flt-ops',
   );
 
-  private readonly displayUnitRef = FSComponent.createRef<OitDisplayUnit>();
+  public readonly displayUnitRef = FSComponent.createRef<OitDisplayUnit>();
 
   public onAfterRender(node: VNode): void {
     super.onAfterRender(node);
 
-    this.subscriptions.push(this.oisDomainSwitch, this.avncsOrFltOps);
+    this.subscriptions.push(
+      this.oisDomainSwitch,
+      this.avncsOrFltOps,
+      keyEvents(this.props.bus, this.props.captOrFo === 'CAPT' ? 'L' : 'R').handle((key) => {
+        if (!DropdownListNavigation.handleFocusedKey(document, key) && key === 'TAB') {
+          focusNextField(document);
+        }
+      }),
+    );
   }
 
   destroy(): void {

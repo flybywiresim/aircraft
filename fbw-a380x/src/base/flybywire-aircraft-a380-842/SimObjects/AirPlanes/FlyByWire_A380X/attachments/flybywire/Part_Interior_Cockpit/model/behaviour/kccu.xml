@@ -1,4 +1,4 @@
-<!-- Copyright (c) 2023-2024 FlyByWire Simulations -->
+<!-- Copyright (c) 2023-2026 FlyByWire Simulations -->
 <!-- SPDX-License-Identifier: GPL-3.0 -->
 
 <ModelBehaviors>
@@ -48,12 +48,18 @@
                 <ANIMTIP_1>DISABLES THE KEYBOARD</ANIMTIP_1>
             </UseTemplate>
 
-            <!-- KBD_ON_OFF -->
+            <!-- CCD_ON_OFF -->
             <UseTemplate Name="FBW_A380_KCCU_Generic_Switch">
                 <COMPONENT>CCD</COMPONENT>
                 <ANIMTIP_0>ENABLES THE CURSOR CONTROL DEVICE</ANIMTIP_0>
                 <ANIMTIP_1>DISABLES THE CURSOR CONTROL DEVICE</ANIMTIP_1>
             </UseTemplate>
+
+            <!-- Both switches are normally ON, whereas their L-vars initialise to zero -->
+            <Update Once="True">
+                1 (&gt;L:A32NX_KCCU_#SIDE#_KBD_ON_OFF)
+                1 (&gt;L:A32NX_KCCU_#SIDE#_CCD_ON_OFF)
+            </Update>
 
             <!-- PUSH_0 -->
             <UseTemplate Name="FBW_A380_KCCU_Generic_Button">

@@ -5,6 +5,8 @@ import {
   ComponentProps,
   DisplayComponent,
   FSComponent,
+  MappedSubject,
+  MappedSubscribable,
   Subject,
   Subscribable,
   SubscribableMapFunctions,
@@ -12,6 +14,7 @@ import {
   Subscription,
   VNode,
 } from '@microsoft/msfs-sdk';
+import { DropdownListNavigation } from './DropdownListNavigation';
 import { TriangleDown, TriangleUp } from './shapes';
 
 export type ButtonMenuItem = {
@@ -24,7 +27,7 @@ export type ButtonMenuItem = {
 export interface ButtonProps extends ComponentProps {
   readonly label: string | VNode | Subscribable<string>;
   // FIXME should be SubscribableArray<ButtonMenuItem>... ButtonMenu should really be a separate component...
-  readonly menuItems?: Subscribable<ButtonMenuItem[]>; // When defining menu items, idPrefix has to be set FIXME express that in the types
+  readonly menuItems?: Subscribable<ButtonMenuItem[]>;
   /** Whether to show an arrow after the label for buttons with menu items. Defaults to true. */
   readonly showArrow?: boolean;
   idPrefix?: string;
@@ -56,7 +59,7 @@ export class Button extends DisplayComponent<ButtonProps> {
 
   private readonly menuOpensUpwards = Subject.create(false);
 
-  private renderedMenuItems: ButtonMenuItem[] = [];
+  private listNavigation?: DropdownListNavigation;
 
   private readonly disabled: Subscribable<boolean> = SubscribableUtils.toSubscribable(
     this.props.disabled ?? false,
@@ -66,6 +69,8 @@ export class Button extends DisplayComponent<ButtonProps> {
   private readonly arrowColour = this.disabled.map((v) => (v ? 'grey' : 'white'));
 
   private readonly visible = SubscribableUtils.toSubscribable(this.props.visible ?? Subject.create(true), true);
+
+  private menuAvailable?: MappedSubscribable<boolean>;
 
   private onClick() {
     if (!this.disabled.get()) {
@@ -78,22 +83,14 @@ export class Button extends DisplayComponent<ButtonProps> {
 
   private onClickHandler = this.onClick.bind(this);
 
-  onDropdownMenuElementClick(val: ButtonMenuItem) {
-    if (
-      val.disabled === undefined ||
-      (typeof val.disabled === 'boolean' && val.disabled === false) ||
-      (SubscribableUtils.isSubscribable(val.disabled) && val.disabled.get() === false)
-    ) {
-      val.action();
-      this.dropdownIsOpened.set(false);
-    }
-  }
-
-  private onDropdownMenuElementClickHandler = this.onDropdownMenuElementClick.bind(this);
-
   private scrollMenuTo(elementIndex: number) {
     // Assume 36px height for each menu item div
     this.dropdownMenuRef.instance.scrollTo({ behavior: 'instant', left: 0, top: elementIndex * 36 });
+  }
+
+  private showMenu(show: boolean) {
+    this.dropdownMenuRef.instance.style.display = show ? 'block' : 'none';
+    this.buttonRef.instance.classList.toggle('opened', show);
   }
 
   public onAfterRender(node: VNode): void {
@@ -107,9 +104,6 @@ export class Button extends DisplayComponent<ButtonProps> {
     }
     if (this.props.highlighted === undefined) {
       this.props.highlighted = Subject.create(false);
-    }
-    if (this.props.menuItems && !this.props.idPrefix) {
-      console.error('Button: menuItems set without idPrefix.');
     }
     if (this.props.idPrefix === undefined) {
       this.props.idPrefix = '';
@@ -142,21 +136,29 @@ export class Button extends DisplayComponent<ButtonProps> {
 
     // Menu handling
     if (this.props.menuItems !== undefined) {
-      this.subs.push(
-        this.props.menuItems.sub((items) => {
-          // Delete click handler, delete dropdownMenuRef children, render dropdownMenuRef children,
-          this.renderedMenuItems?.forEach((val, i) => {
-            document
-              .getElementById(`${this.props.idPrefix}_${i}`)
-              ?.removeEventListener('click', this.onDropdownMenuElementClickHandler.bind(this, val));
-          });
+      const menuItems = this.props.menuItems;
 
+      this.menuAvailable = MappedSubject.create(
+        ([items, disabled, visible]) => items.length > 0 && !disabled && visible,
+        menuItems,
+        this.disabled,
+        this.visible,
+      );
+      this.subs.push(
+        this.menuAvailable,
+        this.menuAvailable.sub((available) => {
+          if (!available) {
+            this.dropdownIsOpened.set(false);
+          }
+        }),
+      );
+
+      this.subs.push(
+        menuItems.sub((items) => {
           // Delete dropdownMenuRef's children
           while (this.dropdownMenuRef.instance.firstChild) {
             this.dropdownMenuRef.instance.removeChild(this.dropdownMenuRef.instance.firstChild);
           }
-
-          this.renderedMenuItems = items;
 
           // Render dropdownMenuRef's children
           const itemNodes: VNode = (
@@ -179,22 +181,9 @@ export class Button extends DisplayComponent<ButtonProps> {
           );
           FSComponent.render(itemNodes, this.dropdownMenuRef.instance);
 
-          // Add click event listener
-          for (const val of items) {
-            if (typeof val.disabled === 'boolean' && val.disabled === true) {
-              continue;
-            }
-
-            const i = items.indexOf(val);
-            document
-              .getElementById(`${this.props.idPrefix}_${i}`)
-              ?.addEventListener('click', this.onDropdownMenuElementClickHandler.bind(this, val));
-          }
-
           // Check if menu would overflow vertically (i.e. leave screen at the bottom). If so, open menu upwards
           // Open menu for a split second to measure size
-          this.dropdownMenuRef.instance.style.display = 'block';
-          this.buttonRef.instance.classList.add('opened');
+          this.showMenu(true);
 
           // Check if menu leaves screen at the bottom, reposition if needed
           const boundingRect = this.dropdownMenuRef.instance.getBoundingClientRect();
@@ -205,27 +194,25 @@ export class Button extends DisplayComponent<ButtonProps> {
             this.dropdownMenuRef.instance.style.top = `${Math.round(-boundingRect.height)}px`;
           }
 
-          // Close again
-          this.dropdownMenuRef.instance.style.display = 'none';
-          this.buttonRef.instance.classList.remove('opened');
+          // The items may change whilst the menu is open, so its previous state is restored
+          this.showMenu(this.dropdownIsOpened.get());
         }, true),
       );
-    }
 
-    // Close dropdown menu if clicked outside
-    document.getElementById('MFD_CONTENT')?.addEventListener('click', this.onCloseDropdownHandler);
+      this.listNavigation = new DropdownListNavigation(
+        this.dropdownIsOpened,
+        this.topRef.instance,
+        this.dropdownMenuRef.instance,
+        (index) => menuItems.get()[index].action(),
+        { takesFocus: true },
+      );
+    }
 
     this.buttonRef.instance.addEventListener('click', this.onButtonClickHandler);
 
     this.subs.push(
       this.dropdownIsOpened.sub((val) => {
-        this.dropdownMenuRef.instance.style.display = val ? 'block' : 'none';
-
-        if (val) {
-          this.buttonRef.instance.classList.add('opened');
-        } else {
-          this.buttonRef.instance.classList.remove('opened');
-        }
+        this.showMenu(val);
 
         if (this.props.scrollToMenuItem !== undefined) {
           this.scrollMenuTo(this.props.scrollToMenuItem.get());
@@ -246,16 +233,8 @@ export class Button extends DisplayComponent<ButtonProps> {
     }
   }
 
-  private onCloseDropdown(e: MouseEvent) {
-    if (!this.topRef.getOrDefault()?.contains(e.target as Node) && this.dropdownIsOpened.get()) {
-      this.dropdownIsOpened.set(false);
-    }
-  }
-
-  private onCloseDropdownHandler = this.onCloseDropdown.bind(this);
-
   private onButtonClick() {
-    if (this.props.menuItems && this.props.menuItems.get().length > 0 && !this.disabled.get()) {
+    if (this.menuAvailable?.get()) {
       this.dropdownIsOpened.set(!this.dropdownIsOpened.get());
     }
   }
@@ -265,16 +244,10 @@ export class Button extends DisplayComponent<ButtonProps> {
   public destroy(): void {
     // Destroy all subscriptions to remove all references to this instance.
     this.subs.forEach((x) => x.destroy());
+    this.listNavigation?.destroy();
 
     this.buttonRef.instance.removeEventListener('click', this.onClickHandler);
-    document.getElementById('MFD_CONTENT')?.removeEventListener('click', this.onCloseDropdownHandler);
     this.buttonRef.instance.removeEventListener('click', this.onButtonClickHandler);
-
-    this.renderedMenuItems?.forEach((val, i) => {
-      document
-        .getElementById(`${this.props.idPrefix}_${i}`)
-        ?.removeEventListener('click', this.onDropdownMenuElementClickHandler.bind(this, val));
-    });
 
     super.destroy();
   }
