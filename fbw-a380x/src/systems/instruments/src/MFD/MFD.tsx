@@ -18,7 +18,7 @@ import {
   Subscription,
   VNode,
 } from '@microsoft/msfs-sdk';
-import { DatabaseItem, EfisSide, Waypoint } from '@flybywiresim/fbw-sdk';
+import { DatabaseItem, EfisSide, logTroubleshootingError, Waypoint } from '@flybywiresim/fbw-sdk';
 
 import { MouseCursor } from '../MsfsAvionicsCommon/UiWidgets/MouseCursor';
 
@@ -233,8 +233,6 @@ export class MfdComponent
         .getSubscriber<HEvent>()
         .on('hEvent')
         .handle((eventName) => {
-          this.props.fmcService.master.acInterface.onEvent(eventName);
-
           if (eventName.startsWith(this.props.captOrFo === 'CAPT' ? 'A32NX_KCCU_L' : 'A32NX_KCCU_R')) {
             const key = eventName.substring(13);
 
@@ -366,7 +364,7 @@ export class MfdComponent
   }
 
   public logTroubleshootingError(msg: any) {
-    this.props.bus.pub('troubleshooting_log_error', String(msg), true, false);
+    logTroubleshootingError(this.props.bus, msg);
   }
 
   destroy(): void {

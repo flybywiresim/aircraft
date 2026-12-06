@@ -2,41 +2,129 @@
 
 #include "../interface/SimConnectData.h"
 #include "../model/A380PrimComputerGeneralLogic.h"
-#include "../model/AutopilotLaws.h"
-#include "../model/Autothrust.h"
 
 struct FcdcBus {
-  // Label 040
+  // F/CTL outputs
   Arinc429DiscreteWord efcsStatus1;
-  // Label 041
+
   Arinc429DiscreteWord efcsStatus2;
-  // Label 042
+
   Arinc429DiscreteWord efcsStatus3;
-  // Label 043
+
   Arinc429DiscreteWord efcsStatus4;
-  // Label 044
+
   Arinc429DiscreteWord efcsStatus5;
 
-  // similar to fmgcDiscreteWord4, no references available
-  Arinc429DiscreteWord primFgDiscreteWord4;
+  Arinc429DiscreteWord efcsStatus6;
 
-  Arinc429DiscreteWord primFgDiscreteWord8;
+  Arinc429DiscreteWord efcsStatus7;
+
+  Arinc429DiscreteWord efcsStatus8;
+
+  Arinc429DiscreteWord efcsStatus9;
+
+  Arinc429DiscreteWord efcsStatus10;
+
+  Arinc429DiscreteWord efcsStatus11;
+
+  Arinc429DiscreteWord efcsStatus12;
+
+  Arinc429NumericWord captRollCommand;
+
+  Arinc429NumericWord foRollCommand;
+
+  Arinc429NumericWord rudderPedalPosition;
+
+  Arinc429NumericWord captPitchCommand;
+
+  Arinc429NumericWord foPitchCommand;
+
+  Arinc429NumericWord aileronLeftInnerPos;
+
+  Arinc429NumericWord aileronLeftMiddlePos;
+
+  Arinc429NumericWord aileronLeftOuterPos;
+
+  Arinc429NumericWord aileronRightInnerPos;
+
+  Arinc429NumericWord aileronRightMiddlePos;
+
+  Arinc429NumericWord aileronRightOuterPos;
+
+  Arinc429NumericWord aileronNeutralPos;
+
+  Arinc429NumericWord elevatorLeftInnerPos;
+
+  Arinc429NumericWord elevatorLeftOuterPos;
+
+  Arinc429NumericWord elevatorRightInnerPos;
+
+  Arinc429NumericWord elevatorRightOuterPos;
+
+  Arinc429NumericWord horizStabTrimPos;
+
+  Arinc429NumericWord rudderUpperPos;
+
+  Arinc429NumericWord rudderLowerPos;
+
+  Arinc429NumericWord rudderUpperMaxTravel;
+
+  Arinc429NumericWord rudderLowerMaxTravel;
+
+  Arinc429NumericWord rudderTrimPos;
+
+  Arinc429NumericWord spoilerLeft1Pos;
+
+  Arinc429NumericWord spoilerLeft2Pos;
+
+  Arinc429NumericWord spoilerLeft3Pos;
+
+  Arinc429NumericWord spoilerLeft4Pos;
+
+  Arinc429NumericWord spoilerLeft5Pos;
+
+  Arinc429NumericWord spoilerLeft6Pos;
+
+  Arinc429NumericWord spoilerLeft7Pos;
+
+  Arinc429NumericWord spoilerLeft8Pos;
+
+  Arinc429NumericWord spoilerRight1Pos;
+
+  Arinc429NumericWord spoilerRight2Pos;
+
+  Arinc429NumericWord spoilerRight3Pos;
+
+  Arinc429NumericWord spoilerRight4Pos;
+
+  Arinc429NumericWord spoilerRight5Pos;
+
+  Arinc429NumericWord spoilerRight6Pos;
+
+  Arinc429NumericWord spoilerRight7Pos;
+
+  Arinc429NumericWord spoilerRight8Pos;
+
+  // FG outputs
+  Arinc429DiscreteWord fcdcFgDiscreteWord1;
+
+  Arinc429DiscreteWord fcdcFgDiscreteWord2;
+
+  Arinc429DiscreteWord fcdcFgDiscreteWord3;
 
   Arinc429DiscreteWord landingFctDiscreteWord;
 };
 
 struct FcdcDiscreteInputs {
-  bool spoilersArmed;
-
   bool noseGearPressed;
-
-  bool primHealthy[3];
 
   bool otherFcdcHealthy;
 
-  bool btvExitMissed;
+  bool primOff[3];
 
-  bool fmaModeReversion;
+  bool secOff[3];
+
+  bool btvExitMissed;
 
   // Some of these might be bus inputs, no refs though
   bool engineOperative[4];
@@ -48,8 +136,6 @@ struct FcdcDiscreteInputs {
   bool antiskidAvailable;
 
   bool nwsCommunicationAvailable;
-
-  bool fcuNorthRefTrue;
 
   bool yellowHydraulicAvailable;
 
@@ -65,18 +151,13 @@ struct FcdcDiscreteInputs {
   bool dc2Failed;
   bool ac2Failed;
 
+  bool acEssAvail;
+  bool ac1Avail;
+  bool acEhaAvail;
+
   bool autoBrakeActive;
   int autoBrakeMode;
   int btvState;
-
-  /* FIXME use proper bus messages */
-  ap_raw_laws_input autopilotStateMachineOutput;
-  athr_output autoThrustOutput;
-  SimData simData;
-};
-
-struct FcdcAnalogInputs {
-  double spoilersLeverPos;
 };
 
 struct FcdcBusInputs {
@@ -100,8 +181,6 @@ struct FcdcDiscreteOutputs {
   bool foRedPriorityLightOn;
 
   bool foGreenPriorityLightOn;
-
-  bool autolandWarning;
 
   // This is architecturally not accurate, in the real thing this is done inside the PRIMs.
   // However, as BTV is implemented in Rust and the BTV INOP status is checked here, this would be good place to put it.

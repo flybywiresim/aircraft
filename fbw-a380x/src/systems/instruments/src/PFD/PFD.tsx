@@ -32,7 +32,7 @@ import { VerticalSpeedIndicator } from './VerticalSpeedIndicator';
 import './style.scss';
 import { PitchTrimDisplay } from './PitchTrimDisplay';
 import { PFDSimvars } from './shared/PFDSimvarPublisher';
-import { FcdcValueProvider } from './shared/FcdcValueProvider';
+import { PrimFctlBusBaseEvents, PrimFctlBusEvents } from '@shared/publishers/PrimFctlPublisher';
 
 export const getDisplayIndex = () => {
   const url = Array.from(document.querySelectorAll('vcockpit-panel > *'))
@@ -58,9 +58,9 @@ interface PFDProps extends ComponentProps {
 
 export class PFDComponent extends DisplayComponent<PFDProps> {
   private readonly subscriptions: Subscription[] = [];
-  private readonly sub = this.props.bus.getSubscriber<Arinc429Values & ClockEvents & PFDSimvars>();
-
-  private readonly fcdcData = new FcdcValueProvider(this.props.bus, getDisplayIndex());
+  private readonly sub = this.props.bus.getSubscriber<
+    Arinc429Values & ClockEvents & PFDSimvars & PrimFctlBusEvents & PrimFctlBusBaseEvents
+  >();
 
   private headingFailed = Subject.create(true);
 
@@ -82,7 +82,11 @@ export class PFDComponent extends DisplayComponent<PFDProps> {
 
   private readonly groundSpeed = Arinc429LocalVarConsumerSubject.create(this.sub.on('groundSpeed'), 0);
 
-  private readonly spoilersArmed = ConsumerSubject.create(this.sub.on('spoilersArmed'), false);
+  private readonly primDiscreteWord1 = Arinc429LocalVarConsumerSubject.create(
+    this.sub.on('prim_discrete_status_word_1'),
+  );
+
+  private readonly groundSpoilersArmed = this.primDiscreteWord1.map((word) => word.bitValueOr(28, false));
 
   private readonly thrustTla = [
     ConsumerSubject.create(this.sub.on('tla1'), 0),
@@ -105,23 +109,35 @@ export class PFDComponent extends DisplayComponent<PFDProps> {
 
   private previousFlapHandlePosition = 0;
 
-  private readonly pitchTrimIndicatorVisible = Subject.create(false);
+  private readonly prim3ThsPosition = Arinc429LocalVarConsumerSubject.create(this.sub.on('prim_ths_position_deg_3'));
 
-  private updatePitchTrimVisible(flapsRetracted = false) {
+  private readonly prim1ThsPosition = Arinc429LocalVarConsumerSubject.create(this.sub.on('prim_ths_position_deg_1'));
+
+  private readonly pitchTrimIndicatorCondition = Subject.create(false);
+
+  private updatePitchTrimVisiblityCondition(flapsRetracted = false) {
     const gs = this.groundSpeed.get().valueOr(0);
     if (this.filteredRadioAltitude.get() > 50) {
-      this.pitchTrimIndicatorVisible.set(false);
+      this.pitchTrimIndicatorCondition.set(false);
     } else if (gs < 30) {
-      this.pitchTrimIndicatorVisible.set(true);
+      this.pitchTrimIndicatorCondition.set(true);
     } else if (
       this.eitherMainLgCompressed.get() &&
       gs > 80 &&
-      (this.spoilersArmed.get() === false || flapsRetracted === true || this.atLeastThreeThrustLeversOutOfIdle.get())
+      (!this.groundSpoilersArmed.get() || flapsRetracted || this.atLeastThreeThrustLeversOutOfIdle.get())
     ) {
       // FIXME add "flight crew presses pitch trim switches"
-      this.pitchTrimIndicatorVisible.set(true);
+      this.pitchTrimIndicatorCondition.set(true);
     }
   }
+
+  private readonly pitchTrimIndicatorVisible = MappedSubject.create(
+    ([pitchTrimIndicatorCondition, prim3ThsPosition, prim1ThsPosition]) =>
+      pitchTrimIndicatorCondition && (prim3ThsPosition.isNormalOperation() || prim1ThsPosition.isNormalOperation()),
+    this.pitchTrimIndicatorCondition,
+    this.prim3ThsPosition,
+    this.prim1ThsPosition,
+  );
 
   constructor(props: PFDProps) {
     super(props);
@@ -184,7 +200,7 @@ export class PFDComponent extends DisplayComponent<PFDProps> {
           this.props.instrument.deltaTime / 1000,
         );
         this.filteredRadioAltitude.set(filteredRadioAltitude);
-        this.updatePitchTrimVisible();
+        this.updatePitchTrimVisiblityCondition();
       }),
     );
 
@@ -194,18 +210,18 @@ export class PFDComponent extends DisplayComponent<PFDProps> {
         .whenChanged()
         .handle((fh) => {
           if (this.previousFlapHandlePosition > fh) {
-            this.updatePitchTrimVisible(true);
+            this.updatePitchTrimVisiblityCondition(true);
           }
           this.previousFlapHandlePosition = fh;
         }),
     );
 
     this.subscriptions.push(
-      this.groundSpeed.sub(() => this.updatePitchTrimVisible()),
-      this.spoilersArmed.sub(() => this.updatePitchTrimVisible()),
-      this.atLeastThreeThrustLeversOutOfIdle.sub(() => this.updatePitchTrimVisible()),
+      this.groundSpeed.sub(() => this.updatePitchTrimVisiblityCondition()),
+      this.groundSpoilersArmed.sub(() => this.updatePitchTrimVisiblityCondition()),
+      this.atLeastThreeThrustLeversOutOfIdle.sub(() => this.updatePitchTrimVisiblityCondition()),
       this.groundSpeed,
-      this.spoilersArmed,
+      this.groundSpoilersArmed,
       this.leftMainGearCompressed,
       this.rightMainGearCompressed,
       this.eitherMainLgCompressed,
@@ -237,7 +253,6 @@ export class PFDComponent extends DisplayComponent<PFDProps> {
             instrument={this.props.instrument}
             isAttExcessive={this.isAttExcessive}
             filteredRadioAlt={this.filteredRadioAltitude}
-            fcdcData={this.fcdcData}
           />
           <AttitudeIndicatorFixedCenter bus={this.props.bus} isAttExcessive={this.isAttExcessive} />
           <path
@@ -248,7 +263,7 @@ export class PFDComponent extends DisplayComponent<PFDProps> {
           />
           <HeadingTape bus={this.props.bus} failed={this.headingFailed} />
           <AltitudeIndicator bus={this.props.bus} />
-          <AirspeedIndicator bus={this.props.bus} instrument={this.props.instrument} fcdcData={this.fcdcData} />
+          <AirspeedIndicator bus={this.props.bus} instrument={this.props.instrument} />
           <path
             id="Mask2"
             class="BackgroundFill"
@@ -258,7 +273,7 @@ export class PFDComponent extends DisplayComponent<PFDProps> {
           <AirspeedIndicatorOfftape bus={this.props.bus} />
 
           <LandingSystem bus={this.props.bus} instrument={this.props.instrument} />
-          <AttitudeIndicatorFixedUpper bus={this.props.bus} fcdcData={this.fcdcData} />
+          <AttitudeIndicatorFixedUpper bus={this.props.bus} />
           <AttitudeIndicatorWarnings bus={this.props.bus} instrument={this.props.instrument} />
           <AttitudeIndicatorWarningsA380 bus={this.props.bus} instrument={this.props.instrument} />
           <VerticalSpeedIndicator
@@ -271,7 +286,7 @@ export class PFDComponent extends DisplayComponent<PFDProps> {
           <LinearDeviationIndicator bus={this.props.bus} />
 
           <MachNumber bus={this.props.bus} />
-          <FMA bus={this.props.bus} isAttExcessive={this.isAttExcessive} fcdcData={this.fcdcData} />
+          <FMA bus={this.props.bus} isAttExcessive={this.isAttExcessive} />
 
           <LowerArea bus={this.props.bus} pitchTrimIndicatorVisible={this.pitchTrimIndicatorVisible} />
         </svg>

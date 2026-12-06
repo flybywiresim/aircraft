@@ -297,11 +297,6 @@
     - Bool
     - True when the FWC decides that flight phase inhibits should be overridden (and ignored)
 
-- A32NX_SPEEDS_VS
-    - Number
-    - Current config stall speed
-    - is mach corrected
-
 - A32NX_SPEEDS_VLS
     - Number
     - Current config minimum selectable speed
@@ -320,23 +315,17 @@
     - Green Dot speed (clean config or O)
     - is mach corrected
 
-- A32NX_SPEEDS_LANDING_CONF3
+- A32NX_FM_LANDING_CONF3
     - Bool
-    - True if FLAPS 3 is selected in perf page
-
-- A32NX_SPEEDS_TO_CONF
-    - Number
-    - Flaps config for TakeOff, 1, 2 or 3
-
-- A32NX_SPEEDS_VLS_APP
-    - Number
-    - vls calculated for config full whether A32NX_VSPEEDS_LANDING_CONF3 or not
-    - is mach corrected
+    - True if CONF 3 is selected in the performance approach page.
 
 - A32NX_SPEEDS_VAPP
+    - Number (Knots)
+    - The VAPP pilot entry if it exists or the VAPP calculated by the FMS.
+
+- A32NX_SPEEDS_MANAGED_PFD
     - Number
-    - vapp calculated for config full whether A32NX_VSPEEDS_LANDING_CONF3 or not
-    - is mach corrected
+    - The managed speed target requested by the FMS in knots. 0 if invalid
 
 - A32NX_APU_EGT_CAUTION
     - `Arinc429Word<Celsius>`
@@ -1190,6 +1179,20 @@
     - Degrees
     - The angle of the flaps FPPU synchro
 
+- A32NX_{side}_FLAPS_APPU_ANGLE
+    - Degrees
+    - The APPU synchro angle of the flaps on the wing
+    - Side
+        - LEFT
+        - RIGHT
+
+- A32NX_{side}_FLAPS_WTB_ACTIVE
+    - Boolean
+    - The WTB has been triggered and is holding the flaps in position
+    - Side
+        - LEFT
+        - RIGHT
+
 - A32NX_SLATS_IPPU_ANGLE
     - Degrees
     - The angle of the slats IPPU synchro
@@ -1197,6 +1200,20 @@
 - A32NX_SLATS_FPPU_ANGLE
     - Degrees
     - The angle of the slats FPPU synchro
+
+- A32NX_{side}_SLATS_APPU_ANGLE
+    - Degrees
+    - The APPU synchro angle of the slats on the wing
+    - Side
+        - LEFT
+        - RIGHT
+
+- A32NX_{side}_SLATS_WTB_ACTIVE
+    - Boolean
+    - The WTB has been triggered and is holding the slats in position
+    - Side
+        - LEFT
+        - RIGHT
 
 - A32NX_IS_FLAPS_MOVING
     - Boolean
@@ -3029,7 +3046,7 @@ In the variables below, {number} should be replaced with one item in the set: { 
 
 - `L:A32NX_FM{number}_ACC_ALT`
     - ARINC429<number> (feet MSL)
-    - The acceleration altitude
+    - The acceleration altitude during the preflight and takeoff phases. The missed approach acceleration altitude during the go around phase.
     - {number}
         - 1 - captain's side FMGC
         - 2 - f/o's side FMGC
@@ -3085,7 +3102,7 @@ In the variables below, {number} should be replaced with one item in the set: { 
 
 - `L:A32NX_FM{number}_EO_ACC_ALT`
     - ARINC429<number> (feet MSL)
-    - The engine out acceleration altitude
+    - The engine out acceleration altitude during preflight and takeoff phases. The missed engine out acceleration altitude during the go around phase.
     - {number}
         - 1 - captain's side FMGC
         - 2 - f/o's side FMGC
@@ -3108,27 +3125,6 @@ In the variables below, {number} should be replaced with one item in the set: { 
         - 1 - captain's side FMGC
         - 2 - f/o's side FMGC
 
-- `L:A32NX_FM{number}_MISSED_ACC_ALT`
-    - ARINC429<number> (feet MSL)
-    - The missed approach acceleration altitude
-    - {number}
-        - 1 - captain's side FMGC
-        - 2 - f/o's side FMGC
-
-- `L:A32NX_FM{number}_MISSED_EO_ACC_ALT`
-    - ARINC429<number> (feet MSL)
-    - The missed approach engine out acceleration altitude
-    - {number}
-        - 1 - captain's side FMGC
-        - 2 - f/o's side FMGC
-
-- `L:A32NX_FM{number}_MISSED_THR_RED_ALT`
-    - ARINC429<number> (feet MSL)
-    - The missed approach thrust reduction altitude
-    - {number}
-        - 1 - captain's side FMGC
-        - 2 - f/o's side FMGC
-
 - `L:A32NX_FM{number}_NAV_DISCRETE`
     - Arinc429<Discrete>
     - {number}
@@ -3145,7 +3141,7 @@ In the variables below, {number} should be replaced with one item in the set: { 
 
 - `L:A32NX_FM{number}_THR_RED_ALT`
     - ARINC429<number> (feet MSL)
-    - The thrust reduction altitude
+    - The thrust reduction altitude during the preflight and takeoff phases. The missed thrust reduction altitude during the go around phase.
     - {number}
         - 1 - captain's side FMGC
         - 2 - f/o's side FMGC
@@ -3170,6 +3166,10 @@ In the variables below, {number} should be replaced with one item in the set: { 
     - {number}
         - 1 - captain's side FMGC
         - 2 - f/o's side FMGC
+
+- `L:A32NX_FM_APPROACH_HEADWIND_COMPONENT`
+    - Arinc429<number> (knots)
+    - The calculated headwind component by the fms based on the inserted wind on the PERF APPR page.
 
 ### Flight Control Unit (FCU)
 
@@ -3504,9 +3504,35 @@ In the variables below, {number} should be replaced with one item in the set: { 
 
 ## Flaps / Slats (ATA 27)
 
+- A32NX_SFCC_{number}_SLAT_FLAP_COMPONENT_STATUS_WORD
+    - {number} is 1 or 2
+    - Slat/Flap component status discrete word of the SFCC bus output (label 045)
+    - Arinc429<Discrete>
+    - | Bit |            Description            |
+      |:---:|:---------------------------------:|
+      | 11  | Slat Data Valid                   |
+      | 12  | Slat WTB Solenoid Fail            |
+      | 13  | Spare                             |
+      | 14  | Slat Half Speed                   |
+      | 15  | Slat Channel no ADIRU Data        |
+      | 16  | Flap LH Attachment Sensor Fail    |
+      | 17  | Slat no x-link                    |
+      | 18  | Slat WTB Power Loss               |
+      | 19  | Flap RH Attachment Sensor Fail    |
+      | 20  | Flap Data Valid                   |
+      | 21  | Flap WTB Solenoid Fail            |
+      | 22  | Flap Attachment Sensor Fail       |
+      | 23  | Flap Half Speed                   |
+      | 24  | Flap Channel no ADIRU Data        |
+      | 25  | Flap Channel no LGCIU Data        |
+      | 26  | Flap no x-link                    |
+      | 27  | Flap WTB Power Loss               |
+      | 28  | Flap Auto-retract Failed          |
+      | 29  | Flap Auto-retract Engaged         |
+
 - A32NX_SFCC_{number}_SLAT_FLAP_SYSTEM_STATUS_WORD
     - {number} is 1 or 2
-    - Slat/Flap system status discrete word of the SFCC bus output
+    - Slat/Flap system status discrete word of the SFCC bus output (label 046)
     - Arinc429<Discrete>
     - | Bit |            Description            |
       |:---:|:---------------------------------:|
@@ -3532,7 +3558,7 @@ In the variables below, {number} should be replaced with one item in the set: { 
 
 - A32NX_SFCC_{number}_SLAT_FLAP_ACTUAL_POSITION_WORD
     - {number} is 1 or 2
-    - Slat/Flap actual position discrete word of the SFCC bus output
+    - Slat/Flap actual position discrete word of the SFCC bus output (label 047)
     - Arinc429<Discrete>
     - | Bit |                Description               |
       |:---:|:----------------------------------------:|
