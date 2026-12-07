@@ -17,11 +17,10 @@ use crate::simulation::{
 
 const MAX_CIRCUIT_PRESSURE_PSI: f64 = 3000.;
 const FLAP_FPPU_TO_SURFACE_ANGLE_BREAKPTS: [f64; 12] = [
-    0., 65., 115., 120.53, 136., 145.5, 152., 165., 168.3, 179., 231.2, 251.97,
+    0., 35.66, 69.32, 89.7, 105.29, 120.22, 145.51, 168.35, 189.87, 210.69, 231.25, 251.97,
 ];
-const FLAP_FPPU_TO_SURFACE_ANGLE_DEGREES: [f64; 12] = [
-    0., 10.318, 18.2561, 19.134, 21.59, 23.098, 24.13, 26.196, 26.72, 28.42, 36.703, 40.,
-];
+const FLAP_FPPU_TO_SURFACE_ANGLE_DEGREES: [f64; 12] =
+    [0., 0., 2.5, 5., 7.5, 10., 15., 20., 25., 30., 35., 40.];
 
 fn flap_system_factory(context: &mut InitContext) -> FlapSlatAssembly {
     let left_flaps = SecondarySurface::new(
@@ -246,8 +245,24 @@ impl FlapsTestBed {
         })
     }
 
-    fn get_accuracy_tolerance(&self) -> Angle {
+    fn get_tolerance_at_synchro(&self) -> Angle {
         Angle::new::<degree>(0.18)
+    }
+
+    // The tolerance is based on the FPPU angle. The relationship between FPPU and surface position
+    // is non-linear therefore this function calculates the surface tolerance at a given synchro angle
+    fn get_tolerance_at_surface(&self, synchro_angle: Angle) -> Angle {
+        let synchro_tolerance = self.get_tolerance_at_synchro();
+        let expected_surface_angle = self.fppu_to_flap_angle(synchro_angle);
+        let lower_deviation =
+            expected_surface_angle - self.fppu_to_flap_angle(synchro_angle - synchro_tolerance);
+        let upper_deviation =
+            self.fppu_to_flap_angle(synchro_angle + synchro_tolerance) - expected_surface_angle;
+        Angle::new::<degree>(
+            lower_deviation
+                .get::<degree>()
+                .max(upper_deviation.get::<degree>()),
+        )
     }
 
     fn fppu_to_flap_angle(&self, flaps_position: Angle) -> Angle {
@@ -375,15 +390,37 @@ impl FlapsTestBed {
                 ),
             )
         });
-        let max_synchro_position = self.query(|a| a.flaps_slats.max_synchro_angle.get::<degree>());
-        let min_flap_angle = self.fppu_to_flap_angle(expected_ppu - self.get_accuracy_tolerance());
+        let expected_animation_position =
+            self.query(|a| expected_ppu / a.flaps_slats.max_synchro_angle);
+
+        let max_surface_position = self.fppu_to_flap_angle(self.max_synchro_position());
+        let surface_tolerance = self.get_tolerance_at_surface(expected_ppu);
+        let position_tolerance = (surface_tolerance / max_surface_position).get::<percent>();
+        let animation_tolerance =
+            (self.get_tolerance_at_synchro() / self.max_synchro_position()).get::<percent>();
+
+        let animation_percent: f64 = self.read_by_name("LEFT_FLAPS_ANIMATION_POSITION");
+        println!("LEFT_FLAPS_ANIMATION_POSITION {animation_percent:.2}");
+        assert_gt_lt!(
+            animation_percent,
+            expected_animation_position.get::<percent>(),
+            animation_tolerance,
+        );
+
+        let animation_percent: f64 = self.read_by_name("RIGHT_FLAPS_ANIMATION_POSITION");
+        println!("RIGHT_FLAPS_ANIMATION_POSITION {animation_percent:.2}");
+        assert_gt_lt!(
+            animation_percent,
+            expected_animation_position.get::<percent>(),
+            animation_tolerance,
+        );
 
         let position_percent: f64 = self.read_by_name("LEFT_FLAPS_1_POSITION_PERCENT");
         println!("LEFT_FLAPS_1_POSITION_PERCENT {position_percent:.2}");
         assert_gt_lt!(
             position_percent,
             expected_position_percent.get::<percent>(),
-            (self.get_accuracy_tolerance().get::<degree>() / max_synchro_position) * 100.,
+            position_tolerance,
         );
 
         let position_percent: f64 = self.read_by_name("RIGHT_FLAPS_1_POSITION_PERCENT");
@@ -391,7 +428,7 @@ impl FlapsTestBed {
         assert_gt_lt!(
             position_percent,
             expected_position_percent.get::<percent>(),
-            (self.get_accuracy_tolerance().get::<degree>() / max_synchro_position) * 100.,
+            position_tolerance,
         );
 
         let position_percent: f64 = self.read_by_name("LEFT_FLAPS_POSITION_PERCENT");
@@ -399,7 +436,7 @@ impl FlapsTestBed {
         assert_gt_lt!(
             position_percent,
             expected_position_percent.get::<percent>(),
-            (self.get_accuracy_tolerance().get::<degree>() / max_synchro_position) * 100.,
+            position_tolerance,
         );
 
         let position_percent: f64 = self.read_by_name("RIGHT_FLAPS_POSITION_PERCENT");
@@ -407,7 +444,7 @@ impl FlapsTestBed {
         assert_gt_lt!(
             position_percent,
             expected_position_percent.get::<percent>(),
-            (self.get_accuracy_tolerance().get::<degree>() / max_synchro_position) * 100.,
+            position_tolerance,
         );
 
         let flaps_angle: f64 = self.read_by_name("LEFT_FLAPS_1_ANGLE");
@@ -415,7 +452,7 @@ impl FlapsTestBed {
         assert_gt_lt!(
             flaps_angle,
             expected_position.get::<degree>(),
-            (expected_position - min_flap_angle).get::<degree>(),
+            surface_tolerance.get::<degree>(),
         );
 
         let flaps_angle: f64 = self.read_by_name("RIGHT_FLAPS_1_ANGLE");
@@ -423,7 +460,7 @@ impl FlapsTestBed {
         assert_gt_lt!(
             flaps_angle,
             expected_position.get::<degree>(),
-            (expected_position - min_flap_angle).get::<degree>(),
+            surface_tolerance.get::<degree>(),
         );
 
         let flaps_angle: f64 = self.read_by_name("LEFT_FLAPS_ANGLE");
@@ -431,7 +468,7 @@ impl FlapsTestBed {
         assert_gt_lt!(
             flaps_angle,
             expected_position.get::<degree>(),
-            (expected_position - min_flap_angle).get::<degree>(),
+            surface_tolerance.get::<degree>(),
         );
 
         let flaps_angle: f64 = self.read_by_name("RIGHT_FLAPS_ANGLE");
@@ -439,7 +476,7 @@ impl FlapsTestBed {
         assert_gt_lt!(
             flaps_angle,
             expected_position.get::<degree>(),
-            (expected_position - min_flap_angle).get::<degree>(),
+            surface_tolerance.get::<degree>(),
         );
 
         let fppu: f64 = self.read_by_name("FLAPS_FPPU_ANGLE");
@@ -447,7 +484,7 @@ impl FlapsTestBed {
         assert_gt_lt!(
             fppu,
             expected_ppu.get::<degree>(),
-            self.get_accuracy_tolerance().get::<degree>(),
+            self.get_tolerance_at_synchro().get::<degree>(),
         );
 
         let ippu: f64 = self.read_by_name("FLAPS_IPPU_ANGLE");
@@ -455,7 +492,7 @@ impl FlapsTestBed {
         assert_gt_lt!(
             ippu,
             expected_ppu.get::<degree>(),
-            self.get_accuracy_tolerance().get::<degree>(),
+            self.get_tolerance_at_synchro().get::<degree>(),
         );
     }
 }
@@ -509,6 +546,26 @@ fn flap_slat_assembly_init() {
     assert_eq!(test_bed.left_motor_flow(), VolumeRate::ZERO);
     assert_eq!(test_bed.right_motor_flow(), VolumeRate::ZERO);
     assert_eq!(test_bed.synchro_position(), Angle::ZERO);
+}
+
+#[test]
+fn flap_slat_surface_tolerance_accounts_for_curve_slope_and_travel_limit() {
+    let test_bed = test_bed();
+    let at_breakpoint = test_bed.flap_angle_to_fppu(Angle::new::<degree>(20.));
+    assert_gt_lt!(
+        test_bed
+            .get_tolerance_at_surface(at_breakpoint)
+            .get::<degree>(),
+        0.04182156,
+        1e-8,
+    );
+    assert_gt_lt!(
+        test_bed
+            .get_tolerance_at_surface(test_bed.max_synchro_position())
+            .get::<degree>(),
+        0.04343629,
+        1e-8,
+    );
 }
 
 #[test]
@@ -672,7 +729,7 @@ fn flap_slat_assembly_goes_to_req_position() {
     assert_gt_lt!(
         test_bed.synchro_position(),
         synchro_gear_angle_request,
-        test_bed.get_accuracy_tolerance(),
+        test_bed.get_tolerance_at_synchro(),
     );
 }
 
@@ -700,7 +757,7 @@ fn flap_slat_assembly_goes_back_from_max_position() {
     assert_gt_lt!(
         test_bed.synchro_position(),
         test_bed.max_synchro_position(),
-        test_bed.get_accuracy_tolerance(),
+        test_bed.get_tolerance_at_synchro(),
     );
 
     let flap_position_request = Angle::new::<degree>(-8.);
@@ -722,7 +779,7 @@ fn flap_slat_assembly_goes_back_from_max_position() {
     assert_gt_lt!(
         test_bed.synchro_position(),
         Angle::ZERO,
-        test_bed.get_accuracy_tolerance(),
+        test_bed.get_tolerance_at_synchro(),
     );
 }
 
@@ -749,7 +806,7 @@ fn flap_slat_assembly_stops_at_max_position_at_half_speed_with_one_sfcc() {
     assert_gt_lt!(
         test_bed.synchro_position(),
         test_bed.max_synchro_position(),
-        test_bed.get_accuracy_tolerance(),
+        test_bed.get_tolerance_at_synchro(),
     );
 }
 
