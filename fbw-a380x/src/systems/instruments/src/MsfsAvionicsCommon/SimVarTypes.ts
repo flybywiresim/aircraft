@@ -103,3 +103,24 @@ export const SwitchingPanelSimVarsDefinitions = new Map<keyof SwitchingPanelVSim
   ['attHdgKnob', { name: SwitchingPanelVars.attHdgKnob, type: SimVarValueType.Enum }],
   ['airKnob', { name: SwitchingPanelVars.airKnob, type: SimVarValueType.Enum }],
 ]);
+
+export interface KccuSimVars {
+  kccuKbdOnL: boolean;
+  kccuKbdOnR: boolean;
+  kccuCcdOnL: boolean;
+  kccuCcdOnR: boolean;
+}
+
+export enum KccuVars {
+  kccuKbdOnL = 'L:A32NX_KCCU_L_KBD_ON_OFF',
+  kccuKbdOnR = 'L:A32NX_KCCU_R_KBD_ON_OFF',
+  kccuCcdOnL = 'L:A32NX_KCCU_L_CCD_ON_OFF',
+  kccuCcdOnR = 'L:A32NX_KCCU_R_CCD_ON_OFF',
+}
+
+export const KccuSimVarDefinitions = new Map<keyof KccuSimVars, SimVarDefinition>([
+  ['kccuKbdOnL', { name: KccuVars.kccuKbdOnL, type: SimVarValueType.Bool }],
+  ['kccuKbdOnR', { name: KccuVars.kccuKbdOnR, type: SimVarValueType.Bool }],
+  ['kccuCcdOnL', { name: KccuVars.kccuCcdOnL, type: SimVarValueType.Bool }],
+  ['kccuCcdOnR', { name: KccuVars.kccuCcdOnR, type: SimVarValueType.Bool }],
+]);

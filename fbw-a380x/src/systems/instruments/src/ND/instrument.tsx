@@ -1,4 +1,4 @@
-// Copyright (c) 2021-2024 FlyByWire Simulations
+// Copyright (c) 2021-2026 FlyByWire Simulations
 //
 // SPDX-License-Identifier: GPL-3.0
 
@@ -8,7 +8,6 @@ import {
   FsBaseInstrument,
   FSComponent,
   FsInstrument,
-  HEvent,
   HEventPublisher,
   InstrumentBackplane,
   MappedSubject,
@@ -59,7 +58,8 @@ import { NDFMMessageTypes } from '@shared/FmMessages';
 import './style.scss';
 import './oans-style.scss';
 import { VerticalDisplay } from './VerticalDisplay/VerticalDisplay';
-import { InternalKccuKeyEvent } from '../MFD/shared/MFDSimvarPublisher';
+import { Kccu, KeyBusEvents, publishKey } from '../MsfsAvionicsCommon/providers/KeyBus';
+import { DropdownListNavigation } from '../MsfsAvionicsCommon/UiWidgets/DropdownListNavigation';
 
 declare type MousePosition = {
   x: number;
@@ -161,6 +161,8 @@ class NDInstrument implements FsInstrument {
 
   private readonly oansShown = Subject.create(false);
 
+  private readonly kccu: Kccu;
+
   constructor() {
     const side: EfisSide = getDisplayIndex() === 1 ? 'L' : 'R';
     const stateSubject = Subject.create<'L' | 'R'>(side);
@@ -190,6 +192,7 @@ class NDInstrument implements FsInstrument {
 
     this.adirsValueProvider = new AdirsValueProvider(this.bus, this.simVarPublisher, side);
     this.simplaneValueProvider = new SimplaneValueProvider(this.bus);
+    this.kccu = new Kccu(this.bus, side, 'ND', this.topRef);
 
     this.clock = new Clock(this.bus);
 
@@ -317,6 +320,7 @@ class NDInstrument implements FsInstrument {
               side={this.efisSide}
               isVisible={this.controlPanelVisible}
               togglePanel={() => this.controlPanelVisible.set(!this.controlPanelVisible.get())}
+              interactionMode={this.kccu.interactionMode}
             />
           </div>
           <MouseCursor
@@ -324,6 +328,7 @@ class NDInstrument implements FsInstrument {
             side={Subject.create(this.efisSide === 'L' ? 'CAPT' : 'FO')}
             visible={this.cursorVisible}
             color={this.oansShown.map((it) => (it ? MouseCursorColor.Magenta : MouseCursorColor.Yellow))}
+            ccdOn={this.kccu.ccdOn}
           />
           <VerticalDisplay bus={this.bus} side={this.efisSide} />
         </CdsDisplayUnit>
@@ -357,7 +362,7 @@ class NDInstrument implements FsInstrument {
       });
     }
 
-    const sub = this.bus.getSubscriber<FcuSimVars & OansControlEvents & ResetPanelSimvars & HEvent>();
+    const sub = this.bus.getSubscriber<FcuSimVars & OansControlEvents & ResetPanelSimvars & NDSimvars>();
 
     this.oansNotAvailable.setConsumer(sub.on('oans_not_avail'));
 
@@ -385,11 +390,18 @@ class NDInstrument implements FsInstrument {
       }
     });
 
-    sub.on('hEvent').handle((eventName) => {
-      if (eventName.startsWith(this.efisSide === 'L' ? 'A32NX_KCCU_L' : 'A32NX_KCCU_R')) {
-        const key = eventName.substring(13);
+    this.kccu.init();
 
-        this.bus.getPublisher<InternalKccuKeyEvent>().pub('kccuKeyEvent', [this.efisSide, key]);
+    // The MFD also receives the KCCU keys, so it is told to leave the arrow keys to any list open on the ND
+    DropdownListNavigation.anyOpen.sub(
+      (open) => this.bus.getPublisher<KeyBusEvents>().pub(`ndListOpen${this.efisSide}`, open, true),
+      true,
+    );
+
+    // Fields and lists hidden with OANS are cancelled, as on an MFD page change, so that they no longer receive keys
+    this.oansShown.sub((shown) => {
+      if (!shown) {
+        publishKey(this.bus, this.efisSide, 'ESC');
       }
     });
   }
