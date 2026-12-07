@@ -406,8 +406,6 @@ export class CDUPerformancePage {
     };
 
     const isActivePlan = forPlan === FlightPlanIndex.Active;
-    const isCopyOfActivePlan = BitFlags.isAll(targetPlan.flags, FlightPlanFlags.CopiedFromActive);
-
     const hasFromToPair = !!targetPlan.originAirport && !!targetPlan.destinationAirport;
     const showManagedSpeed = hasFromToPair && targetPlan.performanceData.costIndex.get() !== null;
     const isPhaseActive = mcdu.flightPhaseManager.phase === FmgcFlightPhase.Climb;
@@ -537,7 +535,6 @@ export class CDUPerformancePage {
 
     const bottomRowLabels = ['', ''];
     const bottomRowCells = ['', ''];
-    const allowPreviousPhase = !isCopyOfActivePlan || !isPhaseActive;
     mcdu.leftInputDelay[5] = () => mcdu.getDelaySwitchPage();
     if (isActivePlan && isPhaseActive) {
       if (confirmAppr) {
@@ -572,13 +569,9 @@ export class CDUPerformancePage {
 
     const titleCell = `\xa0${titlePrefix}\xa0\xa0\xa0\xa0\xa0\xa0\xa0{${titleColor}}CLB{end}\xa0\xa0\xa0\xa0\xa0\xa0\xa0\xa0\xa0\xa0`;
 
-    mcdu.setArrows(false, false, allowPreviousPhase, true);
+    mcdu.setArrows(false, false, true, true);
     mcdu.onPrevPage = () => {
-      if (allowPreviousPhase) {
-        CDUPerformancePage.ShowTAKEOFFPage(mcdu, forPlan);
-      } else {
-        mcdu.setScratchpadMessage(NXSystemMessages.notAllowed);
-      }
+      CDUPerformancePage.ShowTAKEOFFPage(mcdu, forPlan);
     };
     mcdu.onNextPage = () => {
       CDUPerformancePage.ShowCRZPage(mcdu, forPlan);
