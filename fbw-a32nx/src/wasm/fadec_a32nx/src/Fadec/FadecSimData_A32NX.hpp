@@ -222,6 +222,7 @@ class FadecSimData_A32NX {
   NamedVariablePtr wingAntiIce;
 
   NamedVariablePtr aircraftPresetQuickMode;  // 0 or 1
+  NamedVariablePtr engineTla[2];
 
   // ===============================================================================================
 
