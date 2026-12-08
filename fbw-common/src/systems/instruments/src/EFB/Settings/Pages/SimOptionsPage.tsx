@@ -1,4 +1,4 @@
-// Copyright (c) 2023-2025 FlyByWire Simulations
+// Copyright (c) 2023-2026 FlyByWire Simulations
 // SPDX-License-Identifier: GPL-3.0
 
 /* eslint-disable max-len */
@@ -43,6 +43,7 @@ export const SimOptionsPage = () => {
   const [, setFdrEnabledSimVar] = useSimVar('L:A32NX_FDR_ENABLED', 'number', 1);
   const [wheelChocksEnabled, setWheelChocksEnabled] = usePersistentNumberProperty('MODEL_WHEELCHOCKS_ENABLED', 1);
   const [conesEnabled, setConesEnabled] = usePersistentNumberProperty('MODEL_CONES_ENABLED', 1);
+  const [extPwrAlwaysAvailable, setExtPwrAlwaysAvailable] = usePersistentSetting('CONFIG_EXT_PWR_ALWAYS_AVAILABLE');
   const [usingCabinAutobrightness, setUsingCabinAutobrightness] = usePersistentNumberProperty(
     'CABIN_USING_AUTOBRIGHTNESS',
     1,
@@ -207,6 +208,12 @@ export const SimOptionsPage = () => {
                   setConesEnabled(value ? 1 : 0);
                 }}
               />
+            </SettingItem>
+          )}
+
+          {aircraftContext.settingsPages.sim.extPwrAlwaysAvailable && (
+            <SettingItem name={t('Settings.SimOptions.ExtPwrAlwaysAvailable')}>
+              <Toggle value={!!extPwrAlwaysAvailable} onToggle={(value) => setExtPwrAlwaysAvailable(value)} />
             </SettingItem>
           )}
 

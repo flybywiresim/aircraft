@@ -1,5 +1,5 @@
 // @ts-strict-ignore
-//  Copyright (c) 2024 FlyByWire Simulations
+//  Copyright (c) 2024-2026 FlyByWire Simulations
 //  SPDX-License-Identifier: GPL-3.0
 
 import { createContext } from 'react';
@@ -55,6 +55,7 @@ interface SimOptions {
   wheelChocks: boolean;
   cabinLighting: boolean;
   oansPerformanceMode: boolean;
+  extPwrAlwaysAvailable: boolean;
 }
 
 interface ThrottleOptions {
@@ -111,6 +112,7 @@ export const AircraftContext = createContext<AircraftEfbContext>({
       wheelChocks: false,
       cabinLighting: false,
       oansPerformanceMode: false,
+      extPwrAlwaysAvailable: false,
     },
     throttle: {
       numberOfAircraftThrottles: 0,

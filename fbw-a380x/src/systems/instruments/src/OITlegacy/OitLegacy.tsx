@@ -1,5 +1,5 @@
 // @ts-strict-ignore
-// Copyright (c) 2023-2024 FlyByWire Simulations
+// Copyright (c) 2023-2026 FlyByWire Simulations
 // SPDX-License-Identifier: GPL-3.0
 
 import React, { useEffect, useState } from 'react';
@@ -118,6 +118,7 @@ export const OitEfbWrapper: React.FC<OitEfbWrapperProps> = ({ eventBus }) => {
             wheelChocks: false,
             cabinLighting: true,
             oansPerformanceMode: true,
+            extPwrAlwaysAvailable: false,
           },
           throttle: {
             numberOfAircraftThrottles: 4,
