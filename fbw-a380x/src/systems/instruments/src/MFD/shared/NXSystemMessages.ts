@@ -149,7 +149,6 @@ export const NXSystemMessages = {
   newThrRedAlt: new TypeIIMessage(TypeIIMessageType.NEW_THR_RED, 'NEW THR RED ALT: HHHHH', false, 'HHHHH'),
   noIntersectionFound: new TypeIMessage('NO INTERSECTION FOUND'),
   notAllowed: new TypeIMessage('NOT ALLOWED'),
-  notAllowedInNav: new TypeIMessage('NOT ALLOWED IN NAV'),
   notInDatabase: new TypeIMessage('NOT IN DATABASE'),
   receivedCpnyFplnNotValid: new TypeIIMessage(
     TypeIIMessageType.COMPANY_FPLN_INVALID,

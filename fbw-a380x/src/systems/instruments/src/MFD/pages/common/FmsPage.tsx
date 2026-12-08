@@ -1,8 +1,7 @@
-// Copyright (c) 2024-2026 FlyByWire Simulations
-// SPDX-License-Identifier: GPL-3.0
 import { FlightPlanIndex } from '@fmgc/flightplanning/FlightPlanManager';
 import {
   ConsumerSubject,
+  DisplayComponent,
   FSComponent,
   LifecycleComponent,
   MappedSubject,
@@ -11,9 +10,8 @@ import {
   Subscription,
   VNode,
 } from '@microsoft/msfs-sdk';
-import { FmgcFlightPhase } from '@shared/flightphase';
 import { AbstractMfdPageProps } from '../../MFD';
-import { NXSystemMessages } from '../../shared/NXSystemMessages';
+import { dataStatusUri, flightPlanUriPage, fuelAndLoadPage, lateralRevisionHoldPage } from '../../shared/utils';
 import { ActivePageTitleBar } from './ActivePageTitleBar';
 import { MfdSimvars } from '../../shared/MFDSimvarPublisher';
 import { FlightPlanEvents } from '@fmgc/flightplanning/sync/FlightPlanEvents';
@@ -38,52 +36,11 @@ import { ReadonlyFlightPlan } from '@fmgc/flightplanning/plans/ReadonlyFlightPla
 import { AlternateFlightPlan } from '@fmgc/flightplanning/plans/AlternateFlightPlan';
 import { FlightPlanPerformanceData } from '@fmgc/flightplanning/plans/performance/FlightPlanPerformanceData';
 
-export abstract class FmsPage<T extends AbstractMfdPageProps = AbstractMfdPageProps> extends LifecycleComponent<T> {
+export abstract class FmsPage<T extends AbstractMfdPageProps = AbstractMfdPageProps> extends DisplayComponent<T> {
   // Make sure to collect all subscriptions here, otherwise page navigation doesn't work.
   protected readonly subs = [] as Subscription[];
 
-  private readonly sub = this.props.bus.getSubscriber<MfdSimvars>();
-
-  private newDataIntervalId: ReturnType<typeof setTimeout> | undefined = undefined;
-
   protected readonly activePageTitle = Subject.create<string>('');
-
-  public loadedFlightPlan: ReadonlyFlightPlan<FlightPlanPerformanceData> | null = null;
-
-  public loadedAlternateFlightPlan: AlternateFlightPlan<FlightPlanPerformanceData> | null = null;
-
-  protected readonly loadedFlightPlanIndex = Subject.create<FlightPlanIndex>(FlightPlanIndex.Active);
-
-  protected currentFlightPlanVersion: number = 0;
-
-  protected readonly tmpyActive = Subject.create<boolean>(false);
-
-  /** TMPY is only shown in PERF, FUEL & LOAD, INIT, SEC INDEX, WIND & FPLN + REVISION Pages (lat rev, vert rev, airways, hold, departure, arrival) */
-  private readonly shouldShowTemporaryPageUris = this.props.mfd.uiService.activeUri.map(
-    (uri) =>
-      uri.sys === MfdSystem.Fms &&
-      (uri.page === performancePage ||
-        uri.page === fuelAndLoadPage ||
-        uri.page === initPage ||
-        uri.page === flightPlanUriPage ||
-        uri.page === airwaysPage ||
-        uri.page === departurePage ||
-        uri.page === arrivalPage ||
-        uri.page === lateralRevisionPage ||
-        uri.page === lateralRevisionHoldPage ||
-        uri.page === verticalRevisionPage ||
-        uri.uri === fixInfoUri ||
-        uri.uri === secIndexPageUri ||
-        uri.uri === dirToUri),
-  );
-
-  private readonly displayTmpy = MappedSubject.create(
-    SubscribableMapFunctions.and(),
-    this.shouldShowTemporaryPageUris,
-    this.tmpyActive,
-  );
-
-  protected readonly secActive = Subject.create<boolean>(false);
 
   protected readonly eoActive = Subject.create<boolean>(false);
 
@@ -92,79 +49,24 @@ export abstract class FmsPage<T extends AbstractMfdPageProps = AbstractMfdPagePr
   /** Penalty is only displayed in DATA STATUS, FUEL & LOAD, F-PLN, HOLD, ALTERNATE & WHAT IF Pages */
   private readonly penaltyUri = this.props.mfd.uiService.activeUri.map(
     (uri) =>
-      uri.sys === MfdSystem.Fms &&
-      (uri.uri === dataStatusUri ||
-        uri.page === fuelAndLoadPage ||
-        uri.page === flightPlanUriPage ||
-        uri.page === lateralRevisionHoldPage),
+      uri.uri === dataStatusUri ||
+      uri.page === fuelAndLoadPage ||
+      uri.page === flightPlanUriPage ||
+      uri.page === lateralRevisionHoldPage,
   );
 
-  private readonly displayPenalty = MappedSubject.create(
+  protected readonly displayPenalty = MappedSubject.create(
     SubscribableMapFunctions.and(),
     this.penaltyUri,
     this.penaltyActive,
   );
 
-  protected readonly activeFlightPhase = ConsumerSubject.create<FmgcFlightPhase>(
-    this.sub.on('flightPhase'),
-    FmgcFlightPhase.Preflight,
-  );
-
-  // protected mfdInViewConsumer: Consumer<boolean>;
-
   public onAfterRender(node: VNode): void {
     super.onAfterRender(node);
-
-    this.subs.push(this.penaltyUri, this.displayPenalty, this.shouldShowTemporaryPageUris, this.displayTmpy);
-
-    // this.mfdInViewConsumer = sub.on(this.props.mfd.uiService.captOrFo === 'CAPT' ? 'leftMfdInView' : 'rightMfdInView');
-
     this.subs.push(
       this.props.mfd.uiService.activeUri.sub((val) => {
         this.activePageTitle.set(`${val.category.toUpperCase()}/${this.props.pageTitle}`);
       }, true),
-    );
-
-    // Check if flight plan changed using flight plan sync bus events
-    const flightPlanSyncSub = this.props.bus.getSubscriber<FlightPlanEvents>();
-
-    this.subs.push(
-      flightPlanSyncSub.on('flightPlanManager.create').handle(() => {
-        this.onFlightPlanChanged();
-      }),
-    );
-
-    this.subs.push(
-      flightPlanSyncSub.on('flightPlanManager.delete').handle((data) => {
-        if (data.planIndex === this.loadedFlightPlan?.index) {
-          this.onFlightPlanChanged();
-        }
-      }),
-    );
-
-    this.subs.push(
-      flightPlanSyncSub.on('flightPlanManager.deleteAll').handle(() => {
-        this.onFlightPlanChanged();
-      }),
-    );
-
-    this.subs.push(
-      flightPlanSyncSub.on('flightPlanManager.swap').handle((data) => {
-        if (data.planIndex === this.loadedFlightPlan?.index || data.targetPlanIndex === this.loadedFlightPlan?.index) {
-          this.onFlightPlanChanged();
-        }
-      }),
-    );
-
-    this.subs.push(
-      flightPlanSyncSub.on('flightPlanManager.copy').handle((data) => {
-        if (data.planIndex === this.loadedFlightPlan?.index || data.targetPlanIndex === this.loadedFlightPlan?.index) {
-          this.onFlightPlanChanged();
-        }
-      }),
-    );
-
-    this.subs.push(
       this.props.fmcService.masterFmcChanged.sub(() => {
         // Check if master FMC exists, re-route subjects
         this.props.fmcService.master.fmgc.data.engineOut.pipe(this.eoActive);
@@ -217,7 +119,7 @@ export abstract class FmsPage<T extends AbstractMfdPageProps = AbstractMfdPagePr
           this.loadedAlternateFlightPlan = null;
           this.loadedFlightPlanIndex.set(FlightPlanIndex.FirstSecondary);
         } else if (dueToEvent) {
-          // If sec has been deleted, navigate to equivalent active page and load the active or tmpy.
+          // If sec has been deleted, navigate to equivelant active page and load the active or tmpy.
           this.loadedFlightPlanIndex.set(hasTmpy ? FlightPlanIndex.Temporary : FlightPlanIndex.Active);
           this.props.mfd.uiService.navigateTo(activeUri.uri.replace('sec1', 'active'));
           return;
@@ -313,9 +215,6 @@ export abstract class FmsPage<T extends AbstractMfdPageProps = AbstractMfdPagePr
       s.destroy();
     }
 
-    clearInterval(this.newDataIntervalId);
-    this.newDataIntervalId = undefined;
-
     super.destroy();
   }
 
@@ -325,7 +224,6 @@ export abstract class FmsPage<T extends AbstractMfdPageProps = AbstractMfdPagePr
         activePage={this.activePageTitle}
         offset={Subject.create('')}
         eoIsActive={this.eoActive}
-        tmpyIsActive={this.displayTmpy}
         penaltyIsActive={this.displayPenalty}
         isFmsSubsystemPage={true}
       />
