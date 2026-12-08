@@ -81,7 +81,7 @@ export const dirToUri = fmsActivePagePrefix + 'f-pln-direct-to';
 
 /** Adds ENTRY NOT IN LIST scratchpad message. */
 export function onEntryNotInList(fmc: FmcServiceInterface): void {
-  fmc.master.addMessageToQueue(NXSystemMessages.EntryNotInList, undefined, undefined);
+  fmc.master.addMessageToQueue(NXSystemMessages.entryNotInList, undefined, undefined);
 }
 
 export function isConstraintRevisionAllowed(leg: ReadonlyFlightPlanElement) {

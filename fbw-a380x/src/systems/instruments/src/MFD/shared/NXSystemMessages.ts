@@ -26,9 +26,54 @@ export class TypeIMessage extends McduMessage {
   }
 }
 
+export enum TypeIIMessageType {
+  AREA_RNP_IS,
+  CRZ_FL_ABOVE_MAX,
+  CHECK_ALTN_WIND,
+  CHECK_MIN_FUEL_DEST,
+  CHECK_SPEED_MODE,
+  CHECK_TO_DATA,
+  CHECK_DEST_DATA,
+  CHECK_ZFW,
+  COMPANY_FPLN_RECIEVED,
+  COMPANY_FPLN_INVALID,
+  COMPANY_WIND_PENDING,
+  COMPANY_WIND_INVALID,
+  COMPANY_WIND_RECIEVED_ACTIVE,
+  COMPANY_WIND_RECIEVED_SEC_1,
+  COMPANY_WIND_RECIEVED_SEC_2,
+  COMPANY_WIND_RECIEVED_SEC_3,
+  CONSTRAINTS_BEFORE_DELETED,
+  DATABASE_CODING_ERROR,
+  DEST_EFOB_BELOW_MIN,
+  DRAFT_WIND_INSERTED,
+  ENTER_DEST_DATA,
+  INITIALIZE_ZFW_ZFWCG,
+  LATERAL_DISC_AHEAD,
+  NO_COMPANY_REPLY,
+  NOT_TRANSMITTED_ACR,
+  NAV_PRIMARY,
+  NAV_PRIMARY_LOST,
+  NEW_ACC_ALT,
+  NEW_THR_RED,
+  NEW_CRZ_ALT,
+  PROC_RNP_IS,
+  RUNWAY_LS_DISAGREE,
+  SET_HOLD_SPD,
+  TD_REACHED,
+  SPD_LIMIT_EXCEEDED,
+  STEP_ABOVE_MAX,
+  STEP_AHEAD,
+  STEP_DELETED,
+  TOO_STEEP_PATH,
+  VSPEEDS_TOO_LOW,
+  VSPEEDS_DISAGREE,
+}
+
 export class TypeIIMessage extends McduMessage {
   constructor(
-    text: string,
+    private readonly type: TypeIIMessageType,
+    readonly text: string,
     isAmber = false,
     replace = '',
     public isResolved = () => false,
@@ -51,12 +96,17 @@ export class TypeIIMessage extends McduMessage {
     onClear: (() => void) | undefined = undefined,
   ) {
     return new TypeIIMessage(
+      this.type,
       t ? this.text.replace(this.replace, `${t}`) : this.text,
       this.isAmber,
       this.replace,
       isResolved || this.isResolved,
       onClear || this.onClear,
     );
+  }
+
+  isSameMessage(other: McduMessage): boolean {
+    return isTypeIIMessage(other) && other.type === this.type;
   }
 }
 
@@ -78,63 +128,97 @@ export class ATCCOMMessage extends McduMessage {
  NXSystemMessages only holds real messages
  */
 export const NXSystemMessages = {
-  awyWptDisagree: new TypeIMessage('AIRWAY / WPT DISAGREE'), // TODO
-  crzFlAboveMaxFL: new TypeIIMessage('CRZ FL ABOVE MAX FL', false),
-  cancelAtisUpdate: new TypeIMessage('CANCEL AUTO UPDATE FIRST'), // TODO
-  checkAltnWind: new TypeIIMessage('CHECK ALTN WIND'),
-  checkDestData: new TypeIIMessage('CHECK DEST DATA', true),
-  checkMinFuelAtDest: new TypeIIMessage('CHECK MIN FUEL AT DEST'),
-  checkSpeedMode: new TypeIIMessage('CHECK SPD MODE'),
-  checkToData: new TypeIIMessage('CHECK T.O. DATA', true),
-  checkZfw: new TypeIIMessage('CHECK ZFW', true),
-  comFplnReceivedPendingInsertion: new TypeIIMessage('COMPANY F-PLN RECEIVED\nWAITING FOR INSERTION', false),
+  areaRnpis: new TypeIIMessage(TypeIIMessageType.AREA_RNP_IS, 'AREA RNP IS XX.XX', true, 'XX.XX'),
+  awyWptDisagree: new TypeIMessage('AIRWAY / WPT DISAGREE'),
+  crzFlAboveMaxFL: new TypeIIMessage(TypeIIMessageType.CRZ_FL_ABOVE_MAX, 'CRZ FL ABOVE MAX FL', false),
+  cancelAtisUpdate: new TypeIMessage('CANCEL AUTO UPDATE FIRST'),
+  checkAltnWind: new TypeIIMessage(TypeIIMessageType.CHECK_ALTN_WIND, 'CHECK ALTN WIND'),
+  checkDestData: new TypeIIMessage(TypeIIMessageType.CHECK_DEST_DATA, 'CHECK DEST DATA', true),
+  checkMinFuelAtDest: new TypeIIMessage(TypeIIMessageType.CHECK_MIN_FUEL_DEST, 'CHECK MIN FUEL AT DEST'),
+  checkSpeedMode: new TypeIIMessage(TypeIIMessageType.CHECK_SPEED_MODE, 'CHECK SPD MODE'),
+  checkToData: new TypeIIMessage(TypeIIMessageType.CHECK_TO_DATA, 'CHECK T.O. DATA', true),
+  checkZfw: new TypeIIMessage(TypeIIMessageType.CHECK_ZFW, 'CHECK ZFW', true),
+  comFplnReceivedPendingInsertion: new TypeIIMessage(
+    TypeIIMessageType.COMPANY_FPLN_RECIEVED,
+    'COMPANY F-PLN RECEIVED\nWAITING FOR INSERTION',
+    false,
+  ),
   comWindRecievedPendingInsertionActive: new TypeIIMessage(
+    TypeIIMessageType.COMPANY_WIND_RECIEVED_ACTIVE,
     'COMPANY WIND RECIEVED\nWAITING FOR INSERTION IN ACTIVE',
     false,
   ),
-  comWindRecievedPendingInsertionInSecondary: new TypeIIMessage(
-    'COMPANY WIND RECIEVED\nWAITING FOR INSERTION IN SEC X',
+  comWindRecievedPendingInsertionInSecondary1: new TypeIIMessage(
+    TypeIIMessageType.COMPANY_WIND_RECIEVED_SEC_1,
+    'COMPANY WIND RECIEVED\nWAITING FOR INSERTION IN SEC 1',
     false,
-    'X',
   ),
-  comWindUplinkPending: new TypeIIMessage('COMPANY WIND UPLINK PENDING', true),
-  comDatalinkNotAvail: new TypeIMessage('COM DATALINK NOT AVAIL'), // TODO
-  cstrDelUpToWpt: new TypeIIMessage('CONSTRAINTS BEFORE WWWWW : DELETED', false, 'WWWWW'),
-  destEfobBelowMin: new TypeIIMessage('DEST EFOB BELOW MIN', true),
-  draftWindsInserted: new TypeIMessage('DRAFT WINDS INSERTED'),
-  enterDestData: new TypeIIMessage('ENTER DEST DATA', true),
-  EntryNotInList: new TypeIMessage('ENTRY NOT IN LIST'),
+  comWindRecievedPendingInsertionInSecondary2: new TypeIIMessage(
+    TypeIIMessageType.COMPANY_WIND_RECIEVED_SEC_2,
+    'COMPANY WIND RECIEVED\nWAITING FOR INSERTION IN SEC 2',
+    false,
+  ),
+  comWindRecievedPendingInsertionInSecondary3: new TypeIIMessage(
+    TypeIIMessageType.COMPANY_WIND_RECIEVED_SEC_3,
+    'COMPANY WIND RECIEVED\nWAITING FOR INSERTION IN SEC 3',
+    false,
+  ),
+  comDatalinkNotAvail: new TypeIMessage('COM DATALINK NOT AVAIL'),
+  comWindUplinkPending: new TypeIIMessage(TypeIIMessageType.COMPANY_WIND_PENDING, 'COMPANY WIND UPLINK PENDING', true),
+  cstrDelUpToWpt: new TypeIIMessage(
+    TypeIIMessageType.CONSTRAINTS_BEFORE_DELETED,
+    'CONSTRAINTS BEFORE WWWWW : DELETED',
+    false,
+    'WWWWW',
+  ),
+  databaseCodingError: new TypeIIMessage(TypeIIMessageType.DATABASE_CODING_ERROR, 'DATABASE CODING ERROR'),
+  destEfobBelowMin: new TypeIIMessage(TypeIIMessageType.DEST_EFOB_BELOW_MIN, 'DEST EFOB BELOW MIN', true),
+  draftWindsInserted: new TypeIIMessage(TypeIIMessageType.DRAFT_WIND_INSERTED, 'DRAFT WINDS INSERTED'),
+  enterDestData: new TypeIIMessage(TypeIIMessageType.ENTER_DEST_DATA, 'ENTER DEST DATA', true),
   entryOutOfRange: new TypeIMessage('ENTRY OUT OF RANGE'),
+  entryNotInList: new TypeIMessage('ENTRY NOT IN LIST'),
   formatError: new TypeIMessage('FORMAT ERROR'),
-  fmsDatalinkNotAvail: new TypeIIMessage('FMS DATALINK NOT AVAIL'), // TODO
-  fplnElementRetained: new TypeIMessage('F-PLN ELEMENT RETAINED'), // TODO
-  initializeZfwOrZfwCg: new TypeIIMessage('INITIALIZE ZFW / ZFWCG', true),
-  newAccAlt: new TypeIIMessage('NEW ACCEL ALT: HHHHH', false, 'HHHHH'),
-  newCrzAlt: new TypeIIMessage('NEW CRZ ALT: HHHHH', false, 'HHHHH'),
-  newThrRedAlt: new TypeIIMessage('NEW THR RED ALT: HHHHH', false, 'HHHHH'),
-  noCompanyReply: new TypeIIMessage('NO COMPANY REPLY'),
+  fplnElementRetained: new TypeIMessage('F-PLN ELEMENT RETAINED'),
+  initializeZfwOrZfwCg: new TypeIIMessage(TypeIIMessageType.INITIALIZE_ZFW_ZFWCG, 'INITIALIZE ZFW / ZFWCG', true),
+  newAccAlt: new TypeIIMessage(TypeIIMessageType.NEW_ACC_ALT, 'NEW ACCEL ALT: HHHHH', false, 'HHHHH'),
+  newCrzAlt: new TypeIIMessage(TypeIIMessageType.NEW_CRZ_ALT, 'NEW CRZ ALT: HHHHH', false, 'HHHHH'),
+  newThrRedAlt: new TypeIIMessage(TypeIIMessageType.NEW_THR_RED, 'NEW THR RED ALT: HHHHH', false, 'HHHHH'),
   noIntersectionFound: new TypeIMessage('NO INTERSECTION FOUND'),
   notAllowed: new TypeIMessage('NOT ALLOWED'),
+  noCompanyReply: new TypeIIMessage(TypeIIMessageType.NO_COMPANY_REPLY, 'NO COMPANY REPLY'),
   notInDatabase: new TypeIMessage('NOT IN DATABASE'),
-  notTransmittedToAcr: new TypeIIMessage('NOT TRANSMITTED TO ACR', false),
-  receivedCpnyFplnNotValid: new TypeIIMessage('RECEIVED COMPANY F-PLN NOT VALID', false),
-  receivedCpnyWindNotValid: new TypeIIMessage('RECEIVED COMPANY WIND NOT VALID', false),
-  rwyLsDisagree: new TypeIIMessage('RUNWAY / LS DISAGREE', true), // TODO
-  setHoldSpeed: new TypeIIMessage('SET HOLD SPD'),
-  tdReached: new TypeIIMessage('T/D REACHED'),
-  spdLimExceeded: new TypeIIMessage('SPD LIMIT EXCEEDED', true),
-  toSpeedTooLow: new TypeIIMessage('T.O SPEED TOO LOW - CHECK TOW & T.O DATA', true),
-  vToDisagree: new TypeIIMessage('V1/VR/V2 DISAGREE', true),
+  notTransmittedToAcr: new TypeIIMessage(TypeIIMessageType.NOT_TRANSMITTED_ACR, 'NOT TRANSMITTED TO ACR', false),
+  receivedCpnyFplnNotValid: new TypeIIMessage(
+    TypeIIMessageType.COMPANY_FPLN_INVALID,
+    'RECEIVED COMPANY F-PLN NOT VALID',
+    false,
+  ),
+  receivedCpnyWindNotValid: new TypeIIMessage(
+    TypeIIMessageType.COMPANY_WIND_INVALID,
+    'RECEIVED COMPANY WIND NOT VALID',
+    false,
+  ),
+  rwyLsDisagree: new TypeIIMessage(TypeIIMessageType.RUNWAY_LS_DISAGREE, 'RUNWAY / LS DISAGREE', true),
+  setHoldSpeed: new TypeIIMessage(TypeIIMessageType.SET_HOLD_SPD, 'SET HOLD SPD'),
+  tdReached: new TypeIIMessage(TypeIIMessageType.TD_REACHED, 'T/D REACHED'),
+  spdLimExceeded: new TypeIIMessage(TypeIIMessageType.SPD_LIMIT_EXCEEDED, 'SPD LIMIT EXCEEDED', true),
+  toSpeedTooLow: new TypeIIMessage(TypeIIMessageType.VSPEEDS_TOO_LOW, 'T.O SPEED TOO LOW - CHECK TOW & T.O DATA', true),
+  vToDisagree: new TypeIIMessage(TypeIIMessageType.VSPEEDS_DISAGREE, 'V1/VR/V2 DISAGREE', true),
   xxxIsDeselected: new TypeIMessage('XXXX IS DESELECTED', false, 'XXXX'),
-  stepAboveMaxFl: new TypeIIMessage('STEP ABOVE MAX FL'),
-  stepAhead: new TypeIIMessage('STEP AHEAD'),
-  stepDeleted: new TypeIIMessage('STEP DELETED'),
-  tooSteepPathAhead: new TypeIIMessage('TOO STEEP PATH AHEAD'),
-  navprimary: new TypeIIMessage('NAV PRIMARY'),
-  navprimaryLost: new TypeIIMessage('NAV PRIMARY LOST', true),
+  stepAboveMaxFl: new TypeIIMessage(TypeIIMessageType.STEP_ABOVE_MAX, 'STEP ABOVE MAX FL'),
+  stepAhead: new TypeIIMessage(TypeIIMessageType.STEP_AHEAD, 'STEP AHEAD'),
+  stepDeleted: new TypeIIMessage(TypeIIMessageType.STEP_DELETED, 'STEP DELETED'),
+  tooSteepPathAhead: new TypeIIMessage(TypeIIMessageType.TOO_STEEP_PATH, 'TOO STEEP PATH AHEAD'),
+  navprimary: new TypeIIMessage(TypeIIMessageType.NAV_PRIMARY, 'NAV PRIMARY'),
+  navprimaryLost: new TypeIIMessage(TypeIIMessageType.NAV_PRIMARY_LOST, 'NAV PRIMARY LOST', true),
   sqwkCodeNotValid: new TypeIMessage('SQWK CODE NOT VALID'),
   lrcInUse: new TypeIMessage('LRC MODE IN USE'),
-  lateralDiscontinuityAhead: new TypeIIMessage('LATERAL DISCONTINUITY AHEAD', true),
+  lateralDiscontinuityAhead: new TypeIIMessage(
+    TypeIIMessageType.LATERAL_DISC_AHEAD,
+    'LATERAL DISCONTINUITY AHEAD',
+    true,
+  ),
+  procedureRnpIs: new TypeIIMessage(TypeIIMessageType.PROC_RNP_IS, 'PROC RNP IS XX.XX', true, 'XX.XX'),
 };
 
 export const NXFictionalMessages = {
@@ -159,7 +243,7 @@ export const NXFictionalMessages = {
   noRefWpt: new TypeIMessage('NO REF WAYPOINT'),
   noWptInfos: new TypeIMessage('NO WAYPOINT INFOS'),
   emptyMessage: new TypeIMessage(''),
-  reloadPlaneApply: new TypeIIMessage('RELOAD A/C TO APPLY', true),
+  reloadPlaneApply: new TypeIMessage('RELOAD A/C TO APPLY'),
   noAcarsConnection: new TypeIMessage('NO ACARS CONNECTION'),
   unknownAtsuMessage: new TypeIMessage('UNKNOWN ATSU MESSAGE'),
   reverseProxy: new TypeIMessage('REVERSE PROXY ERROR'),

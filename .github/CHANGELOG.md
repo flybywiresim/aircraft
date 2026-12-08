@@ -124,6 +124,9 @@ Always start an item with "1."; GitHub will number the rendered list automatical
 1. [A32NX/FCTL] Added new FCDC outputs and moved F/CTL SD page to use FCDC data - @lukecologne (luke)
 1. [A32NX/FCTL] Improvements to the PFD lower area spoiler and THS indications - @lukecologne (luke)
 1. [ND] Added dashes for GS or TAS on ND when word is NCD - @eagle941 (pythonist)
+1. [A380X/FMS] Added AREA RNP IS and PROCEDURE RNP IS fms messages - @BravoMike99 (bruno_pt99)
+1. [A380X/MFD] Display leg RNP on F-PLN page if present in the navigation database - @BravoMike99 (bruno_pt99)
+1. [A380X/MFD] Fixed F-PLN page crashing when alternate flightplan contained a hold - @BravoMike99 (bruno_pt99)
 
 ## 2024.1.0
 

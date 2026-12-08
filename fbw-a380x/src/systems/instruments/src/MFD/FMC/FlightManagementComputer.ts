@@ -80,6 +80,7 @@ import { formatWindRequest } from '@fmgc/flightplanning/uplink/WindUplinkUtilts'
 import { FmsToDatalinkSubsystemEvents } from '../../../../shared/src/publishers/A380XFmsAtcBusPublisher';
 import { FlightPlanOperationEvents } from '@fmgc/events/FlightPlanOperationEvents';
 import { FlightPlanEvents } from '@fmgc/flightplanning/sync/FlightPlanEvents';
+import { FmsNavigationEvents } from '@fmgc/events/NavigationEvents';
 
 export interface FmsErrorMessage {
   message: McduMessage;
@@ -158,9 +159,9 @@ export class FlightManagementComputer implements FmcInterface {
     return this.#fmgc;
   }
 
-  private fmsUpdateThrottler = new UpdateThrottler(FMS_CYCLE_TIME);
+  private readonly fmsUpdateThrottler = new UpdateThrottler(FMS_CYCLE_TIME);
 
-  private efisInterfaces = {
+  private readonly efisInterfaces = {
     L: new EfisInterface(
       this.bus,
       'L',
@@ -242,7 +243,7 @@ export class FlightManagementComputer implements FmcInterface {
   }
 
   // TODO make private, and access methods through FmcInterface
-  public acInterface!: FmcAircraftInterface;
+  public readonly acInterface!: FmcAircraftInterface;
 
   public revisedLegIndex = Subject.create<number | null>(null);
 
@@ -442,29 +443,29 @@ export class FlightManagementComputer implements FmcInterface {
       this.ZfwOrZfwCgUndefined,
       this.ZfwOrZfwCgUndefined.sub((v) => {
         if (!v) {
-          this.removeMessageFromQueue(NXSystemMessages.initializeZfwOrZfwCg.text);
+          this.removeMessageFromQueue(NXSystemMessages.initializeZfwOrZfwCg);
         }
       }),
 
       this.cpnyFplnAvailable.sub((v) => {
         if (v) {
-          this.removeMessageFromQueue(NXSystemMessages.receivedCpnyFplnNotValid.text);
+          this.removeMessageFromQueue(NXSystemMessages.receivedCpnyFplnNotValid);
           this.addMessageToQueue(NXSystemMessages.comFplnReceivedPendingInsertion);
         } else {
-          this.removeMessageFromQueue(NXSystemMessages.comFplnReceivedPendingInsertion.text);
+          this.removeMessageFromQueue(NXSystemMessages.comFplnReceivedPendingInsertion);
         }
       }),
       this.destDataEntered,
       this.destDataEntered.sub((v) => {
         if (v) {
-          this.removeMessageFromQueue(NXSystemMessages.enterDestData.text);
+          this.removeMessageFromQueue(NXSystemMessages.enterDestData);
         }
       }),
       this.checkDestDataMessage.sub((v) => {
         if (v) {
           this.addMessageToQueue(NXSystemMessages.checkDestData);
         } else {
-          this.removeMessageFromQueue(NXSystemMessages.checkDestData.text);
+          this.removeMessageFromQueue(NXSystemMessages.checkDestData);
         }
       }),
       this.fmcInop.sub((value) => this.healythSimvar.set(!value), true),
@@ -485,6 +486,26 @@ export class FlightManagementComputer implements FmcInterface {
           this.exitEngineOut();
         }
       }),
+      this.bus
+        .getSubscriber<FmsNavigationEvents>()
+        .on('fms_pilot_rnp_greater_than_area_rnp')
+        .handle((v) => {
+          if (v !== undefined) {
+            this.addMessageToQueue(NXSystemMessages.areaRnpis.getModifiedMessage(v.toFixed(2)));
+          } else {
+            this.removeMessageFromQueue(NXSystemMessages.areaRnpis);
+          }
+        }),
+      this.bus
+        .getSubscriber<FmsNavigationEvents>()
+        .on('fms_pilot_rnp_greater_than_proc_rnp')
+        .handle((v) => {
+          if (v !== undefined) {
+            this.addMessageToQueue(NXSystemMessages.procedureRnpIs.getModifiedMessage(v.toFixed(2)));
+          } else {
+            this.removeMessageFromQueue(NXSystemMessages.procedureRnpIs);
+          }
+        }),
       this.approachWindDirection.sub((v) => {
         this.approachHeadWindComponent.set(
           v !== null ? this.calculateApproachWindComponent(FlightPlanIndex.Active, true) : null,
@@ -507,14 +528,14 @@ export class FlightManagementComputer implements FmcInterface {
         if (v) {
           this.addMessageToQueue(NXSystemMessages.comWindUplinkPending);
         } else {
-          this.removeMessageFromQueue(NXSystemMessages.comWindUplinkPending.text);
+          this.removeMessageFromQueue(NXSystemMessages.comWindUplinkPending);
         }
       }),
       this.uplinkWaitingInsertionActive.sub((v) => {
         if (v) {
           this.addMessageToQueue(NXSystemMessages.comWindRecievedPendingInsertionActive);
         } else {
-          this.removeMessageFromQueue(NXSystemMessages.comWindRecievedPendingInsertionActive.text);
+          this.removeMessageFromQueue(NXSystemMessages.comWindRecievedPendingInsertionActive);
         }
       }),
       this.atsuBusSubscriber
@@ -533,13 +554,9 @@ export class FlightManagementComputer implements FmcInterface {
       this.subs.push(
         this.uplinkWaitingInsertionSec[i].sub((v) => {
           if (v) {
-            this.addMessageToQueue(
-              NXSystemMessages.comWindRecievedPendingInsertionInSecondary.getModifiedMessage(`${i + 1}`),
-            );
+            this.addMessageToQueue(this.getSecWindPendingMessage(i + 1)!);
           } else {
-            this.removeMessageFromQueue(
-              NXSystemMessages.comWindRecievedPendingInsertionInSecondary.getModifiedMessage(`${i + 1}`).text,
-            );
+            this.removeMessageFromQueue(this.getSecWindPendingMessage(i + 1)!);
           }
         }),
       );
@@ -601,6 +618,10 @@ export class FlightManagementComputer implements FmcInterface {
       approachWindDirection,
       plan.destinationRunway.magneticBearing + (headWind ? 0 : 90),
     );
+  }
+
+  isTrueRefActive(): boolean {
+    return this.acInterface.istrueRefActive();
   }
 
   destroy() {
@@ -1157,7 +1178,7 @@ export class FlightManagementComputer implements FmcInterface {
     if (zfwDiff !== null && zfwDiff > 5 && zfwCgDiff !== null && zfwCgDiff > 0.5) {
       this.addMessageToQueue(NXSystemMessages.checkZfw);
       const sub = this.#flightPlanService.active?.performanceData.zeroFuelWeight.sub((_) => {
-        this.removeMessageFromQueue(NXSystemMessages.checkZfw.text);
+        this.removeMessageFromQueue(NXSystemMessages.checkZfw);
         sub.destroy();
       });
     }
@@ -1363,22 +1384,28 @@ export class FlightManagementComputer implements FmcInterface {
       isResolvedOverride: isTypeIIMessage(message) ? message.isResolved : () => false,
     };
 
-    const exists = this.fmsErrors.getArray().findIndex((el) => el.messageText === msg.messageText && el.cleared);
+    const exists = this.findMessageIndexInQueue(message);
     if (exists !== -1) {
       this.fmsErrors.removeAt(exists);
     }
     this.fmsErrors.insert(msg, 0);
   }
 
-  /**
-   * Removes a message from the queue
-   * @param value {String}
+  /** Removes a message from the fms message queue by its text content.
    */
-  removeMessageFromQueue(value: string) {
-    const exists = this.fmsErrors.getArray().findIndex((el) => el.messageText === value);
-    if (exists !== -1) {
-      this.fmsErrors.removeAt(exists);
+  removeMessageFromQueue(message: TypeIIMessage) {
+    const index = this.findMessageIndexInQueue(message);
+    if (index !== -1) {
+      this.fmsErrors.removeAt(index);
     }
+  }
+
+  private findMessageIndexInQueue(message: TypeIMessage | TypeIIMessage): number {
+    return this.fmsErrors
+      .getArray()
+      .findIndex((el) =>
+        isTypeIIMessage(message) ? message.isSameMessage(el.message) : el.messageText === message.text,
+      );
   }
 
   private updateMessageQueue() {
@@ -1524,7 +1551,7 @@ export class FlightManagementComputer implements FmcInterface {
       }
 
       case FmgcFlightPhase.Descent: {
-        this.removeMessageFromQueue(NXSystemMessages.newCrzAlt.text);
+        this.removeMessageFromQueue(NXSystemMessages.newCrzAlt);
         this.checkDestData();
 
         this.triggerCheckSpeedModeMessage(null);
@@ -1539,7 +1566,7 @@ export class FlightManagementComputer implements FmcInterface {
       }
 
       case FmgcFlightPhase.Approach: {
-        this.removeMessageFromQueue(NXSystemMessages.newCrzAlt.text);
+        this.removeMessageFromQueue(NXSystemMessages.newCrzAlt);
         this.checkDestData();
         this.deleteWindUplinkOrDraftFromAllPlans();
 
@@ -1623,7 +1650,7 @@ export class FlightManagementComputer implements FmcInterface {
     const checkSpeedModeMessageActive =
       this.fmsErrors.getArray().filter((it) => it.message === NXSystemMessages.checkSpeedMode).length > 0;
     if (checkSpeedModeMessageActive && (this.acInterface.isAirspeedManaged() ?? true)) {
-      this.removeMessageFromQueue(NXSystemMessages.checkSpeedMode.text);
+      this.removeMessageFromQueue(NXSystemMessages.checkSpeedMode);
       SimVar.SetSimVarValue('L:A32NX_PFD_MSG_CHECK_SPEED_MODE', 'bool', false);
     }
   }
@@ -2164,9 +2191,9 @@ export class FlightManagementComputer implements FmcInterface {
                 false,
               );
               // Remove messages related to failed wind uplink.
-              this.removeMessageFromQueue(NXSystemMessages.receivedCpnyWindNotValid.text);
-              this.removeMessageFromQueue(NXSystemMessages.noCompanyReply.text);
-              this.removeMessageFromQueue(NXSystemMessages.notTransmittedToAcr.text);
+              this.removeMessageFromQueue(NXSystemMessages.receivedCpnyWindNotValid);
+              this.removeMessageFromQueue(NXSystemMessages.noCompanyReply);
+              this.removeMessageFromQueue(NXSystemMessages.notTransmittedToAcr);
               if (planIndex === FlightPlanIndex.Active) {
                 this.windUplinkRecievedActive.set(true);
               } else if (planIndex >= FlightPlanIndex.FirstSecondary) {
@@ -2212,6 +2239,20 @@ export class FlightManagementComputer implements FmcInterface {
       active.deleteDraftWindEntries();
       active.pendingWindUplink.onUplinkAborted();
       this.windUplinkRecievedActive.set(false);
+    }
+  }
+
+  private getSecWindPendingMessage(number: number) {
+    switch (number) {
+      case 1: {
+        return NXSystemMessages.comWindRecievedPendingInsertionInSecondary1;
+      }
+      case 2: {
+        return NXSystemMessages.comWindRecievedPendingInsertionInSecondary2;
+      }
+      case 3: {
+        return NXSystemMessages.comWindRecievedPendingInsertionInSecondary3;
+      }
     }
   }
 }
