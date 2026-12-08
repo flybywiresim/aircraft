@@ -282,10 +282,6 @@ export class FlightPlanManager<P extends FlightPlanPerformanceData> {
     this.assertFlightPlanExists(from);
 
     const fromPlan = this.get(from);
-    // Do nothing if the plan is empty.
-    if (fromPlan.legCount === 0) {
-      return;
-    }
     const newPlan = fromPlan.clone(to, options, this.time.get());
 
     if (from === FlightPlanIndex.Uplink) {

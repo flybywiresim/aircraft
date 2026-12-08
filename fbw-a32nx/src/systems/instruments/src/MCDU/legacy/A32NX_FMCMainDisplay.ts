@@ -643,8 +643,8 @@ export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInte
       }),
       this.v1Output.sub((v1) => SimVar.SetSimVarValue('L:AIRLINER_V1_SPEED', 'knots', v1 ?? -1), true),
       this.vrOutput.sub((vr) => SimVar.SetSimVarValue('L:AIRLINER_VR_SPEED', 'knots', vr ?? -1), true),
+      this.v2Output.sub((v2) => SimVar.SetSimVarValue('L:AIRLINER_V2_SPEED', 'knots', v2 ?? 0), true), // Simulink model uses 0 as invalid.
     );
-    this.v2Output.sub((v2) => SimVar.SetSimVarValue('L:AIRLINER_V2_SPEED', 'knots', v2 ?? 0), true); // Simulink model uses 0 as invalid.
   }
 
   protected initVariables(resetTakeoffData = true) {
@@ -5819,10 +5819,10 @@ export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInte
         : null,
     );
     const pd = this.flightPlanService.hasActive ? this.flightPlanService.active.performanceData : null;
-    const fligthPhase = this.flightPhase.get();
+    const flightPhase = this.flightPhase.get();
     // Vspeeds outputs are invalidated after takeoff, but kept in the flightplan.
-    this.v1Output.set(fligthPhase >= FmgcFlightPhase.Climb ? null : pd?.v1.get() ?? null);
-    this.v2Output.set(fligthPhase >= FmgcFlightPhase.Climb ? null : pd?.vr.get() ?? null);
-    this.vrOutput.set(fligthPhase >= FmgcFlightPhase.Climb ? null : pd?.v2.get() ?? null);
+    this.v1Output.set(flightPhase >= FmgcFlightPhase.Climb ? null : pd?.v1.get() ?? null);
+    this.vrOutput.set(flightPhase >= FmgcFlightPhase.Climb ? null : pd?.vr.get() ?? null);
+    this.v2Output.set(flightPhase >= FmgcFlightPhase.Climb ? null : pd?.v2.get() ?? null);
   }
 }

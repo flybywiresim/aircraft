@@ -548,6 +548,9 @@ export class CDUPerformancePage {
       } else {
         bottomRowLabels[0] = '\xa0ACTIVATE[color]cyan';
         bottomRowCells[0] = '{APPR PHASE[color]cyan';
+        mcdu.onLeftInput[5] = () => {
+          CDUPerformancePage.ShowCLBPage(mcdu, forPlan, true);
+        };
       }
     }
 
@@ -707,6 +710,9 @@ export class CDUPerformancePage {
       } else {
         bottomRowLabels[0] = '\xa0ACTIVATE[color]cyan';
         bottomRowCells[0] = '{APPR PHASE[color]cyan';
+        mcdu.onLeftInput[5] = () => {
+          CDUPerformancePage.ShowCRZPage(mcdu, forPlan, true);
+        };
       }
     } else {
       mcdu.onLeftInput[3] = (value, scratchpadCallback) => {
@@ -910,6 +916,9 @@ export class CDUPerformancePage {
       } else {
         bottomRowLabels[0] = '\xa0ACTIVATE[color]cyan';
         bottomRowCells[0] = '{APPR PHASE[color]cyan';
+        mcdu.onLeftInput[5] = () => {
+          CDUPerformancePage.ShowDESPage(mcdu, forPlan, true);
+        };
       }
     }
 
@@ -1315,6 +1324,9 @@ export class CDUPerformancePage {
         } else {
           bottomRowLabels[0] = '\xa0{cyan}ACTIVATE{end}\xa0\xa0\xa0';
           bottomRowCells[0] = '{cyan}{APPR\xa0PHASE{end}\xa0';
+          mcdu.onLeftInput[5] = () => {
+            CDUPerformancePage.ShowGOAROUNDPage(mcdu, forPlan, true);
+          };
         }
       }
       bottomRowLabels[1] = '';
