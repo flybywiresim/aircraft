@@ -3989,10 +3989,16 @@ export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInte
     }
 
     if (s === Keypad.clrValue) {
-      this.setTakeoffFlaps(null, forPlan);
-      this.setTakeoffTrim(null, forPlan);
-
-      this.tryCheckToData();
+      if (flapsExists || thsExists) {
+        // If either flap or THS exist after takeoff, deny.
+        if (atOrBeyondTakeoff) {
+          this.setScratchpadMessage(NXSystemMessages.notAllowed);
+          return false;
+        }
+        this.setTakeoffFlaps(null, forPlan);
+        this.setTakeoffTrim(null, forPlan);
+        this.tryCheckToData();
+      }
       return true;
     }
 
@@ -4003,8 +4009,8 @@ export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInte
     let [flapStr, thsStr] = s.split('/');
 
     if (flapStr && flapStr.length > 0) {
-      // Flaps can't be modified once T.O phase is active.
-      if (atOrBeyondTakeoff) {
+      // Flaps can't be modified once T.O phase is active if they previously exist.
+      if (atOrBeyondTakeoff && flapsExists) {
         this.setScratchpadMessage(NXSystemMessages.notAllowed);
         return false;
       }
