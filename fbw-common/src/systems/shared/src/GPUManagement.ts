@@ -1,5 +1,5 @@
 // @ts-strict-ignore
-// Copyright (c) 2024 FlyByWire Simulations
+// Copyright (c) 2024-2026 FlyByWire Simulations
 // SPDX-License-Identifier: GPL-3.0
 
 import {
@@ -47,6 +47,8 @@ export class GPUManagement implements Instrument {
     private readonly bus: EventBus,
     private readonly gpuDoorIndex: number,
     private readonly numberOfGPUs: number,
+    /** Whether external power can be connected immediately, even at stands without MSFS ground power */
+    private readonly isExtPowerAlwaysAvailable: () => boolean = () => false,
   ) {
     for (let index = 1; index <= numberOfGPUs; index++) {
       const element = ConsumerSubject.create(this.sub.on(`msfs_external_power_available_${index}`), false);
@@ -86,8 +88,8 @@ export class GPUManagement implements Instrument {
 
   private toggleGPU(): void {
     if (!this.anyGPUAvail()) {
-      if (this.anyMSFSGPUAvail()) {
-        // if msfs ground power is avail we are at a powered stand
+      if (this.anyMSFSGPUAvail() || this.isExtPowerAlwaysAvailable()) {
+        // msfs ground power avail means a powered stand; the always-available option treats every stand as powered
         this.setEXTpower(true);
       } else {
         this.toggleMSFSGpu(); // if msfs ground power is not avail we call for gpu cart

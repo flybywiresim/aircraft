@@ -1,4 +1,4 @@
-// Copyright (c) 2023-2024 FlyByWire Simulations
+// Copyright (c) 2023-2026 FlyByWire Simulations
 // SPDX-License-Identifier: GPL-3.0
 
 import React from 'react';
@@ -59,6 +59,7 @@ render(
           wheelChocks: false,
           cabinLighting: true,
           oansPerformanceMode: true,
+          extPwrAlwaysAvailable: false,
         },
         throttle: {
           numberOfAircraftThrottles: 4,

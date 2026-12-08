@@ -702,6 +702,7 @@
       "UseCalculatedIlsSignals": "Use Calculated ILS Signals",
       "FdrEnabled": "Enable Flight Data Recorder (FDR)",
       "WheelChocksEnabled": "Wheel Chocks",
+      "ExtPwrAlwaysAvailable": "External Power Always Available",
       "inHg": "inHg",
       "SimbridgeMachine": "Simbridge Host Machine",
       "SimbridgeLocal": "This PC",
