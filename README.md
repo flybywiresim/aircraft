@@ -24,7 +24,7 @@ The following aircraft configurations are currently simulated or targeted:
  Model       A320-251N
  Engine      CFM LEAP 1A-26
  APU         APS3200
- FMS         Honeywell Release H4
+ FMS         Honeywell Release H5
  FWC Std.    H2F13
  EFIS        EIS2 S18
  LGCIU Std.  4D
