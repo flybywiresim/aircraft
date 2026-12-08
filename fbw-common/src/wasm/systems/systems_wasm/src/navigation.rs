@@ -1,25 +1,9 @@
 use crate::aspects::{ExecuteOn, MsfsAspectBuilder};
 use crate::Variable;
 use std::error::Error;
+use systems::navigation::adirs::hw_block3_adiru::AlignTime;
 use systems::payload::BoardingRate;
 use systems::shared::to_bool;
-
-#[derive(Clone, Copy, PartialEq)]
-enum AlignTime {
-    Realistic = 0,
-    Instant = 1,
-    Fast = 2,
-}
-
-impl From<f64> for AlignTime {
-    fn from(value: f64) -> Self {
-        match value as u8 {
-            1 => AlignTime::Instant,
-            2 => AlignTime::Fast,
-            _ => AlignTime::Realistic,
-        }
-    }
-}
 
 pub fn navigation(builder: &mut MsfsAspectBuilder) -> Result<(), Box<dyn Error>> {
     builder.map(

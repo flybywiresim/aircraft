@@ -13,8 +13,8 @@ mod simulator_data;
 #[cfg(test)]
 mod test;
 
-#[derive(Clone, Copy)]
-enum AlignTime {
+#[derive(Clone, Copy, PartialEq)]
+pub enum AlignTime {
     Realistic = 0,
     Instant = 1,
     Fast = 2,
