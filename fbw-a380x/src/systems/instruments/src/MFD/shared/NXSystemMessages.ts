@@ -176,6 +176,7 @@ export const NXSystemMessages = {
   draftWindsInserted: new TypeIIMessage(TypeIIMessageType.DRAFT_WIND_INSERTED, 'DRAFT WINDS INSERTED'),
   enterDestData: new TypeIIMessage(TypeIIMessageType.ENTER_DEST_DATA, 'ENTER DEST DATA', true),
   entryOutOfRange: new TypeIMessage('ENTRY OUT OF RANGE'),
+  entryNotInList: new TypeIMessage('ENTRY NOT IN LIST'),
   formatError: new TypeIMessage('FORMAT ERROR'),
   fplnElementRetained: new TypeIMessage('F-PLN ELEMENT RETAINED'),
   initializeZfwOrZfwCg: new TypeIIMessage(TypeIIMessageType.INITIALIZE_ZFW_ZFWCG, 'INITIALIZE ZFW / ZFWCG', true),
