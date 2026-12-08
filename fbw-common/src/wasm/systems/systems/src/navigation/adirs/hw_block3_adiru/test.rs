@@ -2114,7 +2114,7 @@ mod ir {
             test_bed.assert_ir_attitude_data_available(false);
             test_bed.assert_ir_heading_data_available(false);
 
-            test_bed.ir_fault_light_illuminated();
+            assert!(test_bed.ir_fault_light_illuminated());
         }
     );
 
