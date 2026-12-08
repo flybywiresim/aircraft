@@ -294,7 +294,7 @@ export class CDUPerformancePage {
     const flapsAndThsExist = flaps !== null && ths !== null;
     const flapsThs = flapsAndThsExist
       ? `${flaps}/${formattedThs}[color]${phaseDependantFieldsColor}`
-      : `${flaps !== null ? flaps : '[]'}${formattedThs !== null ? '/' + formattedThs : '/[\xa0\xa0\xa0]'}[color]cyan`;
+      : `${flaps !== null ? `${phaseDependentFieldColorWithTag}${flaps}{end}` : '{cyan}[]{end}'}${formattedThs !== null ? `${phaseDependentFieldColorWithTag}/${formattedThs}{end}}` : '{cyan}/[\xa0\xa0\xa0]{end}'}`;
     mcdu.onRightInput[2] = (value, scratchpadCallback) => {
       if (mcdu.trySetFlapsTHS(value, forPlan)) {
         CDUPerformancePage.ShowTAKEOFFPage(mcdu, forPlan);

@@ -3979,14 +3979,11 @@ export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInte
 
     const thsExists = plan.performanceData.trimmableHorizontalStabilizer.get() !== null;
     const flapsExists = plan.performanceData.takeoffFlaps.get() !== null;
+    const atOrBeyondTakeoff =
+      plan.isActiveOrCopiedFromActive() && this.flightPhaseManager.phase > FmgcFlightPhase.Preflight;
 
     // THS/FLAPS cannot be modified starting in takeoff phase if both have been set.
-    if (
-      thsExists &&
-      flapsExists &&
-      plan.isActiveOrCopiedFromActive() &&
-      this.flightPhaseManager.phase > FmgcFlightPhase.Preflight
-    ) {
+    if (thsExists && flapsExists && atOrBeyondTakeoff) {
       this.setScratchpadMessage(NXSystemMessages.notAllowed);
       return false;
     }
@@ -4006,6 +4003,11 @@ export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInte
     let [flapStr, thsStr] = s.split('/');
 
     if (flapStr && flapStr.length > 0) {
+      // Flaps can't be modified once T.O phase is active.
+      if (atOrBeyondTakeoff) {
+        this.setScratchpadMessage(NXSystemMessages.notAllowed);
+        return false;
+      }
       if (!/^\d$/.test(flapStr)) {
         this.setScratchpadMessage(NXSystemMessages.formatError);
         return false;
