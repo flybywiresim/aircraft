@@ -75,7 +75,7 @@ import { AdfRadioTuningStatus, MmrRadioTuningStatus, VorRadioTuningStatus } from
 import { Coordinates } from '@fmgc/flightplanning/data/geo';
 import { FmsFormatters } from './FmsFormatters';
 import { NavigationDatabase, NavigationDatabaseBackend } from '@fmgc/NavigationDatabase';
-import { FlightPhaseManager } from '@fmgc/flightphase';
+import { FlightPhaseManager, FlightPhaseManagerEvents } from '@fmgc/flightphase';
 import { FlightPlanService } from '@fmgc/flightplanning/FlightPlanService';
 import { DefaultPerformanceData } from '@fmgc/flightplanning/plans/performance/FlightPlanPerformanceData';
 import { A320FlightPlanPerformanceData } from '@fmgc/flightplanning/plans/performance/A320FlightPlanPerformanceData';
@@ -443,6 +443,15 @@ export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInte
 
   private readonly destinationRunwayMagneticBearing = Subject.create<number | null>(null);
 
+  private readonly flightPhase = ConsumerValue.create(
+    this.bus.getSubscriber<FlightPhaseManagerEvents>().on('fmgc_flight_phase'),
+    FmgcFlightPhase.Preflight,
+  );
+
+  private readonly v1Output = Subject.create<number | null>(null);
+  private readonly vrOutput = Subject.create<number | null>(null);
+  private readonly v2Output = Subject.create<number | null>(null);
+
   constructor(public readonly bus: EventBus) {
     FMCMainDisplay.DEBUG_INSTANCE = this;
     this.currFlightPlanService.createFlightPlans();
@@ -632,6 +641,9 @@ export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInte
         const pd = this.flightPlanService.hasActive ? this.flightPlanService.active.performanceData : null;
         this.updateTowerHeadwind(pd?.approachWindMagnitude.get() ?? null, pd?.approachWindDirection.get() ?? null, v);
       }),
+      this.v1Output.sub((v1) => SimVar.SetSimVarValue('L:AIRLINER_V1_SPEED', 'knots', v1 ?? -1), true),
+      this.vrOutput.sub((vr) => SimVar.SetSimVarValue('L:AIRLINER_VR_SPEED', 'knots', vr ?? -1), true),
+      this.v2Output.sub((v2) => SimVar.SetSimVarValue('L:AIRLINER_V2_SPEED', 'knots', v2 ?? 0), true), // Simulink model uses 0 as invalid.
     );
   }
 
@@ -815,14 +827,14 @@ export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInte
       this.updateIlsCourse();
       this.updatePerfPageAltPredictions();
       // this.checkEfobBelowMin(deltaTime);
+      if (flightPlanChanged) {
+        this.updateManagedProfile();
+        this.updateDestinationData();
+        this.loadActiveFlightPlanData();
+      }
     }
 
     this.A32NXCore.update();
-
-    if (flightPlanChanged) {
-      this.updateManagedProfile();
-      this.updateDestinationData();
-    }
 
     if (this._progBrgDistUpdateThrottler.canUpdate(deltaTime) !== -1) {
       this.updateProgDistance();
@@ -840,11 +852,6 @@ export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInte
     if (speedsThrottlerDt !== -1) {
       this.updateSpeeds();
       this.checkCruiseLevelChangeDueToFcu(speedsThrottlerDt);
-      this.destinationRunwayMagneticBearing.set(
-        this.flightPlanService.hasActive
-          ? this.flightPlanService.active.destinationRunway?.magneticBearing ?? null
-          : null,
-      );
     }
 
     if (this.guidanceController) {
@@ -950,11 +957,7 @@ export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInte
         }
 
         if (prevPhase === FmgcFlightPhase.Takeoff) {
-          // Reset takeoff speeds once when entering climb from takeoff.
-          this.setV1Speed(null, FlightPlanIndex.Active);
-          this.setVrSpeed(null, FlightPlanIndex.Active);
-          this.setV2Speed(null, FlightPlanIndex.Active);
-
+          this.flightPlanService.active.setPerformanceData('flexTakeoffTemperature', null);
           /** Activate pre selected speed/mach */
           this.activatePreSelSpeedMach(plan.performanceData.preselectedClimbSpeed.get() ?? undefined);
         }
@@ -3976,23 +3979,26 @@ export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInte
 
     const thsExists = plan.performanceData.trimmableHorizontalStabilizer.get() !== null;
     const flapsExists = plan.performanceData.takeoffFlaps.get() !== null;
+    const atOrBeyondTakeoff =
+      plan.isActiveOrCopiedFromActive() && this.flightPhaseManager.phase > FmgcFlightPhase.Preflight;
 
     // THS/FLAPS cannot be modified starting in takeoff phase if both have been set.
-    if (
-      thsExists &&
-      flapsExists &&
-      plan.isActiveOrCopiedFromActive() &&
-      this.flightPhaseManager.phase > FmgcFlightPhase.Preflight
-    ) {
+    if (thsExists && flapsExists && atOrBeyondTakeoff) {
       this.setScratchpadMessage(NXSystemMessages.notAllowed);
       return false;
     }
 
     if (s === Keypad.clrValue) {
-      this.setTakeoffFlaps(null, forPlan);
-      this.setTakeoffTrim(null, forPlan);
-
-      this.tryCheckToData();
+      if (flapsExists || thsExists) {
+        // If either flap or THS exist after takeoff, deny.
+        if (atOrBeyondTakeoff) {
+          this.setScratchpadMessage(NXSystemMessages.notAllowed);
+          return false;
+        }
+        this.setTakeoffFlaps(null, forPlan);
+        this.setTakeoffTrim(null, forPlan);
+        this.tryCheckToData();
+      }
       return true;
     }
 
@@ -4003,6 +4009,11 @@ export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInte
     let [flapStr, thsStr] = s.split('/');
 
     if (flapStr && flapStr.length > 0) {
+      // Flaps can't be modified once T.O phase is active if they previously exist.
+      if (atOrBeyondTakeoff && flapsExists) {
+        this.setScratchpadMessage(NXSystemMessages.notAllowed);
+        return false;
+      }
       if (!/^\d$/.test(flapStr)) {
         this.setScratchpadMessage(NXSystemMessages.formatError);
         return false;
@@ -5335,16 +5346,6 @@ export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInte
     }
 
     const activePlan = this.flightPlanService.active;
-
-    this.activeFlightPlanPerformanceDataSubscriptions.push(
-      activePlan.performanceData.v1.sub((v1) => SimVar.SetSimVarValue('L:AIRLINER_V1_SPEED', 'knots', v1 ?? -1), true),
-    );
-    this.activeFlightPlanPerformanceDataSubscriptions.push(
-      activePlan.performanceData.vr.sub((vr) => SimVar.SetSimVarValue('L:AIRLINER_VR_SPEED', 'knots', vr ?? -1), true),
-    );
-    this.activeFlightPlanPerformanceDataSubscriptions.push(
-      activePlan.performanceData.v2.sub((v2) => SimVar.SetSimVarValue('L:AIRLINER_V2_SPEED', 'knots', v2 ?? 0), true), // Simulink model uses 0 as invalid.
-    );
     // FIXME In future we probably want a better way of checking this, as 0 is in the valid flex temperature range (-99 to 99).
     this.activeFlightPlanPerformanceDataSubscriptions.push(
       activePlan.performanceData.flexTakeoffTemperature.sub(
@@ -5817,5 +5818,19 @@ export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInte
     this.updatePerfSpeeds();
     this.updateConstraints();
     this.updateManagedSpeed();
+  }
+
+  private loadActiveFlightPlanData() {
+    this.destinationRunwayMagneticBearing.set(
+      this.flightPlanService.hasActive
+        ? this.flightPlanService.active.destinationRunway?.magneticBearing ?? null
+        : null,
+    );
+    const pd = this.flightPlanService.hasActive ? this.flightPlanService.active.performanceData : null;
+    const flightPhase = this.flightPhase.get();
+    // Vspeeds outputs are invalidated after takeoff, but kept in the flightplan.
+    this.v1Output.set(flightPhase >= FmgcFlightPhase.Climb ? null : pd?.v1.get() ?? null);
+    this.vrOutput.set(flightPhase >= FmgcFlightPhase.Climb ? null : pd?.vr.get() ?? null);
+    this.v2Output.set(flightPhase >= FmgcFlightPhase.Climb ? null : pd?.v2.get() ?? null);
   }
 }

@@ -1054,7 +1054,11 @@ void EngineControl_A32NX::updateThrustLimits(double                  simulationT
   const double pressAltitude   = simData.simVarsDataPtr->data().pressureAltitude;
   const double thrustLimitType = simData.thrustLimitType->get();
 
-  if (!isTransitionActive && thrustLimitType != 3 /* FLEX */) {
+  // Only latch flex temp if flex was not selected or flex is selected but TLAs are not in flx setting
+  if (!isTransitionActive && (thrustLimitType != 3 || (thrustLimitType == 3 &&
+    (simData.engineTla[L]->get() != 35.0 || simData.engineTla[R]->get() != 35.0))
+  )
+  ) {
     latchedFlexTemperature = flexTemp;
   }
 

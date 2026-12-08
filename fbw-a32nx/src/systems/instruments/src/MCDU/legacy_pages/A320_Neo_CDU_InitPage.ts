@@ -364,7 +364,8 @@ export class CDUInitPage {
         }
       });
     };
-    const canSwitchPage = !mcdu.isAnEngineOn() || !isActiveOrCopiedFromActive;
+    // Can always switch on active or non copy of active.
+    const canSwitchPage = isForPrimary || !isActiveOrCopiedFromActive || !mcdu.isAnEngineOn();
 
     mcdu.setArrows(false, false, canSwitchPage, canSwitchPage);
     mcdu.onPrevPage = () => {
