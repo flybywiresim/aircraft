@@ -330,11 +330,11 @@ export class CDUPerformancePage {
       }
     };
 
-    let next = '';
-    let nextPhase = '';
+    let confirm = '';
+    let toData = '';
     if (mcdu.shouldShowConfirmTakeoffData(forPlan)) {
-      next = 'CONFIRM\xa0';
-      nextPhase = 'TO DATA*';
+      confirm = 'CONFIRM\xa0';
+      toData = 'TO DATA*';
       mcdu.onRightInput[5] = () => {
         mcdu.confirmTakeoffData();
         CDUPerformancePage.ShowTAKEOFFPage(mcdu, forPlan);
@@ -379,8 +379,8 @@ export class CDUPerformancePage {
       [`{cyan}${transAltCell}{end}`, flexTakeOffTempCell],
       ['THR\xa0RED/ACC', 'ENG\xa0OUT\xa0ACC'],
       [`{${altitudeColour}}${thrRedAcc}{end}`, `{${altitudeColour}}${engOutAcc}{end}`],
-      ['\xa0UPLINK[color]inop', next],
-      ['<TO DATA[color]inop', nextPhase],
+      ['\xa0UPLINK[color]inop', confirm],
+      ['<TO DATA[color]inop', toData],
     ]);
   }
   static ShowCLBPage(mcdu: LegacyFmsPageInterface, forPlan: FlightPlanIndex, confirmAppr = false) {
