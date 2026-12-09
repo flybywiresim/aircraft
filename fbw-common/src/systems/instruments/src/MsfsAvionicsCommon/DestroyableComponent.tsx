@@ -34,6 +34,18 @@ export abstract class DestroyableComponent<T> extends DisplayComponent<T> {
   }
 }
 
+/** Destroys every component in a VNode tree, because a component does not destroy the components that it renders */
+export function destroyTree(root: VNode | null): void {
+  if (root) {
+    FSComponent.visitNodes(root, (node) => {
+      if (node.instance instanceof DisplayComponent) {
+        node.instance.destroy();
+      }
+      return false;
+    });
+  }
+}
+
 export function isSubscription(object: any): object is Subscription {
   return (
     object !== undefined &&

@@ -14,6 +14,7 @@ import { NXSystemMessages } from '../../../shared/NXSystemMessages';
 import { FmcInterface } from '../../../FMC/FmcInterface';
 import { NavigationDatabaseService } from '@fmgc/flightplanning/NavigationDatabaseService';
 import { Fix } from '@flybywiresim/fbw-sdk';
+import { destroyTree } from '@flybywiresim/msfs-avionics-common';
 import { FmsDisplayInterface } from '@fmgc/flightplanning/interface/FmsDisplayInterface';
 import { ReadonlyFlightPlan } from '@fmgc/flightplanning/plans/ReadonlyFlightPlan';
 import { FlightPlanIndex } from '@fmgc/flightplanning/FlightPlanManager';
@@ -24,6 +25,8 @@ export class MfdFmsFplnAirways extends FmsFlightPlanPage<MfdFmsFplnAirwaysProps>
   private readonly revisedFixIdent = Subject.create<string>('');
 
   private readonly airwayLinesRef = FSComponent.createRef<HTMLDivElement>();
+
+  private readonly airwayLines: VNode[] = [];
 
   private readonly displayFromLine = Subject.create<number>(0);
 
@@ -63,6 +66,7 @@ export class MfdFmsFplnAirways extends FmsFlightPlanPage<MfdFmsFplnAirwaysProps>
           />
         );
         FSComponent.render(line, this.airwayLinesRef.instance);
+        this.airwayLines.push(line);
       }
     }
   }
@@ -99,7 +103,14 @@ export class MfdFmsFplnAirways extends FmsFlightPlanPage<MfdFmsFplnAirwaysProps>
         />
       );
       FSComponent.render(firstLine, this.airwayLinesRef.instance);
+      this.airwayLines.push(firstLine);
     }
+  }
+
+  public destroy(): void {
+    this.airwayLines.forEach((line) => destroyTree(line));
+
+    super.destroy();
   }
 
   render(): VNode {

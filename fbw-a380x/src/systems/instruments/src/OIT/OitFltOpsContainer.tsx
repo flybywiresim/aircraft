@@ -10,11 +10,11 @@ import {
   MappedSubscribable,
   NodeReference,
   SimVarValueType,
-  Subject,
   Subscribable,
   Subscription,
   VNode,
 } from '@microsoft/msfs-sdk';
+import { destroyTree } from '@flybywiresim/msfs-avionics-common';
 import { OisDomain } from './OIT';
 import { OitUiService, OitUriInformation } from './OitUiService';
 import { getDisplayIndex, OitDisplayUnit } from './OitDisplayUnit';
@@ -24,7 +24,8 @@ import { OitNotFound } from './Pages/OitNotFound';
 import { OitFltOpsFooter } from './Pages/FltOps/OitFltOpsFooter';
 import { OisLaptop } from './OisLaptop';
 import { OitSimvars } from './OitSimvarPublisher';
-import { InteractionMode, keyEvents, publishKey } from '../MsfsAvionicsCommon/providers/KeyBus';
+import { keyEvents } from '../MsfsAvionicsCommon/providers/KeyBus';
+import { InteractionMode, releaseWithin } from '../MsfsAvionicsCommon/providers/DisplayFocus';
 import { OitFltOpsLoadingScreen } from './Pages/FltOps/OitFltOpsLoadingScreen';
 import { OitFltOpsLogin } from './Pages/FltOps/OitFltOpsLogin';
 
@@ -59,7 +60,10 @@ export abstract class OitFltOpsContainer extends DisplayComponent<OitFltOpsConta
   private readonly side = this.props.captOrFo === 'CAPT' ? 'L' : 'R';
 
   public readonly hEventConsumer = keyEvents(this.props.bus, this.side);
-  public readonly interactionMode = Subject.create<InteractionMode>(InteractionMode.KeyboardOn);
+
+  public get interactionMode(): Subscribable<InteractionMode> {
+    return this.props.displayUnitRef.instance.interactionMode;
+  }
 
   private readonly topRef = FSComponent.createRef<HTMLDivElement>();
 
@@ -118,9 +122,6 @@ export abstract class OitFltOpsContainer extends DisplayComponent<OitFltOpsConta
     );
 
     this.subscriptions.push(
-      this.props.displayUnitRef.instance.isOn.pipe(this.interactionMode, (on) =>
-        on ? InteractionMode.KeyboardOn : InteractionMode.KeyboardOff,
-      ),
       this.uiService.activeUri.sub((uri) => {
         this.activeUriChanged(uri);
       }),
@@ -139,8 +140,7 @@ export abstract class OitFltOpsContainer extends DisplayComponent<OitFltOpsConta
   }
 
   private activeUriChanged(uri: OitUriInformation) {
-    // An edit or open list outside the page, such as in a header or dialog, would otherwise remain, so ESC cancels it first
-    publishKey(this.props.bus, this.side, 'ESC');
+    releaseWithin(this.props.bus, this.side, this.topRef.instance);
 
     // Remove and destroy old OIT page
     if (this.activePageRef.getOrDefault()) {
@@ -148,15 +148,7 @@ export abstract class OitFltOpsContainer extends DisplayComponent<OitFltOpsConta
         this.activePageRef.instance.removeChild(this.activePageRef.instance.firstChild);
       }
     }
-    // Pages do not destroy their own widgets, so every component in the old page is destroyed
-    if (this.activePage) {
-      FSComponent.visitNodes(this.activePage, (node) => {
-        if (node.instance instanceof DisplayComponent) {
-          node.instance.destroy();
-        }
-        return false;
-      });
-    }
+    destroyTree(this.activePage);
 
     // Mapping from URL to page component
     if (uri.page) {

@@ -18,6 +18,7 @@ import {
   VNode,
 } from '@microsoft/msfs-sdk';
 import { DatabaseItem, EfisSide, logTroubleshootingError, Waypoint } from '@flybywiresim/fbw-sdk';
+import { destroyTree } from '@flybywiresim/msfs-avionics-common';
 
 import { CcdOffOverlay, MouseCursor } from '../MsfsAvionicsCommon/UiWidgets/MouseCursor';
 import { Key, keyEvents } from '../MsfsAvionicsCommon/providers/KeyBus';
@@ -294,7 +295,7 @@ export class MfdComponent
         this.activeHeaderRef.instance.removeChild(this.activeHeaderRef.instance.firstChild);
       }
     }
-    MfdComponent.destroyTree(this.activeHeader);
+    destroyTree(this.activeHeader);
 
     // Remove and destroy old MFD page
     if (this.activePageRef.getOrDefault()) {
@@ -302,7 +303,7 @@ export class MfdComponent
         this.activePageRef.instance.removeChild(this.activePageRef.instance.firstChild);
       }
     }
-    MfdComponent.destroyTree(this.activePage);
+    destroyTree(this.activePage);
 
     // Different systems use different navigation bars
     this.activeHeader = headerForSystem(
@@ -359,22 +360,10 @@ export class MfdComponent
     this.mouseCursorRef.instance.destroy();
     this.duplicateNamesRef.instance.destroy();
 
-    MfdComponent.destroyTree(this.activeHeader);
-    MfdComponent.destroyTree(this.activePage);
+    destroyTree(this.activeHeader);
+    destroyTree(this.activePage);
 
     super.destroy();
-  }
-
-  // Pages and headers do not destroy their own widgets, so every component within them is destroyed
-  private static destroyTree(root: VNode | null): void {
-    if (root) {
-      FSComponent.visitNodes(root, (node) => {
-        if (node.instance instanceof DisplayComponent) {
-          node.instance.destroy();
-        }
-        return false;
-      });
-    }
   }
 
   render(): VNode {
