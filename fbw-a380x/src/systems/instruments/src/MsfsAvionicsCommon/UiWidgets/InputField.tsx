@@ -282,27 +282,46 @@ export class InputField<
   }
 
   private handleKeyInput = (key: string) => {
-    this.valueSelected.set(false);
-    if (this.modifiedFieldValue.get() === null) {
-      this.modifiedFieldValue.set('');
-      this.spanningDivRef.instance.style.justifyContent = 'flex-start';
-    }
-
-    const modifiedFieldValueLength = this.modifiedFieldValue.get()?.length ?? 0;
+    const entry = this.modifiedFieldValue.get() ?? '';
     if (
-      modifiedFieldValueLength < this.props.dataEntryFormat.maxDigits ||
+      entry.length < this.props.dataEntryFormat.maxDigits ||
       (this.canOverFlow &&
-        modifiedFieldValueLength <
+        entry.length <
           (this.props.freeText
             ? InputField.MAX_CHARACTERS_FREE_TEXT
             : this.props.dataEntryFormat.maxOverflowDigits! + this.props.dataEntryFormat.maxDigits))
     ) {
-      this.modifiedFieldValue.set(`${this.modifiedFieldValue.get()}${key}`);
-      this.caretRef.instance.style.display = 'inline';
+      this.setEntry(`${entry}${key}`);
+    } else {
+      this.onInput();
+    }
+  };
+
+  private async incrementEntry(direction: 1 | -1): Promise<void> {
+    const format = this.props.dataEntryFormat;
+    if (!format.increment) {
+      return;
     }
 
+    const entry = this.modifiedFieldValue.get();
+    const value = entry === null ? this.readValue.get() : await format.parse(entry).catch(() => null);
+    if (value === null) {
+      return;
+    }
+
+    const [text] = format.format(format.increment(value as T, direction));
+    if (text !== null && (await format.parse(text).catch(() => null)) !== null) {
+      this.setEntry(text);
+    }
+  }
+
+  private setEntry(entry: string): void {
+    this.valueSelected.set(false);
+    this.spanningDivRef.instance.style.justifyContent = 'flex-start';
+    this.modifiedFieldValue.set(entry);
+    this.caretRef.instance.style.display = 'inline';
     this.onInput();
-  };
+  }
 
   private endEdit(validate: boolean): Promise<boolean> {
     if (!this.isFocused.get()) {
@@ -598,6 +617,10 @@ export class InputField<
             break;
           case Key.PLUSMINUS:
             this.toggleSign();
+            break;
+          case Key.WHEEL_UP:
+          case Key.WHEEL_DOWN:
+            this.incrementEntry(key === Key.WHEEL_UP ? 1 : -1);
             break;
           default:
             // Unused keys, such as TAB, leave the value selected

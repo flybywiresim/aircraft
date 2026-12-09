@@ -33,6 +33,8 @@ interface IconButtonProps extends ComponentProps {
     | null;
   disabled?: Subscribable<boolean>;
   onClick?: () => void;
+  /** The direction in which the button scrolls its page, so that the CCD wheel can press it */
+  pageScroll?: 'up' | 'down';
 }
 
 /*
@@ -97,6 +99,7 @@ export class IconButton extends DisplayComponent<IconButtonProps> {
         ref={this.spanRef}
         class={{ 'mfd-icon-button': true, 'kccu-target': true, disabled: this.props.disabled ?? false }}
         style={`${this.props.containerStyle}`}
+        {...(this.props.pageScroll ? { 'data-page-scroll': this.props.pageScroll } : {})}
       >
         {this.props.icon === 'single-up' && (
           <svg width="35" viewBox="0 0 15 15" xmlns="http://www.w3.org/2000/svg">

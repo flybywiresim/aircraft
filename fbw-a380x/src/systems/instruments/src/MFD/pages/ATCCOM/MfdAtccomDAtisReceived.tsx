@@ -178,6 +178,7 @@ export class MfdAtccomDAtisReceived extends DisplayComponent<MfdAtccomDAtisRecei
               >
                 <IconButton
                   icon="double-up"
+                  pageScroll="up"
                   onClick={() => {
                     if (this.currentPageNumber.get() > 1) {
                       this.currentPageNumber.set(this.currentPageNumber.get() - 1);
@@ -188,6 +189,7 @@ export class MfdAtccomDAtisReceived extends DisplayComponent<MfdAtccomDAtisRecei
                 />
                 <IconButton
                   icon="double-down"
+                  pageScroll="down"
                   onClick={() => {
                     if (this.currentPageNumber.get() < this.numberOfPages.get()) {
                       this.currentPageNumber.set(this.currentPageNumber.get() + 1);
@@ -223,6 +225,7 @@ export class MfdAtccomDAtisReceived extends DisplayComponent<MfdAtccomDAtisRecei
               >
                 <IconButton
                   icon="double-up"
+                  pageScroll="up"
                   onClick={() => {
                     if (this.previousMessageCurrentPageNumber.get() > 1) {
                       this.previousMessageCurrentPageNumber.set(this.previousMessageCurrentPageNumber.get() - 1);
@@ -233,6 +236,7 @@ export class MfdAtccomDAtisReceived extends DisplayComponent<MfdAtccomDAtisRecei
                 />
                 <IconButton
                   icon="double-down"
+                  pageScroll="down"
                   onClick={() => {
                     if (this.previousMessageCurrentPageNumber.get() < this.previousMessageNumberOfPages.get()) {
                       this.previousMessageCurrentPageNumber.set(this.previousMessageCurrentPageNumber.get() + 1);

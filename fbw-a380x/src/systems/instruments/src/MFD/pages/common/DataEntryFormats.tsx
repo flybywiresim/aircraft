@@ -71,6 +71,24 @@ function formatFlightLevel(value: number | null): FieldFormatTuple {
   return [fl.toFixed(0).toString().padStart(3, '0'), 'FL', null] as FieldFormatTuple;
 }
 
+function incrementBy(resolution: number): (value: number, direction: 1 | -1) => number {
+  return (value, direction) => value + direction * resolution;
+}
+
+function showsFlightLevel(value: number, transAlt: number | null, isTransAltFlightLevel: boolean): boolean {
+  return transAlt !== null && (isTransAltFlightLevel ? value >= transAlt : value > transAlt);
+}
+
+function incrementAltitude(value: number, direction: 1 | -1, transAlt: number | null, isTransAltFlightLevel: boolean) {
+  if (showsFlightLevel(value, transAlt, isTransAltFlightLevel)) {
+    return (Math.round(value / 100) + direction) * 100;
+  }
+
+  const next = value + direction;
+  // An increment across the transition altitude goes to a whole flight level, because the field then shows no feet
+  return showsFlightLevel(next, transAlt, isTransAltFlightLevel) ? Math.ceil(next / 100) * 100 : next;
+}
+
 export interface DataEntryFormat<T, U = T> {
   placeholder?: string;
   maxDigits: number;
@@ -78,6 +96,8 @@ export interface DataEntryFormat<T, U = T> {
   unit?: string;
   format(value: T | null): FieldFormatTuple;
   parse(input: string): Promise<U | null>;
+  /** The value one CCD wheel detent above (1) or below (-1) `value`, by the data's resolution */
+  increment?(value: T, direction: 1 | -1): T;
   /**
    * If modified or notify()ed, triggers format() in the input field (i.e. when dependencies to value have changed)
    */
@@ -109,6 +129,8 @@ export class SpeedKnotsFormat extends SubscriptionCollector implements DataEntry
   public readonly placeholder = '---';
 
   public maxDigits = 3;
+
+  public readonly increment = incrementBy(1);
 
   public readonly unit = 'KT';
 
@@ -160,6 +182,8 @@ export class SpeedMachFormat extends SubscriptionCollector implements DataEntryF
   public readonly placeholder = '.--';
 
   public maxDigits = 3;
+
+  public readonly increment = incrementBy(0.01);
 
   private readonly requiredFormat = 'XX';
 
@@ -250,15 +274,14 @@ export class AltitudeOrFlightLevelFormat extends SubscriptionCollector implement
     if (value === null || value === undefined) {
       return [this.placeholder, null, 'FT'] as FieldFormatTuple;
     }
-    if (this.transAlt !== null) {
-      if (
-        (!this.isTransAltFlightLevel.get() && value > this.transAlt) ||
-        (this.isTransAltFlightLevel.get() && value >= this.transAlt)
-      ) {
-        return [(value / 100).toFixed(0).toString().padStart(3, '0'), 'FL', null] as FieldFormatTuple;
-      }
+    if (showsFlightLevel(value, this.transAlt, this.isTransAltFlightLevel.get())) {
+      return [(value / 100).toFixed(0).toString().padStart(3, '0'), 'FL', null] as FieldFormatTuple;
     }
     return [value.toFixed(0).toString(), null, 'FT'] as FieldFormatTuple;
+  }
+
+  public increment(value: number, direction: 1 | -1): number {
+    return incrementAltitude(value, direction, this.transAlt, this.isTransAltFlightLevel.get());
   }
 
   public async parse(input: string) {
@@ -289,6 +312,8 @@ export class AltitudeFormat extends SubscriptionCollector implements DataEntryFo
   public readonly placeholder = '-----';
 
   public maxDigits = 5;
+
+  public readonly increment = incrementBy(1);
 
   public readonly unit = 'FT';
 
@@ -335,11 +360,11 @@ export class AltitudeFormat extends SubscriptionCollector implements DataEntryFo
   }
 }
 
-/**
- * Unit of value: Feet (i.e. FL * 100)
- */
+/** Unit of value: flight level (hundreds of feet) */
 export class FlightLevelFormat extends SubscriptionCollector implements DataEntryFormat<number> {
   public readonly maxDigits = 3;
+
+  public readonly increment = incrementBy(1);
 
   public readonly maxOverflowDigits = 2;
 
@@ -417,15 +442,14 @@ export class WindAltitudeFormat extends SubscriptionCollector implements DataEnt
       return ['GND', null, null] as FieldFormatTuple;
     }
 
-    if (this.transAlt !== null) {
-      if (
-        (!this.isTransAltFlightLevel.get() && value > this.transAlt) ||
-        (this.isTransAltFlightLevel.get() && value >= this.transAlt)
-      ) {
-        return [(value / 100).toFixed(0).toString().padStart(3, '0'), 'FL', null] as FieldFormatTuple; // Add some whitespaces so it fits to input.
-      }
+    if (showsFlightLevel(value, this.transAlt, this.isTransAltFlightLevel.get())) {
+      return [(value / 100).toFixed(0).toString().padStart(3, '0'), 'FL', null] as FieldFormatTuple; // Add some whitespaces so it fits to input.
     }
     return [value.toFixed(0).toString(), null, 'FT'] as FieldFormatTuple;
+  }
+
+  public increment(value: number, direction: 1 | -1): number {
+    return incrementAltitude(value, direction, this.transAlt, this.isTransAltFlightLevel.get());
   }
 
   public async parse(input: string) {
@@ -466,6 +490,8 @@ export class WindFlightLevelFormat extends SubscriptionCollector implements Data
 
   public readonly maxDigits = 5;
 
+  public readonly increment = incrementBy(1);
+
   private minValue = 0;
 
   private maxValue = maxCertifiedAlt;
@@ -497,6 +523,8 @@ export class RadioAltitudeFormat extends SubscriptionCollector implements DataEn
   public placeholder = '-----';
 
   public maxDigits = 5;
+
+  public readonly increment = incrementBy(1);
 
   private minValue = 0;
 
@@ -553,6 +581,8 @@ export class TropoFormat implements DataEntryFormat<number> {
   public readonly unit = 'FT';
 
   public maxDigits = 5;
+
+  public readonly increment = incrementBy(1);
 
   private readonly requiredFormat = 'FOR ALT XXXXX FOR FL XXX';
 
@@ -615,6 +645,11 @@ export class LengthFormat extends SubscriptionCollector implements DataEntryForm
     return [value.toFixed(0), null, unit] as FieldFormatTuple;
   }
 
+  public increment(value: number, direction: 1 | -1): number {
+    const oneDisplayUnitInMetres = this.unitFamily.get().convertTo(1, UnitType.METER);
+    return value + direction * oneDisplayUnitInMetres;
+  }
+
   public async parse(input: string) {
     if (input === '') {
       return null;
@@ -669,6 +704,11 @@ export class WeightFormat extends SubscriptionCollector implements DataEntryForm
     return [(value / 1000).toFixed(1), null, unit] as FieldFormatTuple;
   }
 
+  public increment(value: number, direction: 1 | -1): number {
+    const tenthOfDisplayUnitInKilograms = this.unitFamily.get().convertTo(100, UnitType.KILOGRAM);
+    return value + direction * tenthOfDisplayUnitInKilograms;
+  }
+
   public async parse(input: string) {
     if (input === '') {
       return null;
@@ -702,6 +742,8 @@ export class PercentageFormat extends SubscriptionCollector implements DataEntry
   public readonly placeholder = '--.-';
 
   public maxDigits = 4;
+
+  public readonly increment = incrementBy(0.1);
 
   public readonly isValidating = Subject.create(false);
 
@@ -754,6 +796,8 @@ export class TemperatureFormat extends SubscriptionCollector implements DataEntr
   public readonly placeholder = '---';
 
   public maxDigits = 3;
+
+  public readonly increment = incrementBy(1);
 
   public readonly unit = '°C';
 
@@ -812,6 +856,8 @@ export class CrzTempFormat implements DataEntryFormat<number> {
 
   public maxDigits = 3;
 
+  public readonly increment = incrementBy(1);
+
   private minValue = -99;
 
   private maxValue = 99;
@@ -855,6 +901,8 @@ export class WindDirectionFormat implements DataEntryFormat<number> {
 
   public maxDigits = 3;
 
+  public readonly increment = incrementBy(1);
+
   private readonly requiredFormat = 'XXX';
 
   private minValue = 0;
@@ -891,6 +939,8 @@ export class WindSpeedFormat implements DataEntryFormat<number> {
   public readonly unit = 'KT';
 
   public maxDigits = 3;
+
+  public readonly increment = incrementBy(1);
 
   private minValue = 0;
 
@@ -1028,6 +1078,10 @@ export class QnhFormat extends SubscriptionCollector implements DataEntryFormat<
     return [value < QnhFormat.minHpaValue ? value.toFixed(2) : value.toFixed(0), null, null] as FieldFormatTuple;
   }
 
+  public increment(value: number, direction: 1 | -1): number {
+    return value + direction * (value < QnhFormat.minHpaValue ? 0.01 : 1);
+  }
+
   public async parse(input: string) {
     if (input === '') {
       return null;
@@ -1067,6 +1121,8 @@ export class CostIndexFormat implements DataEntryFormat<number> {
   public placeholder = '---';
 
   public maxDigits = 3;
+
+  public readonly increment = incrementBy(1);
 
   private minValue = 0;
 
@@ -1152,6 +1208,8 @@ export class DescentRateFormat extends SubscriptionCollector implements DataEntr
   public placeholder = '----';
 
   public maxDigits = 4;
+
+  public readonly increment = incrementBy(1);
 
   public readonly unit = 'FT/MN';
 
@@ -1373,6 +1431,8 @@ export class PaxNbrFormat implements DataEntryFormat<number> {
 
   public maxDigits = 3;
 
+  public readonly increment = incrementBy(1);
+
   private readonly requiredFormat = 'XXX';
 
   private minValue = 0;
@@ -1408,6 +1468,8 @@ export class TimeHHMMFormat implements DataEntryFormat<number> {
   public placeholder = '--:--';
 
   public maxDigits = 4;
+
+  public readonly increment = incrementBy(1);
 
   private readonly requiredFormat = 'HHMM';
 
@@ -1464,6 +1526,8 @@ export class TimeHHMMSSFormat implements DataEntryFormat<number> {
   public readonly placeholder = '--:--:--';
 
   public maxDigits = 6;
+
+  public readonly increment = incrementBy(1);
 
   private readonly requiredFormat = 'HHMMSS';
 
@@ -1559,6 +1623,8 @@ export class HeadingFormat extends SubscriptionCollector implements DataEntryFor
 
   public maxDigits = 5;
 
+  public readonly increment = incrementBy(0.1);
+
   public readonly unit = '°';
 
   private readonly requiredFormat = 'XXX.X';
@@ -1614,6 +1680,8 @@ export class InboundCourseFormat extends SubscriptionCollector implements DataEn
 
   public maxDigits = 4;
 
+  public readonly increment = incrementBy(1);
+
   public readonly unit = '°';
 
   private readonly requiredFormat = 'XXX';
@@ -1663,6 +1731,8 @@ export class HoldDistFormat extends SubscriptionCollector implements DataEntryFo
   public placeholder = '--.-';
 
   public maxDigits = 4;
+
+  public readonly increment = incrementBy(0.1);
 
   public readonly unit = 'NM';
 
@@ -1714,6 +1784,8 @@ export class HoldTimeFormat extends SubscriptionCollector implements DataEntryFo
 
   public maxDigits = 3;
 
+  public readonly increment = incrementBy(0.1);
+
   public readonly unit = 'MN';
 
   private readonly requiredFormat = 'X.X';
@@ -1764,6 +1836,8 @@ export class FrequencyILSFormat implements DataEntryFormat<number> {
 
   public maxDigits = 6;
 
+  public readonly increment = incrementBy(0.05);
+
   private readonly requiredFormat = 'XXX.XX';
 
   private minValue = 108.0;
@@ -1798,6 +1872,8 @@ export class FrequencyVORDMEFormat implements DataEntryFormat<number> {
   public readonly placeholder = '---.--';
 
   public maxDigits = 6;
+
+  public readonly increment = incrementBy(0.05);
 
   private readonly requiredFormat = 'XXX.XX';
 
@@ -1958,6 +2034,8 @@ export class RadialFormat implements DataEntryFormat<number> {
 
   public readonly maxDigits = 4;
 
+  public readonly increment = incrementBy(1);
+
   public readonly unit = '°';
 
   private readonly requiredFormat = 'XXX';
@@ -1999,6 +2077,8 @@ export class RadiusFormat implements DataEntryFormat<number> {
   public readonly placeholder = '----';
 
   public readonly maxDigits = 4;
+
+  public readonly increment = incrementBy(1);
 
   public readonly unit = 'NM';
 
@@ -2054,6 +2134,12 @@ export class RnpFormat implements DataEntryFormat<number> {
     return [value > 10.0 ? value.toFixed(1) : value.toFixed(2), null, this.unit] as FieldFormatTuple;
   }
 
+  public increment(value: number, direction: 1 | -1): number {
+    // A decrement from 10.00 stays in hundredths, as the field shows them up to 10.00
+    const showsTenths = direction > 0 ? value >= 10.0 : value > 10.0;
+    return value + direction * (showsTenths ? 0.1 : 0.01);
+  }
+
   public async parse(input: string) {
     if (input === '') {
       return null;
@@ -2075,6 +2161,8 @@ export class FuelPenaltyPercentFormat implements DataEntryFormat<number> {
   public readonly placeholder = '+000.0'; // Always exists even if cleared
 
   readonly maxDigits = 6;
+
+  public readonly increment = incrementBy(0.1);
 
   private readonly minValue = 0;
 

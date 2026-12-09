@@ -128,12 +128,14 @@ export class MfdFmsFplnAirways extends FmsFlightPlanPage<MfdFmsFplnAirwaysProps>
         <div class="fr jcc">
           <IconButton
             icon="double-down"
+            pageScroll="down"
             onClick={() => this.displayFromLine.set(this.displayFromLine.get() + 1)}
             disabled={this.disabledScrollDown}
             containerStyle="width: 60px; height: 60px; margin-right: 20px;"
           />
           <IconButton
             icon="double-up"
+            pageScroll="up"
             onClick={() => this.displayFromLine.set(this.displayFromLine.get() - 1)}
             disabled={this.disabledScrollUp}
             containerStyle="width: 60px; height: 60px;"

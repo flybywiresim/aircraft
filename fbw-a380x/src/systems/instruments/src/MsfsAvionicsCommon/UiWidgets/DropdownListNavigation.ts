@@ -81,10 +81,12 @@ export class DropdownListNavigation {
     }
 
     switch (key) {
-      case 'UP':
+      case Key.UP:
+      case Key.WHEEL_UP:
         this.move(-1);
         return true;
-      case 'DOWN':
+      case Key.DOWN:
+      case Key.WHEEL_DOWN:
         this.move(1);
         return true;
       case Key.ENT: {

@@ -533,12 +533,14 @@ export class MfdFmsSecIndexTab extends DestroyableComponent<MfdFmsSecIndexTabPro
               <div style="display: flex; flex-direction: row; justify-content: center; align-items: center;">
                 <IconButton
                   icon="double-down"
+                  pageScroll="down"
                   disabled={this.routeStartDownDisabled}
                   onClick={() => this.routeStartFromLine.set(this.routeStartFromLine.get() + 1)}
                   containerStyle="width: 60px; height: 60px; margin-right: 5px;"
                 />
                 <IconButton
                   icon="double-up"
+                  pageScroll="up"
                   disabled={this.routeStartUpDisabled}
                   onClick={() => this.routeStartFromLine.set(Math.max(0, this.routeStartFromLine.get() - 1))}
                   containerStyle="width: 60px; height: 60px;"
