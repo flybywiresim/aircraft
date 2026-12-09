@@ -48,15 +48,15 @@ import {
 
 // The MAILBOX and ND keys are absent, as they move the KCCU cursor to another display, which is not simulated
 const PAGE_KEYS: Partial<Record<string, string>> = {
-  DIR: dirToUri,
-  PERF: fmsActivePagePrefix + performancePage,
-  INIT: fmsActivePagePrefix + initPage,
-  NAVAID: 'fms/position/navaids',
-  FPLN: `${activeFlightPlanPageUri}/top`,
-  DEST: `${activeFlightPlanPageUri}/dest`,
-  SECINDEX: secIndexPageUri,
-  SURV: 'surv/controls',
-  ATCCOM: 'atccom/connect',
+  [Key.DIR]: dirToUri,
+  [Key.PERF]: fmsActivePagePrefix + performancePage,
+  [Key.INIT]: fmsActivePagePrefix + initPage,
+  [Key.NAVAID]: 'fms/position/navaids',
+  [Key.FPLN]: `${activeFlightPlanPageUri}/top`,
+  [Key.DEST]: `${activeFlightPlanPageUri}/dest`,
+  [Key.SECINDEX]: secIndexPageUri,
+  [Key.SURV]: 'surv/controls',
+  [Key.ATCCOM]: 'atccom/connect',
 };
 
 export const getDisplayIndex = () => {

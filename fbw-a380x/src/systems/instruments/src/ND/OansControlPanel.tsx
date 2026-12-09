@@ -6,7 +6,8 @@ import './OansControlPanel.scss';
 
 import { Feature, Geometry, LineString, Point, Position } from 'geojson';
 import { LengthFormat } from '../MFD/pages/common/DataEntryFormats';
-import { InteractionMode, keyEvents } from '../MsfsAvionicsCommon/providers/KeyBus';
+import { keyEvents } from '../MsfsAvionicsCommon/providers/KeyBus';
+import { InteractionMode } from '../MsfsAvionicsCommon/providers/DisplayFocus';
 import { ResetPanelSimvars } from '../MsfsAvionicsCommon/providers/ResetPanelPublisher';
 import { AdirsSimVars } from '../MsfsAvionicsCommon/SimVarTypes';
 import { Button } from '../MsfsAvionicsCommon/UiWidgets/Button';
@@ -314,9 +315,6 @@ export class OansControlPanel extends DisplayComponent<OansProps> {
       this.store.airportSearchMode.sub(() => this.updateAirportSearchData(), true),
       this.store.sortedAirports.sub(() => this.updateAirportSearchData(), true),
     );
-
-    // unfocus input fields on tab change
-    this.subs.push(this.activeTabIndex.sub((_index) => Coherent.trigger('UNFOCUS_INPUT_FIELD')));
 
     this.subs.push(
       this.oansAvailable.sub((v) => {

@@ -76,7 +76,7 @@ export class DropdownListNavigation {
       case 'DOWN':
         this.move(1);
         return true;
-      case 'ENT': {
+      case Key.ENT: {
         const highlighted = this.highlightedIndex();
         if (highlighted !== -1) {
           this.pick(highlighted);
@@ -85,7 +85,7 @@ export class DropdownListNavigation {
         }
         return true;
       }
-      case 'ESC':
+      case Key.ESC:
         this.isOpen.set(false);
         return true;
       default:

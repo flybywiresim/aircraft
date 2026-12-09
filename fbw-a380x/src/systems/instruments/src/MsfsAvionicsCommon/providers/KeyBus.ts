@@ -1,20 +1,45 @@
 // Copyright (c) 2026 FlyByWire Simulations
 // SPDX-License-Identifier: GPL-3.0
 
-import {
-  Consumer,
-  ConsumerSubject,
-  DebounceTimer,
-  EventBus,
-  HEvent,
-  MappedSubscribable,
-  NodeReference,
-  Subscription,
-} from '@microsoft/msfs-sdk';
+import { Consumer, EventBus, HEvent, Subscription } from '@microsoft/msfs-sdk';
 import { EfisSide } from '@flybywiresim/fbw-sdk';
-import { KccuSimVars } from '../SimVarTypes';
+import { SimKeyboardFocus } from './SimKeyboardFocus';
 
-export type KccuDisplay = 'MFD' | 'ND';
+const MODIFIERS = ['CTRL', 'ALT'] as const;
+
+export type KeyModifier = (typeof MODIFIERS)[number];
+
+/** Key names on the bus. A typed character is its upper-case character, and a combination is `${KeyModifier}+${name}`. */
+export const Key = {
+  ENT: 'ENT',
+  ESC: 'ESC',
+  BACKSPACE: 'BACKSPACE',
+  TAB: 'TAB',
+  PLUSMINUS: 'PLUSMINUS',
+  CLRINFO: 'CLRINFO',
+  UP: 'UP',
+  DOWN: 'DOWN',
+  LEFT: 'LEFT',
+  RIGHT: 'RIGHT',
+  WHEEL_UP: 'WHEEL_UP',
+  WHEEL_DOWN: 'WHEEL_DOWN',
+  KBD: 'KBD',
+  REWIND: 'REWIND',
+  FORWARD: 'FORWARD',
+  ND: 'ND',
+  MAILBOX: 'MAILBOX',
+  DIR: 'DIR',
+  PERF: 'PERF',
+  INIT: 'INIT',
+  NAVAID: 'NAVAID',
+  FPLN: 'FPLN',
+  DEST: 'DEST',
+  SECINDEX: 'SECINDEX',
+  SURV: 'SURV',
+  ATCCOM: 'ATCCOM',
+} as const;
+
+export type ControlKey = (typeof Key)[keyof typeof Key];
 
 export type KeyBusEvents = Record<`keyEvent${EfisSide}`, string> &
   Record<`kccuFocus${EfisSide}`, KccuDisplay> &
@@ -29,14 +54,14 @@ export function keyEvents(bus: EventBus, side: EfisSide): Consumer<string> {
   return bus.getSubscriber<KeyBusEvents>().on(`keyEvent${side}`);
 }
 
-// H-event names cannot contain these characters, and ESC2 is the cursor control device's ESC key
-const H_EVENT_KEYS: Partial<Record<string, string>> = { SP: ' ', SLASH: '/', DOT: '.', ESC2: 'ESC' };
+// H-event names cannot contain these characters. ESC2 is the ESC key of the cursor control device.
+const H_EVENT_KEYS: Partial<Record<string, string>> = { SP: ' ', SLASH: '/', DOT: '.', ESC2: Key.ESC };
 
-const CCD_KEYS = new Set(['ESC2', 'KBD', 'REWIND', 'FORWARD']);
-
+/** Publishes the keys of a device whose H-events are named `${prefix}_${side}_${key}` */
 export class HEventKeyPublisher {
   private readonly sub: Subscription;
 
+  /** `accepts` runs once per key before publication, with the key as the device names it, such as ESC2 for the CCD's ESC */
   constructor(bus: EventBus, prefix: string, side: EfisSide, accepts?: (key: string) => boolean) {
     const sidePrefix = `${prefix}_${side}_`;
 
@@ -60,23 +85,25 @@ export class HEventKeyPublisher {
   }
 }
 
-// MSFS provides no KeyboardEvent.key, and sends Backspace only as keydown and Enter, Escape and characters as keypress
-const KEYDOWN_KEYS: Partial<Record<number, string>> = {
-  [KeyCode.KEY_BACK_SPACE]: 'BACKSPACE',
-  // MSFS 2024 does not send Tab or the arrow keys to cockpit screens, but may do so in future
-  [KeyCode.KEY_TAB]: 'TAB',
-  [KeyCode.KEY_LEFT]: 'LEFT',
-  [KeyCode.KEY_UP]: 'UP',
-  [KeyCode.KEY_RIGHT]: 'RIGHT',
-  [KeyCode.KEY_DOWN]: 'DOWN',
-};
-
-const KEYPRESS_KEYS: Partial<Record<number, string>> = {
-  [KeyCode.KEY_ENTER]: 'ENT',
-  [KeyCode.KEY_ESCAPE]: 'ESC',
-};
-
+/** Publishes the PC keys that MSFS sends to `display`. `accepts` runs once per key before publication, with the bus name. */
 export class PcKeyboardPublisher {
+  // MSFS gives no KeyboardEvent.key. It sends Backspace only as keydown, and Enter, Escape and characters as keypress.
+  // The maps are instance fields, because KeyCode is a sim global that a test environment lacks at module load.
+  private readonly keydownKeys: Partial<Record<number, string>> = {
+    [KeyCode.KEY_BACK_SPACE]: Key.BACKSPACE,
+    // MSFS 2024 does not send Tab or the arrow keys to cockpit screens, but a later version can
+    [KeyCode.KEY_TAB]: Key.TAB,
+    [KeyCode.KEY_LEFT]: Key.LEFT,
+    [KeyCode.KEY_UP]: Key.UP,
+    [KeyCode.KEY_RIGHT]: Key.RIGHT,
+    [KeyCode.KEY_DOWN]: Key.DOWN,
+  };
+
+  private readonly keypressKeys: Partial<Record<number, string>> = {
+    [KeyCode.KEY_ENTER]: Key.ENT,
+    [KeyCode.KEY_ESCAPE]: Key.ESC,
+  };
+
   constructor(
     private readonly display: HTMLElement,
     private readonly bus: EventBus,
@@ -92,17 +119,17 @@ export class PcKeyboardPublisher {
     this.display.removeEventListener('keypress', this.onKeyPress);
   }
 
-  private readonly onKeyDown = (e: KeyboardEvent): void => this.publish(e, KEYDOWN_KEYS[e.keyCode]);
+  private readonly onKeyDown = (e: KeyboardEvent): void => this.publish(e, this.keydownKeys[e.keyCode]);
 
   private readonly onKeyPress = (e: KeyboardEvent): void => {
     const typed = String.fromCharCode(e.keyCode);
     // Many keyboard layouts produce a comma from the numeric keypad's decimal key
     const character = typed === ',' ? '.' : typed.toUpperCase();
     const printable = e.keyCode >= 32 && e.keyCode < 127;
-    this.publish(e, KEYPRESS_KEYS[e.keyCode] ?? (printable ? character : undefined));
+    this.publish(e, this.keypressKeys[e.keyCode] ?? (printable ? character : undefined));
   };
 
-  // Ignored keys are not cancelled, so MSFS still handles them
+  // The publisher does not cancel a key that it ignores, so MSFS still handles the key
   private publish(e: KeyboardEvent, key: string | undefined): void {
     if (key !== undefined && (this.accepts?.(key) ?? true)) {
       e.preventDefault();
@@ -110,13 +137,6 @@ export class PcKeyboardPublisher {
     }
   }
 }
-
-// Whether fields capture the PC keyboard from MSFS whilst being edited
-export enum InteractionMode {
-  KeyboardOn,
-  KeyboardOff,
-}
-
 export class Kccu {
   public readonly kbdOn: ConsumerSubject<boolean>;
 
@@ -199,61 +219,3 @@ export class Kccu {
   }
 }
 
-/** Each FOCUS_INPUT_FIELD requires exactly one UNFOCUS_INPUT_FIELD, or MSFS may retain the keyboard indefinitely */
-export class SimKeyboardFocus {
-  private static focusedId: string | null = null;
-
-  private static escapePressed = false;
-
-  private static awaitingEscapeRelease = false;
-
-  private static readonly handBackTimer = new DebounceTimer();
-
-  public static focus(id: string, defaultValue: unknown): void {
-    // Registered on the window, so Escape is seen before it ends the edit and keys still arrive after the field blurs
-    window.addEventListener('keypress', SimKeyboardFocus.onKeyPress, true);
-
-    SimKeyboardFocus.giveBack();
-    Coherent.trigger('FOCUS_INPUT_FIELD', id, '', '', defaultValue, false);
-    SimKeyboardFocus.focusedId = id;
-    // Fallback in case the field never ends its edit
-    SimKeyboardFocus.handBackTimer.schedule(SimKeyboardFocus.giveBack, 20_000);
-  }
-
-  public static unfocus(id: string): void {
-    if (id !== SimKeyboardFocus.focusedId) {
-      return;
-    }
-
-    if (SimKeyboardFocus.escapePressed) {
-      // MSFS opens its pause menu on Escape release, which instruments cannot detect, so the hand-back waits for it
-      SimKeyboardFocus.awaitingEscapeRelease = true;
-      SimKeyboardFocus.handBackTimer.schedule(SimKeyboardFocus.giveBack, 250);
-    } else {
-      SimKeyboardFocus.giveBack();
-    }
-  }
-
-  private static giveBack(): void {
-    SimKeyboardFocus.handBackTimer.clear();
-    SimKeyboardFocus.awaitingEscapeRelease = false;
-    if (SimKeyboardFocus.focusedId !== null) {
-      Coherent.trigger('UNFOCUS_INPUT_FIELD', SimKeyboardFocus.focusedId);
-      SimKeyboardFocus.focusedId = null;
-    }
-  }
-
-  private static onKeyPress(e: KeyboardEvent): void {
-    // A new key press indicates that Escape has been released
-    if (SimKeyboardFocus.awaitingEscapeRelease) {
-      SimKeyboardFocus.giveBack();
-    }
-
-    if (e.keyCode === KeyCode.KEY_ESCAPE) {
-      SimKeyboardFocus.escapePressed = true;
-      setTimeout(() => {
-        SimKeyboardFocus.escapePressed = false;
-      });
-    }
-  }
-}

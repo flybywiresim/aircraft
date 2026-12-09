@@ -578,13 +578,13 @@ export class InputField<
           case 'ENT':
             this.endEdit(true);
             break;
-          case 'ESC':
+          case Key.ESC:
             this.endEdit(false);
             break;
-          case 'BACKSPACE':
+          case Key.BACKSPACE:
             this.handleBackspace();
             break;
-          case 'PLUSMINUS':
+          case Key.PLUSMINUS:
             this.toggleSign();
             break;
           default:

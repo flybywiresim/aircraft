@@ -187,7 +187,6 @@ export class InsertNextWptFromWindow extends DisplayComponent<InsertNextWptFromW
             <Button
               label="CANCEL"
               onClick={() => {
-                Coherent.trigger('UNFOCUS_INPUT_FIELD');
                 this.props.fmcService.master.resetRevisedWaypoint();
                 this.props.visible.set(false);
               }}
