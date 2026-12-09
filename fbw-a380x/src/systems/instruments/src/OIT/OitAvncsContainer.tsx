@@ -1,4 +1,4 @@
-//  Copyright (c) 2025 FlyByWire Simulations
+//  Copyright (c) 2025-2026 FlyByWire Simulations
 //  SPDX-License-Identifier: GPL-3.0
 
 import {
@@ -13,13 +13,15 @@ import {
   Subscription,
   VNode,
 } from '@microsoft/msfs-sdk';
+import { destroyTree } from '@flybywiresim/msfs-avionics-common';
 import { OisDomain } from './OIT';
 import { OitUiService, OitUriInformation } from './OitUiService';
 import { OitDisplayUnit } from './OitDisplayUnit';
 import { avncsPageForUrl } from './OitPageDirectory';
 import { OitNotFound } from './Pages/OitNotFound';
-import { InternalKbdKeyEvent, OitSimvars } from './OitSimvarPublisher';
-import { InteractionMode } from '../MsfsAvionicsCommon/UiWidgets/InputField';
+import { OitSimvars } from './OitSimvarPublisher';
+import { keyEvents } from '../MsfsAvionicsCommon/providers/KeyBus';
+import { InteractionMode, releaseWithin } from '../MsfsAvionicsCommon/providers/DisplayFocus';
 import { OitAvncsHeader } from './Pages/NssAvncs/OitAvncsHeader';
 import { OitAvncsFooter } from './Pages/NssAvncs/OitAvncsFooter';
 import { OitAvncsLoadingScreen } from './Pages/NssAvncs/OitAvncsLoadingScreen';
@@ -50,8 +52,13 @@ export abstract class OitAvncsContainer extends DisplayComponent<OitAvncsContain
     return this.props.ansu;
   }
 
-  public readonly hEventConsumer = this.props.bus.getSubscriber<InternalKbdKeyEvent>().on('kbdKeyEvent');
-  public readonly interactionMode = Subject.create<InteractionMode>(InteractionMode.Touchscreen);
+  private readonly side = this.props.captOrFo === 'CAPT' ? 'L' : 'R';
+
+  public readonly hEventConsumer = keyEvents(this.props.bus, this.side);
+
+  public get interactionMode(): Subscribable<InteractionMode> {
+    return this.props.displayUnitRef.instance.interactionMode;
+  }
 
   private readonly topRef = FSComponent.createRef<HTMLDivElement>();
 
@@ -102,15 +109,15 @@ export abstract class OitAvncsContainer extends DisplayComponent<OitAvncsContain
       return;
     }
 
+    releaseWithin(this.props.bus, this.side, this.topRef.instance);
+
     // Remove and destroy old OIT page
     if (this.activePageRef.getOrDefault()) {
       while (this.activePageRef.instance.firstChild) {
         this.activePageRef.instance.removeChild(this.activePageRef.instance.firstChild);
       }
     }
-    if (this.activePage && this.activePage.instance instanceof DisplayComponent) {
-      this.activePage.instance.destroy();
-    }
+    destroyTree(this.activePage);
 
     // Mapping from URL to page component
     if (uri.page) {

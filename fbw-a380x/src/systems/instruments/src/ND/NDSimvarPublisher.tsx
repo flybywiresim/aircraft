@@ -1,17 +1,20 @@
-// Copyright (c) 2024 FlyByWire Simulations
+// Copyright (c) 2024-2026 FlyByWire Simulations
 // SPDX-License-Identifier: GPL-3.0
 
 import { EventBus, SimVarDefinition, SimVarValueType } from '@microsoft/msfs-sdk';
 import {
   AdirsSimVarDefinitions,
   AdirsSimVars,
+  KccuSimVarDefinitions,
+  KccuSimVars,
   SwitchingPanelSimVarsDefinitions,
   SwitchingPanelVSimVars,
 } from '../MsfsAvionicsCommon/SimVarTypes';
 import { UpdatableSimVarPublisher } from '../MsfsAvionicsCommon/UpdatableSimVarPublisher';
 
 export type NDSimvars = AdirsSimVars &
-  SwitchingPanelVSimVars & {
+  SwitchingPanelVSimVars &
+  KccuSimVars & {
     elec: boolean;
     elecFo: boolean;
     potentiometerCaptain: number;
@@ -20,8 +23,6 @@ export type NDSimvars = AdirsSimVars &
     selectedHeading: Degrees;
     showSelectedHeading: boolean;
     absoluteTime: Seconds;
-    kccuOnL: boolean;
-    kccuOnR: boolean;
   };
 
 export enum NDVars {
@@ -33,8 +34,6 @@ export enum NDVars {
   selectedHeading = 'L:A32NX_FCU_HEADING_SELECTED',
   showSelectedHeading = 'L:A320_FCU_SHOW_SELECTED_HEADING',
   absoluteTime = 'E:ABSOLUTE TIME',
-  kccuOnL = 'L:A32NX_KCCU_L_KBD_ON_OFF',
-  kccuOnR = 'L:A32NX_KCCU_R_KBD_ON_OFF',
 }
 
 /** A publisher to poll and publish nav/com simvars. */
@@ -42,6 +41,7 @@ export class NDSimvarPublisher extends UpdatableSimVarPublisher<NDSimvars> {
   private static simvars = new Map<keyof NDSimvars, SimVarDefinition>([
     ...AdirsSimVarDefinitions,
     ...SwitchingPanelSimVarsDefinitions,
+    ...KccuSimVarDefinitions,
     ['elec', { name: NDVars.elec, type: SimVarValueType.Bool }],
     ['elecFo', { name: NDVars.elecFo, type: SimVarValueType.Bool }],
     ['potentiometerCaptain', { name: NDVars.potentiometerCaptain, type: SimVarValueType.Number }],
@@ -50,8 +50,6 @@ export class NDSimvarPublisher extends UpdatableSimVarPublisher<NDSimvars> {
     ['selectedHeading', { name: NDVars.selectedHeading, type: SimVarValueType.Degree }],
     ['showSelectedHeading', { name: NDVars.showSelectedHeading, type: SimVarValueType.Bool }],
     ['absoluteTime', { name: NDVars.absoluteTime, type: SimVarValueType.Seconds }],
-    ['kccuOnL', { name: NDVars.kccuOnL, type: SimVarValueType.Bool }],
-    ['kccuOnR', { name: NDVars.kccuOnR, type: SimVarValueType.Bool }],
   ]);
 
   public constructor(bus: EventBus) {

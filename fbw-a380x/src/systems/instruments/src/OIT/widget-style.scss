@@ -195,7 +195,7 @@
   padding: 5px 16px;
 }
 
-.mfd-dropdown-menu-element:hover {
+.mfd-dropdown-menu-element.highlighted {
   border: 3px solid $display-cyan;
 }
 
@@ -207,7 +207,7 @@
   border-bottom: 3px solid $display-light-grey;
 }
 
-.mfd-dropdown-menu-element.separator:hover {
+.mfd-dropdown-menu-element.separator.highlighted {
   border: 3px solid $display-cyan;
 }
 
@@ -370,6 +370,8 @@
   margin-right: 15px;
   display: grid;
   place-content: center;
+  // A press on the radio button goes to its label, so that the radio button does not receive the focus
+  pointer-events: none;
 }
 
 .mfd-radio-button input[type="radio"]::after {

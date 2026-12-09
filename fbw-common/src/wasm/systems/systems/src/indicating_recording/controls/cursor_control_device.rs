@@ -7,13 +7,14 @@ use crate::{
     },
     simulation::{
         InitContext, Read, SimulationElement, SimulationElementVisitor, SimulatorReader,
-        VariableIdentifier,
+        SimulatorWriter, VariableIdentifier, Write,
     },
 };
 
 pub struct CursorControlDevice {
     power_supply: ElectricalBusType,
     is_powered: bool,
+    available_id: VariableIdentifier,
     keys: [Button; 4],
     switch_ccd_id: VariableIdentifier,
     switch_ccd_value: f64,
@@ -30,6 +31,7 @@ impl CursorControlDevice {
         CursorControlDevice {
             power_supply: primary_power_supply,
             is_powered: false,
+            available_id: context.get_identifier(format!("CDS_KCCU_CCD_{}_AVAIL", side)),
             keys: [
                 Button::new(context, side, "ESC2", 0x001b),
                 Button::new(context, side, "KBD", 0x007c),
@@ -102,5 +104,13 @@ impl SimulationElement for CursorControlDevice {
 
     fn receive_power(&mut self, buses: &impl ElectricalBuses) {
         self.is_powered = buses.is_powered(self.power_supply);
+    }
+
+    fn write(&self, writer: &mut SimulatorWriter) {
+        if self.switch_ccd_value > 0.0 && self.is_powered {
+            writer.write(&self.available_id, 1.0);
+        } else {
+            writer.write(&self.available_id, 0.0);
+        }
     }
 }

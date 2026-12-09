@@ -1,4 +1,4 @@
-// Copyright (c) 2025 FlyByWire Simulations
+// Copyright (c) 2025-2026 FlyByWire Simulations
 // SPDX-License-Identifier: GPL-3.0
 
 import {
@@ -22,6 +22,7 @@ import './oit-display-unit.scss';
 import { OitSimvars } from './OitSimvarPublisher';
 import { A380Failure } from '@failures';
 import { OisDomain } from './OIT';
+import { InteractionMode } from '../MsfsAvionicsCommon/providers/DisplayFocus';
 
 export const getDisplayIndex = () => {
   const url = Array.from(document.querySelectorAll('vcockpit-panel > *'))
@@ -74,9 +75,15 @@ export class OitDisplayUnit extends DisplayComponent<DisplayUnitProps & Componen
 
   private readonly selfTestRef = FSComponent.createRef<HTMLDivElement>();
 
-  private oitRef = FSComponent.createRef<HTMLDivElement>();
+  /** The element that shows the OIT's content */
+  public readonly oitRef = FSComponent.createRef<HTMLDivElement>();
 
   public readonly powered = Subject.create(false);
+
+  // The keyboard switches off with its OIT
+  public readonly interactionMode = this.state.map((state) =>
+    state === DisplayUnitState.On ? InteractionMode.KeyboardOn : InteractionMode.KeyboardOff,
+  );
 
   private readonly brightness = ConsumerSubject.create(
     this.sub.on(this.props.displayUnitId === OitDisplayUnitID.CaptOit ? 'potentiometerCaptain' : 'potentiometerFo'),
@@ -157,6 +164,7 @@ export class OitDisplayUnit extends DisplayComponent<DisplayUnitProps & Componen
     );
 
     this.subs.push(
+      this.interactionMode,
       this.brightness,
       this.nssAnsu1Failed,
       this.nssAnsu2Failed,

@@ -4,6 +4,15 @@
 @import "../MsfsAvionicsCommon/definitions.scss";
 @import "../MFD/pages/common/widget-style.scss"; // Re-use MFD widget style
 
+// The display has no KCCU cursor, so the mouse frames its soft keys
+.mfd-icon-button:hover {
+  border: 2px outset $display-cyan;
+}
+
+.mfd-icon-button.disabled:hover {
+  border-color: $display-light-grey;
+}
+
 @font-face {
   font-family: "Ecam";
   //noinspection CssUnknownTarget

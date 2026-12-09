@@ -1,4 +1,4 @@
-//  Copyright (c) 2025 FlyByWire Simulations
+//  Copyright (c) 2025-2026 FlyByWire Simulations
 //  SPDX-License-Identifier: GPL-3.0
 
 import {
@@ -21,6 +21,10 @@ import { OitUiService } from './OitUiService';
 import { OitAvncsContainer } from './OitAvncsContainer';
 import { OitSimvars } from './OitSimvarPublisher';
 import { AnsuOps } from './System/AnsuOps';
+import { focusNextField } from '../MsfsAvionicsCommon/UiWidgets/CursorNavigation';
+import { DropdownListNavigation } from '../MsfsAvionicsCommon/UiWidgets/DropdownListNavigation';
+import { HEventKeyPublisher, Key, keyEvents, PcKeyboardPublisher } from '../MsfsAvionicsCommon/providers/KeyBus';
+import { DisplayFocus, InteractionMode, releaseWithin } from '../MsfsAvionicsCommon/providers/DisplayFocus';
 
 export interface AbstractOitFltOpsPageProps extends ComponentProps {
   bus: EventBus;
@@ -36,7 +40,7 @@ export interface AbstractOitAvncsPageProps extends ComponentProps {
 
 export type OisDomain = 'nss-avncs' | 'flt-ops';
 
-export interface OitProps {
+export interface OitProps extends ComponentProps {
   readonly bus: EventBus;
   readonly instrument: BaseInstrument;
   readonly captOrFo: 'CAPT' | 'FO';
@@ -50,6 +54,8 @@ export class OIT extends DisplayComponent<OitProps> {
 
   private readonly sub = this.props.bus.getSubscriber<OitSimvars>();
 
+  private readonly side = this.props.captOrFo === 'CAPT' ? 'L' : 'R';
+
   /** True: NSS AVNCS, False: FLT OPS */
   private readonly oisDomainSwitch = ConsumerSubject.create(
     this.sub.on(this.props.captOrFo === 'CAPT' ? 'oisDomainSwitchCapt' : 'oisDomainSwitchFo'),
@@ -60,18 +66,45 @@ export class OIT extends DisplayComponent<OitProps> {
     domainSwitch ? 'nss-avncs' : 'flt-ops',
   );
 
-  private readonly displayUnitRef = FSComponent.createRef<OitDisplayUnit>();
+  public readonly displayUnitRef = FSComponent.createRef<OitDisplayUnit>();
+
+  private laptopKeys?: HEventKeyPublisher;
+
+  private pcKeys?: PcKeyboardPublisher;
+
+  private displayFocus?: DisplayFocus;
 
   public onAfterRender(node: VNode): void {
     super.onAfterRender(node);
 
-    this.subscriptions.push(this.oisDomainSwitch, this.avncsOrFltOps);
+    const unit = this.displayUnitRef.instance;
+    const root = unit.oitRef.instance;
+    // The OIS keyboard and the PC keyboard reach the OIT only whilst it is on, as the OIT switches its keyboard off
+    const accepts = () => unit.interactionMode.get() === InteractionMode.KeyboardOn;
+    this.laptopKeys = new HEventKeyPublisher(this.props.bus, 'A380X_LAPTOP_KEYBOARD', this.side, accepts);
+    this.pcKeys = new PcKeyboardPublisher(root, this.props.bus, this.side, accepts);
+    this.displayFocus = new DisplayFocus(this.props.bus, 'OIT', this.side, root, unit.interactionMode);
+
+    this.subscriptions.push(
+      this.oisDomainSwitch,
+      this.avncsOrFltOps,
+      keyEvents(this.props.bus, this.side).handle((key) => {
+        if (!DropdownListNavigation.handleFocusedKey(root, key) && key === Key.TAB) {
+          focusNextField(root);
+        }
+      }),
+      // A domain change cancels any edit or open list in the old domain, as on the ND when OANS hides
+      this.avncsOrFltOps.sub(() => releaseWithin(this.props.bus, this.side, root)),
+    );
   }
 
   destroy(): void {
     for (const s of this.subscriptions) {
       s.destroy();
     }
+    this.laptopKeys?.destroy();
+    this.pcKeys?.destroy();
+    this.displayFocus?.destroy();
 
     super.destroy();
   }

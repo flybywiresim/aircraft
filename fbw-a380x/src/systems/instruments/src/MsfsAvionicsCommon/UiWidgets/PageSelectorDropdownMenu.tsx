@@ -1,4 +1,4 @@
-//  Copyright (c) 2024-2025 FlyByWire Simulations
+//  Copyright (c) 2024-2026 FlyByWire Simulations
 //  SPDX-License-Identifier: GPL-3.0
 
 import {
@@ -10,6 +10,7 @@ import {
   Subscription,
   VNode,
 } from '@microsoft/msfs-sdk';
+import { DropdownListNavigation } from './DropdownListNavigation';
 import { TriangleDown } from './shapes';
 
 type PageSelectorMenuItem = {
@@ -42,20 +43,7 @@ export class PageSelectorDropdownMenu extends DisplayComponent<PageSelectorDropd
 
   private readonly dropdownIsOpened = Subject.create(false);
 
-  private onMenuItemClick(val: PageSelectorMenuItem) {
-    if (!val.disabled) {
-      val.action();
-      this.dropdownIsOpened.set(false);
-    }
-  }
-
-  private onClickedOutside = (e: MouseEvent) => {
-    if (!this.topRef.getOrDefault()?.contains(e.target as Node) && this.dropdownIsOpened.get()) {
-      this.dropdownIsOpened.set(false);
-    }
-  };
-
-  private readonly onClickedOutsideHandler = this.onClickedOutside.bind(this);
+  private listNavigation?: DropdownListNavigation;
 
   private onOpenCloseDropdown() {
     if (this.props.menuItems.length > 1) {
@@ -70,15 +58,6 @@ export class PageSelectorDropdownMenu extends DisplayComponent<PageSelectorDropd
   onAfterRender(node: VNode): void {
     super.onAfterRender(node);
 
-    this.props.menuItems.forEach((val, i) => {
-      document
-        .getElementById(`${this.props.idPrefix}_${i}`)
-        ?.addEventListener('click', this.onMenuItemClick.bind(this, val));
-    });
-
-    // Close dropdown menu if clicked outside
-    document.getElementById('MFD_CONTENT')?.addEventListener('click', this.onClickedOutsideHandler);
-
     this.dropdownSelectorRef.instance.addEventListener('click', this.onOpenCloseDropdownHandler);
 
     this.subs.push(
@@ -91,18 +70,21 @@ export class PageSelectorDropdownMenu extends DisplayComponent<PageSelectorDropd
     this.subs.push(
       this.props.isActive.sub((val) => this.dropdownSelectorLabelRef.instance.classList.toggle('active', val), true),
     );
+
+    this.listNavigation = new DropdownListNavigation(
+      this.dropdownIsOpened,
+      this.topRef.instance,
+      this.dropdownMenuRef.instance,
+      (index) => this.props.menuItems[index].action(),
+      { takesFocus: true },
+    );
   }
 
   public destroy(): void {
     // Destroy all subscriptions to remove all references to this instance.
     this.subs.forEach((x) => x.destroy());
+    this.listNavigation?.destroy();
 
-    this.props.menuItems.forEach((val, i) => {
-      document
-        .getElementById(`${this.props.idPrefix}_${i}`)
-        ?.removeEventListener('click', this.onMenuItemClick.bind(this, val));
-    });
-    document.getElementById('MFD_CONTENT')?.removeEventListener('click', this.onClickedOutsideHandler);
     this.dropdownSelectorRef.getOrDefault()?.removeEventListener('click', this.onOpenCloseDropdownHandler);
 
     super.destroy();
@@ -111,7 +93,7 @@ export class PageSelectorDropdownMenu extends DisplayComponent<PageSelectorDropd
   render(): VNode {
     return (
       <div class="mfd-dropdown-container" ref={this.topRef} style={this.props.containerStyle ?? ''}>
-        <div class="mfd-page-selector-outer" ref={this.dropdownSelectorRef}>
+        <div class="mfd-page-selector-outer kccu-target" ref={this.dropdownSelectorRef}>
           <div class="mfd-page-selector-label-container">
             <span
               class="mfd-page-selector-label"

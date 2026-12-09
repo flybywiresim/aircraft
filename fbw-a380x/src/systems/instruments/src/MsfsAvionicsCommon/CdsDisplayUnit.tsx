@@ -8,6 +8,7 @@ import {
   EventBus,
   FSComponent,
   MappedSubject,
+  MutableSubscribable,
   Subject,
   Subscribable,
   VNode,
@@ -65,6 +66,8 @@ interface DisplayUnitProps {
   displayUnitId: DisplayUnitID;
   failed?: Subscribable<boolean>;
   test?: Subscribable<number>;
+  /** Set by the unit to whether it is on */
+  isOn?: MutableSubscribable<boolean>;
 }
 
 enum DisplayUnitState {
@@ -252,6 +255,8 @@ export class CdsDisplayUnit extends DisplayComponent<DisplayUnitProps> {
       this.engineeringTestModeRef.instance.style.display = 'none';
       this.pfdRef.instance.style.display = 'none';
     }
+
+    this.props.isOn?.set(this.state === DisplayUnitState.On);
   }
 
   render(): VNode {

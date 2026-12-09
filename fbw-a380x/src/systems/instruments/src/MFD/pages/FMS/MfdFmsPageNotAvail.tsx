@@ -50,7 +50,7 @@ export class MfdFmsPageNotAvail extends DisplayComponent<MfdFmsPageNotAvailProps
   render(): VNode {
     return (
       <div class="mfd-fms-fpln-dialog-outer" style={{ display: this.warningDisplay }}>
-        <div class="mfd-fms-fpln-dialog-inner" style="top: 34px; height: 818px;">
+        <div class="mfd-fms-fpln-dialog-inner kccu-dialog" style="top: 34px; height: 818px;">
           {/* begin page content */}
           <div class="mfd-page-container">
             <div class="mfd-amber-error-message">FMS PAGE NOT AVAIL</div>

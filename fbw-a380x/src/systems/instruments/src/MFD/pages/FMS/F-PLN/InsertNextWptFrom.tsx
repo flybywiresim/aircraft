@@ -160,7 +160,10 @@ export class InsertNextWptFromWindow extends DisplayComponent<InsertNextWptFromW
   render(): VNode {
     return (
       <div style={{ position: 'relative', display: this.display }}>
-        <div class="mfd-dialog mfd-fms-insert-next-wpt-box" style={`${this.props.contentContainerStyle ?? ''}`}>
+        <div
+          class="mfd-dialog mfd-fms-insert-next-wpt-box kccu-dialog"
+          style={`${this.props.contentContainerStyle ?? ''}`}
+        >
           <div class="mfd-fms-insert-next-wpt-box-inner">
             <span class="mfd-label">
               INSERT NEXT WPT FROM <span class="mfd-value bigger">{this.waypointIdent}</span>
@@ -187,7 +190,6 @@ export class InsertNextWptFromWindow extends DisplayComponent<InsertNextWptFromW
             <Button
               label="CANCEL"
               onClick={() => {
-                Coherent.trigger('UNFOCUS_INPUT_FIELD');
                 this.props.fmcService.master.resetRevisedWaypoint();
                 this.props.visible.set(false);
               }}

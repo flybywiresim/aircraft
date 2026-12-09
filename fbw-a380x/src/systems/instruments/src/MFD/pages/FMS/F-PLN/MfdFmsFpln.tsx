@@ -29,6 +29,7 @@ import { Footer } from '../../common/Footer';
 
 import { Button, ButtonMenuItem } from '../../../../MsfsAvionicsCommon/UiWidgets/Button';
 import { IconButton } from '../../../../MsfsAvionicsCommon/UiWidgets/IconButton';
+import { Key } from '../../../../MsfsAvionicsCommon/providers/KeyBus';
 import { ContextMenu, ContextMenuElement } from '../../../../MsfsAvionicsCommon/UiWidgets/ContextMenu';
 import { FplnRevisionsMenuType, getRevisionsMenu } from './FplnRevisionsMenu';
 import { DestinationWindow } from './DestinationWindow';
@@ -50,7 +51,6 @@ import {
 } from '@flybywiresim/fbw-sdk';
 import { MfdFmsFplnVertRev } from './MfdFmsFplnVertRev';
 import { ConditionalComponent } from '../../../../MsfsAvionicsCommon/UiWidgets/ConditionalComponent';
-import { InternalKccuKeyEvent } from '../../../shared/MFDSimvarPublisher';
 import { FlightPlanIndex } from '@fmgc/flightplanning/FlightPlanManager';
 import {
   formatWindPredictionDirection,
@@ -798,7 +798,7 @@ export class MfdFmsFpln extends FmsFlightPlanPage<MfdFmsFplnProps> {
       this.scrollToDest();
     }
 
-    const sub = this.props.bus.getSubscriber<ClockEvents & InternalKccuKeyEvent>();
+    const sub = this.props.bus.getSubscriber<ClockEvents>();
     this.subs.push(
       sub
         .on('realTime')
@@ -808,15 +808,17 @@ export class MfdFmsFpln extends FmsFlightPlanPage<MfdFmsFplnProps> {
         }),
     );
 
-    this.subs.push(
-      sub.on('kccuKeyEvent').handle((k) => {
-        if (k[0] === this.props.mfd.side && k[1] === 'UP') {
-          this.displayFplnFromLineIndex.set(this.displayFplnFromLineIndex.get() - 1);
-        } else if (k[0] === this.props.mfd.side && k[1] === 'DOWN') {
-          this.displayFplnFromLineIndex.set(Math.min(this.displayFplnFromLineIndex.get() + 1, this.lineData.length));
-        }
-      }),
-    );
+    // UP and DOWN also scroll, because the cursor skips F-PLN lines
+    this.props.mfd.kccuNavigationHandler = (key) => {
+      if (key === Key.UP || key === Key.WHEEL_UP) {
+        this.displayFplnFromLineIndex.set(this.displayFplnFromLineIndex.get() - 1);
+      } else if (key === Key.DOWN || key === Key.WHEEL_DOWN) {
+        this.displayFplnFromLineIndex.set(Math.min(this.displayFplnFromLineIndex.get() + 1, this.lineData.length));
+      } else {
+        return false;
+      }
+      return true;
+    };
 
     this.subs.push(
       this.destEfobLabel,
@@ -1166,12 +1168,14 @@ export class MfdFmsFpln extends FmsFlightPlanPage<MfdFmsFplnProps> {
             <div style="display: flex; flex-direction: row; margin-top: 5px; margin-bottom: 5px;">
               <IconButton
                 icon="double-down"
+                pageScroll="down"
                 onClick={() => this.scrollPage(false)}
                 disabled={this.disabledScrollDown}
                 containerStyle="width: 60px; height: 60px;"
               />
               <IconButton
                 icon="double-up"
+                pageScroll="up"
                 onClick={() => this.scrollPage(true)}
                 disabled={this.disabledScrollUp}
                 containerStyle="width: 60px; height: 60px;"
@@ -1303,6 +1307,7 @@ export class MfdFmsFpln extends FmsFlightPlanPage<MfdFmsFplnProps> {
   }
 
   public destroy(): void {
+    this.props.mfd.kccuNavigationHandler = null;
     this.props.fmcService.master.updateEfisPlanCentre(
       this.props.mfd.uiService.captOrFo === 'CAPT' ? 'L' : 'R',
       FlightPlanIndex.Active,

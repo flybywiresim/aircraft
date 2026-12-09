@@ -1,4 +1,4 @@
-//  Copyright (c) 2024-2025 FlyByWire Simulations
+//  Copyright (c) 2024-2026 FlyByWire Simulations
 //  SPDX-License-Identifier: GPL-3.0
 
 import {
@@ -31,6 +31,16 @@ interface RadioButtonGroupProps extends ComponentProps {
   additionalVerticalSpacing?: number;
   color?: Subscribable<RadioButtonColor>;
 }
+
+// A click on a label also focuses its radio button, which ends an edit on the other MFD
+function selectWithoutFocus(e: MouseEvent): void {
+  const input = (e.currentTarget as HTMLElement).querySelector('input');
+  if (input && e.target !== input) {
+    e.preventDefault();
+    input.click();
+  }
+}
+
 export class RadioButtonGroup extends DisplayComponent<RadioButtonGroupProps> {
   // Make sure to collect all subscriptions here, otherwise page navigation doesn't work.
   private subs = [] as Subscription[];
@@ -63,6 +73,7 @@ export class RadioButtonGroup extends DisplayComponent<RadioButtonGroupProps> {
     this.inputRefs.forEach((ref, index) =>
       ref.instance.addEventListener('change', this.changeEventHandler.bind(this, index)),
     );
+    this.labelRefs.forEach((ref) => ref.instance.addEventListener('click', selectWithoutFocus));
 
     this.subs.push(
       this.props.selectedIndex.sub((val) => {
@@ -84,6 +95,8 @@ export class RadioButtonGroup extends DisplayComponent<RadioButtonGroupProps> {
           } else {
             ref.instance.removeAttribute('disabled');
           }
+          // The KCCU cursor skips a disabled label, as it does other disabled items
+          this.labelRefs[index].instance.classList.toggle('disabled', val[index]);
         });
       }, true),
     );
@@ -108,6 +121,7 @@ export class RadioButtonGroup extends DisplayComponent<RadioButtonGroupProps> {
     this.inputRefs.forEach((ref, index) =>
       ref.instance.removeEventListener('change', this.changeEventHandler.bind(this, index)),
     );
+    this.labelRefs.forEach((ref) => ref.instance.removeEventListener('click', selectWithoutFocus));
 
     super.destroy();
   }
@@ -118,7 +132,7 @@ export class RadioButtonGroup extends DisplayComponent<RadioButtonGroupProps> {
         {this.props.values.map((el, idx) => (
           <label
             ref={this.labelRefs[idx]}
-            class="mfd-radio-button"
+            class="mfd-radio-button kccu-target kccu-button"
             htmlFor={`${this.props.idPrefix}_${idx}`}
             style={this.props.additionalVerticalSpacing ? `margin-top: ${this.props.additionalVerticalSpacing}px;` : ''}
             id={`${this.props.idPrefix}_label_${idx}`}

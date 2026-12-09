@@ -1,4 +1,4 @@
-<!-- Copyright (c) 2023-2024 FlyByWire Simulations -->
+<!-- Copyright (c) 2023-2026 FlyByWire Simulations -->
 <!-- SPDX-License-Identifier: GPL-3.0 -->
 
 <ModelBehaviors>
@@ -39,6 +39,38 @@
         </UseTemplate>
     </Template>
 
+    <Template Name="FBW_A380_KCCU_Wheel">
+        <DefaultTemplateParameters>
+            <PLANE_NAME>A32NX</PLANE_NAME>
+        </DefaultTemplateParameters>
+
+        <Component ID="PUSH_KCCU#SIDE#_WHEEL" Node="PUSH_KCCU#SIDE#_WHEEL">
+            <!-- Only the mouse wheel turns the KCCU wheel, because Asobo's knob templates also use clicks and drags -->
+            <UseTemplate Name="ASOBO_GT_MouseRect">
+                <MOUSEFLAGS>WheelUp+WheelDown</MOUSEFLAGS>
+                <TOOLTIPID>SCROLL WITH THE MOUSE WHEEL</TOOLTIPID>
+                <CALLBACKCODE>
+                    (M:Event) 'WheelUp' scmi 0 == if{
+                        (O:_WheelAnimVar) 10 + dnor (&gt;O:_WheelAnimVar) (&gt;H:#PLANE_NAME#_KCCU_#SIDE#_WHEEL_UP)
+                    } els{
+                        (M:Event) 'WheelDown' scmi 0 == if{
+                            (O:_WheelAnimVar) 10 - dnor (&gt;O:_WheelAnimVar) (&gt;H:#PLANE_NAME#_KCCU_#SIDE#_WHEEL_DOWN)
+                        }
+                    }
+                </CALLBACKCODE>
+            </UseTemplate>
+            <Condition Valid="NO_WHEEL_ANIM">
+                <False>
+                    <UseTemplate Name="ASOBO_GT_Anim_Code">
+                        <ANIM_NAME>PUSH_KCCU#SIDE#_WHEEL_ANIM</ANIM_NAME>
+                        <ANIM_CODE>(O:_WheelAnimVar) 3.6 /</ANIM_CODE>
+                        <ANIM_WRAP>True</ANIM_WRAP>
+                    </UseTemplate>
+                </False>
+            </Condition>
+        </Component>
+    </Template>
+
     <Template Name="FBW_A380X_KCCU_Template">
         <Component ID="KCCU_#SIDE#">
             <!-- KBD_ON_OFF -->
@@ -48,12 +80,18 @@
                 <ANIMTIP_1>DISABLES THE KEYBOARD</ANIMTIP_1>
             </UseTemplate>
 
-            <!-- KBD_ON_OFF -->
+            <!-- CCD_ON_OFF -->
             <UseTemplate Name="FBW_A380_KCCU_Generic_Switch">
                 <COMPONENT>CCD</COMPONENT>
                 <ANIMTIP_0>ENABLES THE CURSOR CONTROL DEVICE</ANIMTIP_0>
                 <ANIMTIP_1>DISABLES THE CURSOR CONTROL DEVICE</ANIMTIP_1>
             </UseTemplate>
+
+            <!-- Both switches are normally ON, but their L-vars are zero when the aircraft loads -->
+            <Update Once="True">
+                1 (&gt;L:A32NX_KCCU_#SIDE#_KBD_ON_OFF)
+                1 (&gt;L:A32NX_KCCU_#SIDE#_CCD_ON_OFF)
+            </Update>
 
             <!-- PUSH_0 -->
             <UseTemplate Name="FBW_A380_KCCU_Generic_Button">
@@ -340,7 +378,7 @@
             <!-- PUSH_MAILBOX -->
             <UseTemplate Name="FBW_A380_KCCU_Generic_Button">
                 <KEY>MAILBOX</KEY>
-                <TOOLTIPID>SHOW MAILBOX PAGE ON MFD</TOOLTIPID>
+                <TOOLTIPID>MOVE CURSOR TO MAILBOX</TOOLTIPID>
             </UseTemplate>
 
             <!-- PUSH_FPLN -->
@@ -376,7 +414,7 @@
             <!-- PUSH_ND -->
             <UseTemplate Name="FBW_A380_KCCU_Generic_Button">
                 <KEY>ND</KEY>
-                <TOOLTIPID>MOVE CURSOR TO ND (inop)</TOOLTIPID>
+                <TOOLTIPID>MOVE CURSOR TO ND</TOOLTIPID>
             </UseTemplate>
 
             <!-- PUSH_SLASH -->
@@ -400,13 +438,17 @@
             <!-- PUSH_REWIND -->
             <UseTemplate Name="FBW_A380_KCCU_Generic_Button">
                 <KEY>REWIND</KEY>
-                <TOOLTIPID>MOVE THE MOUSE CURSOR TO THE LEFT. (INOP)</TOOLTIPID>
+                <TOOLTIPID>MOVE CURSOR TO THE DISPLAY ON THE LEFT</TOOLTIPID>
             </UseTemplate>
 
             <!-- PUSH_FORWARD -->
             <UseTemplate Name="FBW_A380_KCCU_Generic_Button">
                 <KEY>FORWARD</KEY>
-                <TOOLTIPID>MOVE THE MOUSE CURSOR TO THE RIGHT. (INOP)</TOOLTIPID>
+                <TOOLTIPID>MOVE CURSOR TO THE DISPLAY ON THE RIGHT</TOOLTIPID>
+            </UseTemplate>
+
+            <!-- WHEEL -->
+            <UseTemplate Name="FBW_A380_KCCU_Wheel">
             </UseTemplate>
 
             <!-- PUSH_ENT -->
@@ -448,6 +490,8 @@
         </UseTemplate>
         <UseTemplate Name="FBW_A380X_KCCU_Template">
             <SIDE>R</SIDE>
+            <!-- The F/O's wheel has no animation in the model yet -->
+            <NO_WHEEL_ANIM/>
         </UseTemplate>
     </Template>
 </ModelBehaviors>
