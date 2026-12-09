@@ -14,7 +14,11 @@ import {
   WeightFormat,
 } from './DataEntryFormats';
 
-async function incrementedText(format: DataEntryFormat<number>, value: number, direction: 1 | -1): Promise<string | null> {
+async function incrementedText(
+  format: DataEntryFormat<number>,
+  value: number,
+  direction: 1 | -1,
+): Promise<string | null> {
   const [text] = format.format(format.increment!(value, direction));
   return text !== null && (await format.parse(text).catch(() => null)) !== null ? text : null;
 }
