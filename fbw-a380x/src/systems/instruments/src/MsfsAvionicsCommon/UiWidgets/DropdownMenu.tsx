@@ -101,6 +101,8 @@ export class DropdownMenu extends DisplayComponent<DropdownMenuProps> {
     true,
   );
 
+  private readonly alignStyle = this.alignTextSub.map((it) => `justify-content: ${it};`);
+
   private onClick(i: number) {
     const index = this.renderedDropdownOptionsIndices[i];
     // A selection of the current value repeats its effect, such as a page change or a waypoint insertion
@@ -171,7 +173,7 @@ export class DropdownMenu extends DisplayComponent<DropdownMenuProps> {
             <span
               id={`${this.props.idPrefix}_${idx}`}
               class="mfd-dropdown-menu-element"
-              style={this.alignTextSub.map((it) => `text-align: ${it};`)}
+              style={`text-align: ${this.alignTextSub.get()};`}
             >
               {el}
             </span>
@@ -282,6 +284,7 @@ export class DropdownMenu extends DisplayComponent<DropdownMenuProps> {
     // Destroy all subscriptions to remove all references to this instance.
     this.listNavigation?.destroy();
     this.subs.forEach((x) => x.destroy());
+    this.alignStyle.destroy();
 
     const textInput = this.inputFieldRef.getOrDefault()?.textInputRef.getOrDefault();
     textInput?.removeEventListener('focus', this.openHandler);
@@ -313,7 +316,7 @@ export class DropdownMenu extends DisplayComponent<DropdownMenuProps> {
               inactive: this.inactive,
               disabled: this.disabledWhenActive,
             }}
-            style={`justify-content: ${this.props.alignLabels};`}
+            style={this.alignStyle}
           >
             <InputField<string>
               ref={this.inputFieldRef}

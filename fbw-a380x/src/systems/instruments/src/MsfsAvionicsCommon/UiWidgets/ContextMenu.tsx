@@ -1,4 +1,4 @@
-//  Copyright (c) 2024-2025 FlyByWire Simulations
+//  Copyright (c) 2024-2026 FlyByWire Simulations
 //  SPDX-License-Identifier: GPL-3.0
 
 import {
@@ -101,8 +101,8 @@ export class ContextMenu extends DisplayComponent<ContextMenuProps> {
       }, true),
     );
 
-    // Close dropdown menu if clicked outside
-    document.getElementById('MFD_CONTENT')?.addEventListener('click', this.onCloseHandler);
+    // The menu also shows on the ND, which has no MFD_CONTENT element
+    document.addEventListener('click', this.onCloseHandler);
   }
 
   private onItemClick(val: ContextMenuElement) {
@@ -128,6 +128,8 @@ export class ContextMenu extends DisplayComponent<ContextMenuProps> {
     for (const s of this.subs) {
       s.destroy();
     }
+
+    document.removeEventListener('click', this.onCloseHandler);
 
     this.renderedMenuItems?.forEach((val, i) => {
       document
