@@ -259,6 +259,8 @@ export class MfdComponent
       this.hEventConsumer.handle((key) => {
         const page = PAGE_KEYS[key];
         if (page !== undefined) {
+          // The page keys move the KCCU cursor to the MFD first, so that the new page can place it
+          this.kccu.takeCursor();
           this.uiService.navigateTo(page);
         } else if (key === Key.CLRINFO) {
           if (this.uiService.activeUri.get().sys === MfdSystem.Atccom) {
@@ -332,6 +334,7 @@ export class MfdComponent
 
     FSComponent.render(this.activeHeader, this.activeHeaderRef.getOrDefault());
     FSComponent.render(this.activePage, this.activePageRef?.getOrDefault());
+    this.kccu.onPageShown();
 
     SimVar.SetSimVarValue(`L:A380X_MFD_${this.props.captOrFo === 'CAPT' ? 'L' : 'R'}_ACTIVE_PAGE`, 'string', uri.uri);
   }

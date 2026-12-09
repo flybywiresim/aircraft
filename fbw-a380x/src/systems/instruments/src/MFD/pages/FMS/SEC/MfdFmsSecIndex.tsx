@@ -468,12 +468,14 @@ export class MfdFmsSecIndexTab extends DestroyableComponent<MfdFmsSecIndexTabPro
               showArrow={false}
             />
             <div style="flex-grow: 1;" />
-            <Button
-              label={'F-PLN'}
-              onClick={() => this.props.mfd.uiService.navigateTo(`${this.uriPrefix}/f-pln`)}
-              buttonStyle="width: 160px; margin-top: 5px;"
-              idPrefix={`${this.props.mfd.uiService.captOrFo}_MFD_sec${this.props.flightPlanIndex}index_f-pln`}
-            />
+            <div class="kccu-initial-focus">
+              <Button
+                label={'F-PLN'}
+                onClick={() => this.props.mfd.uiService.navigateTo(`${this.uriPrefix}/f-pln`)}
+                buttonStyle="width: 160px; margin-top: 5px;"
+                idPrefix={`${this.props.mfd.uiService.captOrFo}_MFD_sec${this.props.flightPlanIndex}index_f-pln`}
+              />
+            </div>
             <Button
               label={'PERF'}
               disabled={this.secDoesNotExist}
