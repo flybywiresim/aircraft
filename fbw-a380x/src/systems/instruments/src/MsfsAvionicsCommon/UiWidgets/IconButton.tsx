@@ -95,7 +95,7 @@ export class IconButton extends DisplayComponent<IconButtonProps> {
     return (
       <span
         ref={this.spanRef}
-        class={{ 'mfd-icon-button': true, disabled: this.props.disabled ?? false }}
+        class={{ 'mfd-icon-button': true, 'kccu-target': true, disabled: this.props.disabled ?? false }}
         style={`${this.props.containerStyle}`}
       >
         {this.props.icon === 'single-up' && (

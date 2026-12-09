@@ -19,7 +19,8 @@ import {
 } from '@microsoft/msfs-sdk';
 import { DropdownListNavigation } from './DropdownListNavigation';
 import { InputField } from './InputField';
-import { InteractionMode } from '../providers/KeyBus';
+import { announceValidated } from './CursorNavigation';
+import { DisplayFocus, InteractionMode } from '../providers/DisplayFocus';
 import { DropdownFieldFormat } from '../../MFD/pages/common/DataEntryFormats';
 
 interface DropdownMenuProps extends ComponentProps {
@@ -102,7 +103,7 @@ export class DropdownMenu extends DisplayComponent<DropdownMenuProps> {
 
   private onClick(i: number) {
     const index = this.renderedDropdownOptionsIndices[i];
-    // Selecting the value already shown would repeat its effect, such as changing page or inserting a waypoint
+    // A selection of the current value repeats its effect, such as a page change or a waypoint insertion
     const unchanged =
       index === this.props.selectedIndex.get() && this.inputFieldValue.get() === this.props.values.get(index);
     if (this.readOnly.get() || unchanged) {
@@ -138,6 +139,11 @@ export class DropdownMenu extends DisplayComponent<DropdownMenuProps> {
 
       this.inputFieldValue.set(error ? this.props.values.get(this.props.selectedIndex.get() ?? 0) : text);
       this.dropdownIsOpened.set(false);
+
+      if (error) {
+        // The error fails the field's validation, so that ENT leaves the KCCU cursor on the rejected entry
+        throw new Error('Entry not in list');
+      }
     }
   }
 
@@ -203,7 +209,7 @@ export class DropdownMenu extends DisplayComponent<DropdownMenuProps> {
     this.subs.push(
       this.dropdownIsOpened.sub((opened) => {
         if (opened) {
-          this.inputFieldRef.instance.textInputRef.instance.focus();
+          DisplayFocus.focus(this.inputFieldRef.instance.textInputRef.instance);
           this.inputFieldRef.instance.onFocus();
         } else {
           this.inputFieldRef.instance.textInputRef.instance.blur();
@@ -221,7 +227,11 @@ export class DropdownMenu extends DisplayComponent<DropdownMenuProps> {
       this.dropdownIsOpened,
       this.topRef.instance,
       this.dropdownMenuRef.instance,
-      (index) => this.onClick(index),
+      (index) => {
+        this.onClick(index);
+        // A selected option completes the entry, as a validated field entry does
+        announceValidated(this.inputFieldRef.instance.textInputRef.instance, true);
+      },
       {
         close: () => this.closeKeepingEntry(),
         highlightOnOpen: () => this.renderedDropdownOptionsIndices.indexOf(this.props.selectedIndex.get() ?? -1),
@@ -251,7 +261,7 @@ export class DropdownMenu extends DisplayComponent<DropdownMenuProps> {
       if (this.inputFieldValue.get() === '') {
         this.inputFieldValue.set(null);
       }
-      this.inputFieldRef.instance.onBlur();
+      announceValidated(this.inputFieldRef.instance.textInputRef.instance, this.inputFieldRef.instance.onBlur());
       this.dropdownIsOpened.set(false);
     }
   }
@@ -292,6 +302,7 @@ export class DropdownMenu extends DisplayComponent<DropdownMenuProps> {
           ref={this.dropdownSelectorRef}
           class={{
             'mfd-dropdown-outer': true,
+            'kccu-list': true,
             inactive: this.inactive,
             disabled: this.disabledWhenActive,
           }}

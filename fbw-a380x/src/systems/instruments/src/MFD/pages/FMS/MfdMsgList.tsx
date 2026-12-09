@@ -94,7 +94,7 @@ export class MfdMsgList extends DisplayComponent<MfdMsgListProps> {
   render(): VNode {
     return (
       <div ref={this.topRef} class="mfd-fms-fpln-dialog-outer">
-        <div class="mfd-fms-fpln-dialog-inner">
+        <div class="mfd-fms-fpln-dialog-inner kccu-dialog">
           <ActivePageTitleBar
             activePage={Subject.create('MESSAGE LIST')}
             offset={Subject.create('')}

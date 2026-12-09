@@ -81,7 +81,7 @@ class TopTabElement extends DisplayComponent<TopTabElementProps> {
         </svg>
         <span
           ref={this.textRef}
-          class={`mfd-top-tab-navigator-bar-element-label${this.props.isSelected ? ' active' : ''}`}
+          class={`mfd-top-tab-navigator-bar-element-label kccu-target${this.props.isSelected ? ' active' : ''}`}
           // eslint-disable-next-line max-len
           style={`font-size: ${this.props.smallFont ? Math.round(this.props.height * 0.58) : Math.round(this.props.height * 0.66)}px;`}
         >

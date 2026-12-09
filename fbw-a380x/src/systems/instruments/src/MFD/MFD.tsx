@@ -19,13 +19,13 @@ import {
 } from '@microsoft/msfs-sdk';
 import { DatabaseItem, EfisSide, logTroubleshootingError, Waypoint } from '@flybywiresim/fbw-sdk';
 
-import { MouseCursor } from '../MsfsAvionicsCommon/UiWidgets/MouseCursor';
-import { DropdownListNavigation } from '../MsfsAvionicsCommon/UiWidgets/DropdownListNavigation';
-import { focusFieldInDirection, hasFocusedField } from '../MsfsAvionicsCommon/UiWidgets/FieldNavigation';
-import { InteractionMode, Kccu, KeyBusEvents, keyEvents, publishKey } from '../MsfsAvionicsCommon/providers/KeyBus';
+import { CcdOffOverlay, MouseCursor } from '../MsfsAvionicsCommon/UiWidgets/MouseCursor';
+import { Key, keyEvents } from '../MsfsAvionicsCommon/providers/KeyBus';
+import { InteractionMode, releaseWithin } from '../MsfsAvionicsCommon/providers/DisplayFocus';
+import { Kccu } from '../MsfsAvionicsCommon/providers/Kccu';
 
 import { MfdMsgList } from './pages/FMS/MfdMsgList';
-import { ActiveUriInformation, MfdUiService } from './pages/common/MfdUiService';
+import { ActiveUriInformation, MfdSystem, MfdUiService } from './pages/common/MfdUiService';
 import { MfdFmsFplnDuplicateNames } from './pages/FMS/F-PLN/MfdFmsFplnDuplicateNames';
 import { headerForSystem, pageForUrl } from './MfdPageDirectory';
 import { FmsDisplayInterface } from '@fmgc/flightplanning/interface/FmsDisplayInterface';
@@ -46,7 +46,7 @@ import {
   secIndexPageUri,
 } from './shared/utils';
 
-// The MAILBOX and ND keys are absent, as they move the KCCU cursor to another display, which is not simulated
+// The MAILBOX and ND keys move the KCCU cursor to another display and do not show a page
 const PAGE_KEYS: Partial<Record<string, string>> = {
   [Key.DIR]: dirToUri,
   [Key.PERF]: fmsActivePagePrefix + performancePage,
@@ -98,8 +98,8 @@ export interface MfdDisplayInterface {
 
   openMessageList(): void;
 
-  /** Whether a list or field on this side is using the KCCU arrow keys, rather than the page */
-  arrowsInUse(): boolean;
+  /** The displayed page receives the arrow and wheel keys first, and returns true if it used the key */
+  kccuNavigationHandler: ((key: string) => boolean) | null;
 }
 
 export class MfdComponent
@@ -151,7 +151,15 @@ export class MfdComponent
 
   private readonly topRef = FSComponent.createRef<HTMLDivElement>();
 
-  private readonly kccu = new Kccu(this.props.bus, this.side, 'MFD', this.topRef);
+  private readonly displayUnitOn = Subject.create(false);
+
+  public kccuNavigationHandler: ((key: string) => boolean) | null = null;
+
+  private readonly kccu = new Kccu(this.props.bus, this.side, 'MFD', this.topRef, this.mouseCursorRef, {
+    displayUnitOn: this.displayUnitOn,
+    shortcutKeys: new Set([...Object.keys(PAGE_KEYS), Key.CLRINFO]),
+    kccuNavigationHandler: (key) => this.kccuNavigationHandler?.(key) ?? false,
+  });
 
   public readonly interactionMode = this.kccu.interactionMode;
 
@@ -169,11 +177,6 @@ export class MfdComponent
 
   private readonly duplicateNamesRef = FSComponent.createRef<MfdFmsFplnDuplicateNames>();
 
-  private readonly ndListOpen = ConsumerSubject.create(
-    this.props.bus.getSubscriber<KeyBusEvents>().on(`ndListOpen${this.side}`),
-    false,
-  );
-
   // Necessary to enable mouse interaction
   get isInteractive(): boolean {
     return true;
@@ -181,11 +184,6 @@ export class MfdComponent
 
   public openMessageList() {
     this.messageListOpened.set(true);
-  }
-
-  public arrowsInUse(): boolean {
-    const root = this.topRef.instance;
-    return this.ndListOpen.get() || DropdownListNavigation.isOpenWithin(root) || hasFocusedField(root);
   }
 
   /**
@@ -259,19 +257,15 @@ export class MfdComponent
 
     this.subs.push(
       this.hEventConsumer.handle((key) => {
-        const root = this.topRef.instance;
-        if (DropdownListNavigation.handleFocusedKey(root, key)) {
-          return;
-        }
-
         const page = PAGE_KEYS[key];
         if (page !== undefined) {
           this.uiService.navigateTo(page);
-        } else if (key === 'CLRINFO') {
-          this.props.fmcService.master.clearLatestFmsErrorMessage();
-        } else if ((key !== 'UP' && key !== 'DOWN') || !DropdownListNavigation.isOpenWithin(root)) {
-          // Open lists use only UP and DOWN
-          focusFieldInDirection(root, key);
+        } else if (key === Key.CLRINFO) {
+          if (this.uiService.activeUri.get().sys === MfdSystem.Atccom) {
+            this.props.atcService.clearLatestAtcErrorMessage();
+          } else {
+            this.props.fmcService.master.clearLatestFmsErrorMessage();
+          }
         }
       }),
     );
@@ -282,24 +276,15 @@ export class MfdComponent
       }),
     );
 
-    this.topRef.instance.addEventListener('mousemove', this.onMouseMoveHandler);
-
-    this.subs.push(this.fmsDataKnob, this.fmcAIsHealthy, this.fmcBIsHealthy, this.activeFmsSource, this.ndListOpen);
+    this.subs.push(this.fmsDataKnob, this.fmcAIsHealthy, this.fmcBIsHealthy, this.activeFmsSource);
   }
-
-  private onMouseMove(ev: MouseEvent) {
-    this.mouseCursorRef.getOrDefault()?.updatePosition(ev.clientX, ev.clientY);
-  }
-
-  private onMouseMoveHandler = this.onMouseMove.bind(this);
 
   private activeUriChanged(uri: ActiveUriInformation) {
     if (!this.props.fmcService.master) {
       return;
     }
 
-    // An edit or open list outside the page, such as in a dialog, would otherwise remain, so ESC cancels it first
-    publishKey(this.props.bus, this.side, 'ESC');
+    releaseWithin(this.props.bus, this.side, this.topRef.instance);
 
     // Remove and destroy old header
     if (this.activeHeaderRef.getOrDefault()) {
@@ -360,7 +345,6 @@ export class MfdComponent
   }
 
   destroy(): void {
-    this.topRef.getOrDefault()?.removeEventListener('mousemove', this.onMouseMoveHandler);
     this.kccu.destroy();
     this.mouseCursorRef.getOrDefault()?.destroy();
     this.duplicateNamesRef.getOrDefault()?.destroy();
@@ -411,12 +395,8 @@ export class MfdComponent
             fmcService={this.props.fmcService}
           />
           <div ref={this.activePageRef} class="mfd-navigator-container" />
-          <MouseCursor
-            isDoubleScreenMfd
-            side={Subject.create(this.props.captOrFo)}
-            ccdOn={this.kccu.ccdOn}
-            ref={this.mouseCursorRef}
-          />
+          <CcdOffOverlay ccdOn={this.kccu.ccdOn} />
+          <MouseCursor isDoubleScreenMfd side={Subject.create(this.props.captOrFo)} ref={this.mouseCursorRef} />
         </div>
       </CdsDisplayUnit>
     );

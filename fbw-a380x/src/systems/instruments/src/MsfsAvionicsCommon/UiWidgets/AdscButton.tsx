@@ -95,7 +95,15 @@ export class AdscButton extends DisplayComponent<AdscButtonProps> {
 
   public render(): VNode {
     return (
-      <div class={{ 'mfd-adsc-button': true, disabled: this.props.disabled ?? false }} ref={this.topRef}>
+      <div
+        class={{
+          'mfd-adsc-button': true,
+          'kccu-target': true,
+          'kccu-button': true,
+          disabled: this.props.disabled ?? false,
+        }}
+        ref={this.topRef}
+      >
         <div
           class={{
             'mfd-adsc-label-off': this.upperLabelGreen.map((it) => !it),

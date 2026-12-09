@@ -34,7 +34,7 @@ import { NDComponent } from '@flybywiresim/navigation-display';
 import { a380EfisZoomRangeSettings, A380EfisZoomRangeValue, Oanc } from '@flybywiresim/oanc';
 
 import { ContextMenu, ContextMenuElement } from '../MsfsAvionicsCommon/UiWidgets/ContextMenu';
-import { MouseCursor, MouseCursorColor } from '../MsfsAvionicsCommon/UiWidgets/MouseCursor';
+import { CcdOffOverlay, MouseCursor, MouseCursorColor } from '../MsfsAvionicsCommon/UiWidgets/MouseCursor';
 import { EraseSymbolsDialog, OansControlPanel } from './OansControlPanel';
 import { FmsSymbolsPublisher } from './FmsSymbolsPublisher';
 import { NDSimvarPublisher, NDSimvars } from './NDSimvarPublisher';
@@ -58,8 +58,8 @@ import { NDFMMessageTypes } from '@shared/FmMessages';
 import './style.scss';
 import './oans-style.scss';
 import { VerticalDisplay } from './VerticalDisplay/VerticalDisplay';
-import { Kccu, KeyBusEvents, publishKey } from '../MsfsAvionicsCommon/providers/KeyBus';
-import { DropdownListNavigation } from '../MsfsAvionicsCommon/UiWidgets/DropdownListNavigation';
+import { releaseWithin } from '../MsfsAvionicsCommon/providers/DisplayFocus';
+import { Kccu } from '../MsfsAvionicsCommon/providers/Kccu';
 
 declare type MousePosition = {
   x: number;
@@ -155,8 +155,6 @@ class NDInstrument implements FsInstrument {
 
   private oansRef = FSComponent.createRef<Oanc<A380EfisZoomRangeValue>>();
 
-  private cursorVisible = Subject.create<boolean>(true);
-
   private readonly oansNotAvailable = ConsumerSubject.create(null, true);
 
   private readonly oansShown = Subject.create(false);
@@ -192,7 +190,10 @@ class NDInstrument implements FsInstrument {
 
     this.adirsValueProvider = new AdirsValueProvider(this.bus, this.simVarPublisher, side);
     this.simplaneValueProvider = new SimplaneValueProvider(this.bus);
-    this.kccu = new Kccu(this.bus, side, 'ND', this.topRef);
+    this.kccu = new Kccu(this.bus, side, 'ND', this.topRef, this.mouseCursorRef, {
+      displayUnitOn: this.displayUnitOn,
+      panning: () => this.oansRef.getOrDefault()?.isPanning ?? false,
+    });
 
     this.clock = new Clock(this.bus);
 
@@ -228,7 +229,8 @@ class NDInstrument implements FsInstrument {
     this.adirsValueProvider.start();
 
     FSComponent.render(
-      <div ref={this.topRef}>
+      // The content has absolute positions, so this size gives the KCCU cursor a centre to start at
+      <div ref={this.topRef} style="width: 768px; height: 1024px;">
         <CdsDisplayUnit
           bus={this.bus}
           displayUnitId={getDisplayIndex() === 1 ? DisplayUnitID.CaptNd : DisplayUnitID.FoNd}
@@ -323,12 +325,11 @@ class NDInstrument implements FsInstrument {
               interactionMode={this.kccu.interactionMode}
             />
           </div>
+          <CcdOffOverlay ccdOn={this.kccu.ccdOn} />
           <MouseCursor
             ref={this.mouseCursorRef}
             side={Subject.create(this.efisSide === 'L' ? 'CAPT' : 'FO')}
-            visible={this.cursorVisible}
             color={this.oansShown.map((it) => (it ? MouseCursorColor.Magenta : MouseCursorColor.Yellow))}
-            ccdOn={this.kccu.ccdOn}
           />
           <VerticalDisplay bus={this.bus} side={this.efisSide} />
         </CdsDisplayUnit>
@@ -338,15 +339,6 @@ class NDInstrument implements FsInstrument {
 
     // Remove "instrument didn't load" text
     document.getElementById('ND_CONTENT')?.querySelector(':scope > h1')?.remove();
-
-    this.topRef.instance.addEventListener('mousemove', (ev) => {
-      if (this.oansRef.getOrDefault() && this.oansRef.instance.isPanning) {
-        this.cursorVisible.set(false);
-      } else {
-        this.mouseCursorRef.instance.updatePosition(ev.clientX, ev.clientY);
-        this.cursorVisible.set(true);
-      }
-    });
 
     if (this.oansRef?.instance?.labelContainerRef?.instance) {
       this.oansRef.instance.labelContainerRef.instance.addEventListener('dblclick', (e) => {
@@ -392,16 +384,10 @@ class NDInstrument implements FsInstrument {
 
     this.kccu.init();
 
-    // The MFD also receives the KCCU keys, so it is told to leave the arrow keys to any list open on the ND
-    DropdownListNavigation.anyOpen.sub(
-      (open) => this.bus.getPublisher<KeyBusEvents>().pub(`ndListOpen${this.efisSide}`, open, true),
-      true,
-    );
-
-    // Fields and lists hidden with OANS are cancelled, as on an MFD page change, so that they no longer receive keys
+    // When OANS hides, its edits and open lists end, as on an MFD page change, so that they receive no more keys
     this.oansShown.sub((shown) => {
       if (!shown) {
-        publishKey(this.bus, this.efisSide, 'ESC');
+        releaseWithin(this.bus, this.efisSide, this.topRef.instance);
       }
     });
   }

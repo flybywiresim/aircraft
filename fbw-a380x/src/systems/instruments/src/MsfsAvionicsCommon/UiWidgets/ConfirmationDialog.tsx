@@ -43,7 +43,7 @@ export class ConfirmationDialog extends DisplayComponent<ConfirmationDialogProps
   render(): VNode {
     return (
       <div ref={this.topRef} style="position: relative;">
-        <div class="mfd-dialog" style={`${this.props.contentContainerStyle ?? ''}`}>
+        <div class="mfd-dialog kccu-dialog" style={`${this.props.contentContainerStyle ?? ''}`}>
           <div class="mfd-dialog-title">
             <span class={`mfd-label ${this.props.amberLabel ? 'amber' : ''}`}>{this.props.children}</span>
           </div>

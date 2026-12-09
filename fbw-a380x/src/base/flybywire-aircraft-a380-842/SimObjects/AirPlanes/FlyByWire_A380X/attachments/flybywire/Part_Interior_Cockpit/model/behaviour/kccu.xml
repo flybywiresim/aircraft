@@ -346,7 +346,7 @@
             <!-- PUSH_MAILBOX -->
             <UseTemplate Name="FBW_A380_KCCU_Generic_Button">
                 <KEY>MAILBOX</KEY>
-                <TOOLTIPID>SHOW MAILBOX PAGE ON MFD</TOOLTIPID>
+                <TOOLTIPID>MOVE CURSOR TO MAILBOX</TOOLTIPID>
             </UseTemplate>
 
             <!-- PUSH_FPLN -->
@@ -382,7 +382,7 @@
             <!-- PUSH_ND -->
             <UseTemplate Name="FBW_A380_KCCU_Generic_Button">
                 <KEY>ND</KEY>
-                <TOOLTIPID>MOVE CURSOR TO ND (inop)</TOOLTIPID>
+                <TOOLTIPID>MOVE CURSOR TO ND</TOOLTIPID>
             </UseTemplate>
 
             <!-- PUSH_SLASH -->
@@ -406,7 +406,7 @@
             <!-- PUSH_REWIND -->
             <UseTemplate Name="FBW_A380_KCCU_Generic_Button">
                 <KEY>REWIND</KEY>
-                <TOOLTIPID>MOVE THE MOUSE CURSOR TO THE LEFT. (INOP)</TOOLTIPID>
+                <TOOLTIPID>MOVE CURSOR TO THE DISPLAY ON THE LEFT</TOOLTIPID>
             </UseTemplate>
 
             <!-- PUSH_FORWARD -->

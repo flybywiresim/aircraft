@@ -29,6 +29,7 @@ import { Footer } from '../../common/Footer';
 
 import { Button, ButtonMenuItem } from '../../../../MsfsAvionicsCommon/UiWidgets/Button';
 import { IconButton } from '../../../../MsfsAvionicsCommon/UiWidgets/IconButton';
+import { Key } from '../../../../MsfsAvionicsCommon/providers/KeyBus';
 import { ContextMenu, ContextMenuElement } from '../../../../MsfsAvionicsCommon/UiWidgets/ContextMenu';
 import { FplnRevisionsMenuType, getRevisionsMenu } from './FplnRevisionsMenu';
 import { DestinationWindow } from './DestinationWindow';
@@ -807,19 +808,17 @@ export class MfdFmsFpln extends FmsFlightPlanPage<MfdFmsFplnProps> {
         }),
     );
 
-    this.subs.push(
-      this.props.mfd.hEventConsumer.handle((key) => {
-        if ((key !== 'UP' && key !== 'DOWN') || this.props.mfd.arrowsInUse()) {
-          return;
-        }
-
-        if (key === 'UP') {
-          this.displayFplnFromLineIndex.set(this.displayFplnFromLineIndex.get() - 1);
-        } else {
-          this.displayFplnFromLineIndex.set(Math.min(this.displayFplnFromLineIndex.get() + 1, this.lineData.length));
-        }
-      }),
-    );
+    // UP and DOWN also scroll, because the cursor skips F-PLN lines
+    this.props.mfd.kccuNavigationHandler = (key) => {
+      if (key === Key.UP || key === Key.WHEEL_UP) {
+        this.displayFplnFromLineIndex.set(this.displayFplnFromLineIndex.get() - 1);
+      } else if (key === Key.DOWN || key === Key.WHEEL_DOWN) {
+        this.displayFplnFromLineIndex.set(Math.min(this.displayFplnFromLineIndex.get() + 1, this.lineData.length));
+      } else {
+        return false;
+      }
+      return true;
+    };
 
     this.subs.push(
       this.destEfobLabel,
@@ -1306,6 +1305,7 @@ export class MfdFmsFpln extends FmsFlightPlanPage<MfdFmsFplnProps> {
   }
 
   public destroy(): void {
+    this.props.mfd.kccuNavigationHandler = null;
     this.props.fmcService.master.updateEfisPlanCentre(
       this.props.mfd.uiService.captOrFo === 'CAPT' ? 'L' : 'R',
       FlightPlanIndex.Active,

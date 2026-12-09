@@ -75,7 +75,7 @@ export class DestinationWindow extends DisplayComponent<DestinationWindowProps> 
   render(): VNode {
     return (
       <div ref={this.topRef} style="position: relative;">
-        <div class="mfd-dialog mfd-fms-new-dest-box">
+        <div class="mfd-dialog mfd-fms-new-dest-box kccu-dialog">
           <div class="mfd-fms-new-dest-box-inner">
             <span class="mfd-label">
               NEW DEST FROM{' '}

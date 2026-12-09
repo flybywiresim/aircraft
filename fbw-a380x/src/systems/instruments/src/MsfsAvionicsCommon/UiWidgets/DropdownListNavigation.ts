@@ -1,41 +1,51 @@
 //  Copyright (c) 2026 FlyByWire Simulations
 //  SPDX-License-Identifier: GPL-3.0
 
-import { MutableSubscribable, SetSubject, Subscribable, Subscription } from '@microsoft/msfs-sdk';
+import { MutableSubscribable, Subscription } from '@microsoft/msfs-sdk';
+import { Key } from '../providers/KeyBus';
+import { DisplayFocus } from '../providers/DisplayFocus';
+
+/** A list sends this event when a key moves its highlight or the list closes, so that the KCCU cursor can follow */
+export const HIGHLIGHT_MOVED = 'highlightmoved';
 
 export class DropdownListNavigation {
-  private static readonly openLists = SetSubject.create<DropdownListNavigation>();
+  private static readonly openLists = new Set<DropdownListNavigation>();
 
-  /** Whether any list in this instrument is open */
-  public static readonly anyOpen: Subscribable<boolean> = DropdownListNavigation.openLists.map(
-    (lists) => lists.size > 0,
-  );
+  private static openingByKey: Element | null = null;
 
-  /** Whether a list within `root` is open */
-  public static isOpenWithin(root: Node): boolean {
-    for (const list of DropdownListNavigation.openLists.get()) {
-      if (root.contains(list.container)) {
-        return true;
-      }
-    }
-    return false;
+  /** Makes the list that `item` opens next start on its first option in view */
+  public static startOnFirstOption(item: Element): void {
+    DropdownListNavigation.openingByKey = item;
   }
 
-  /** Passes a key to the focused open list within `root`. Returns true if the list handled it. */
-  public static handleFocusedKey(root: Node, key: string): boolean {
-    for (const list of DropdownListNavigation.openLists.get()) {
-      if (list.container === document.activeElement && root.contains(list.container)) {
-        return list.handleKey(key);
+  public static isOpenWithin(root: Node): boolean {
+    return DropdownListNavigation.openWithin(root) !== undefined;
+  }
+
+  public static highlightedWithin(root: Node): HTMLElement | null {
+    return DropdownListNavigation.openWithin(root)?.highlightedElements.item(0) ?? null;
+  }
+
+  private static openWithin(root: Node): DropdownListNavigation | undefined {
+    for (const list of DropdownListNavigation.openLists) {
+      if (root.contains(list.container)) {
+        return list;
       }
     }
-    return false;
+    return undefined;
+  }
+
+  /** Returns true if an open list within `root` holds the focus and used the key */
+  public static handleFocusedKey(root: Node, key: string): boolean {
+    const list = DropdownListNavigation.openWithin(root);
+    return list !== undefined && list.container === document.activeElement && list.handleKey(key);
   }
 
   private readonly openSub: Subscription;
 
   private readonly optionElements: HTMLCollectionOf<HTMLElement>;
 
-  private readonly highlightedElements: HTMLCollectionOf<Element>;
+  private readonly highlightedElements: HTMLCollectionOf<HTMLElement>;
 
   constructor(
     private readonly isOpen: MutableSubscribable<boolean>,
@@ -43,17 +53,18 @@ export class DropdownListNavigation {
     private readonly list: HTMLElement,
     private readonly select: (index: number) => void,
     private readonly config: {
-      /** The list holds focus whilst open and receives keys from the display; otherwise, its owner calls handleKey */
+      /** The open list holds the focus and receives keys from its display. If false, its owner calls handleKey. */
       takesFocus?: boolean;
-      /** Closes the list whilst retaining any typed text, unlike ESC */
+      /** Closes the list and retains any typed text, which ESC discards */
       close?: () => void;
+      /** The index of the rendered option to highlight when the list opens, or -1 for none */
       highlightOnOpen?: () => number;
-      /** Whether the list can open, so that one press on a widget that opens on focus does not open and then close it */
+      /** Whether the list can open, so that one press on a widget that opens on focus does not open and close it */
       canOpen?: () => boolean;
     } = {},
   ) {
     this.optionElements = list.getElementsByClassName('mfd-dropdown-menu-element') as HTMLCollectionOf<HTMLElement>;
-    this.highlightedElements = list.getElementsByClassName('highlighted');
+    this.highlightedElements = list.getElementsByClassName('highlighted') as HTMLCollectionOf<HTMLElement>;
     container.addEventListener('mousedown', this.onContainerMouseDown);
     this.openSub = isOpen.sub((open) => (open ? this.onOpened() : this.onClosed()));
   }
@@ -63,7 +74,7 @@ export class DropdownListNavigation {
       return false;
     }
 
-    // A list removed with its page but not destroyed is closed, rather than continuing to receive keys
+    // A page can remove a list but not destroy it, so the list closes and receives no more keys
     if (!document.body.contains(this.container)) {
       this.isOpen.set(false);
       return false;
@@ -102,13 +113,23 @@ export class DropdownListNavigation {
   private onOpened(): void {
     DropdownListNavigation.openLists.add(this);
     if (this.config.takesFocus) {
-      this.container.tabIndex = -1;
-      this.container.focus();
+      const display = DisplayFocus.of(this.container);
+      display?.claim();
+      display?.hold(this.container);
       this.container.addEventListener('blur', this.onBlur);
     }
     document.addEventListener('mousedown', this.onDocumentMouseDown);
     this.list.addEventListener('click', this.onListClick);
-    this.highlight(this.optionElements.item(this.config.highlightOnOpen?.() ?? -1));
+    this.list.addEventListener('mouseover', this.onListMouseOver);
+
+    // A list that a key opens starts on its first option in view
+    const openingByKey = DropdownListNavigation.openingByKey;
+    DropdownListNavigation.openingByKey = null;
+    if (openingByKey && this.container.contains(openingByKey)) {
+      this.move(1);
+    } else {
+      this.highlight(this.optionElements.item(this.config.highlightOnOpen?.() ?? -1));
+    }
   }
 
   private onClosed(): void {
@@ -116,11 +137,12 @@ export class DropdownListNavigation {
     if (this.config.takesFocus) {
       this.container.removeEventListener('blur', this.onBlur);
       this.container.blur();
-      this.container.removeAttribute('tabindex');
     }
     document.removeEventListener('mousedown', this.onDocumentMouseDown);
     this.list.removeEventListener('click', this.onListClick);
+    this.list.removeEventListener('mouseover', this.onListMouseOver);
     this.highlight(null);
+    this.container.dispatchEvent(new Event(HIGHLIGHT_MOVED, { bubbles: true }));
   }
 
   private close(): void {
@@ -133,14 +155,16 @@ export class DropdownListNavigation {
 
   private readonly onBlur = (): void => this.close();
 
-  // A press on the widget retains focus, so that the list does not close before the click; other presses move focus as usual
+  // A press on the widget retains the focus, so that the list does not close before the click
   private readonly onContainerMouseDown = (e: MouseEvent): void => {
+    // A list that the mouse opens retains its usual start, even after an ENT that opened none
+    DropdownListNavigation.openingByKey = null;
     if (this.isOpen.get() || this.config.canOpen?.()) {
       e.preventDefault();
     }
   };
 
-  // Presses that have already been handled, such as on-screen keyboard keys, leave the list open
+  // Presses that another handler has cancelled, such as on the other MFD, leave the list open
   private readonly onDocumentMouseDown = (e: MouseEvent): void => {
     if (!e.defaultPrevented && !this.container.contains(e.target as Node)) {
       this.close();
@@ -151,6 +175,13 @@ export class DropdownListNavigation {
     const option = Array.prototype.indexOf.call(this.optionElements, e.target);
     if (option !== -1) {
       this.pick(option);
+    }
+  };
+
+  // The mouse moves the highlight, so that ENT selects the option under the cursor
+  private readonly onListMouseOver = (e: MouseEvent): void => {
+    if (Array.prototype.indexOf.call(this.optionElements, e.target) !== -1) {
+      this.mark(e.target as HTMLElement);
     }
   };
 
@@ -172,9 +203,10 @@ export class DropdownListNavigation {
     for (let i = start; i >= 0 && i < this.optionElements.length; i += step) {
       if (!this.optionElements[i].classList.contains('disabled')) {
         this.highlight(this.optionElements[i]);
-        return;
+        break;
       }
     }
+    this.container.dispatchEvent(new Event(HIGHLIGHT_MOVED, { bubbles: true }));
   }
 
   private edgeOfView(step: -1 | 1): number {
@@ -192,16 +224,20 @@ export class DropdownListNavigation {
   }
 
   private highlight(option: HTMLElement | null): void {
-    this.highlightedElements.item(0)?.classList.remove('highlighted');
+    this.mark(option);
     if (!option) {
       return;
     }
 
-    option.classList.add('highlighted');
     if (option.offsetTop < this.list.scrollTop) {
       this.list.scrollTop = option.offsetTop;
     } else if (option.offsetTop + option.offsetHeight > this.list.scrollTop + this.list.clientHeight) {
       this.list.scrollTop = option.offsetTop + option.offsetHeight - this.list.clientHeight;
     }
+  }
+
+  private mark(option: HTMLElement | null): void {
+    this.highlightedElements.item(0)?.classList.remove('highlighted');
+    option?.classList.add('highlighted');
   }
 }

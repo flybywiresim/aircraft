@@ -1091,7 +1091,7 @@ export class EraseSymbolsDialog extends DisplayComponent<EraseSymbolsDialogProps
   render(): VNode {
     return (
       <div ref={this.topRef}>
-        <div class="mfd-dialog" style="left: 209px; top: 350px; width: 350px;">
+        <div class="mfd-dialog kccu-dialog" style="left: 209px; top: 350px; width: 350px;">
           <div class="mfd-dialog-title" style="margin-bottom: 20px;">
             <span class="mfd-label">{`ERASE ALL ${this.props.isCross ? 'CROSSES' : 'FLAGS'}`}</span>
             <span>

@@ -134,6 +134,19 @@ export class Button extends DisplayComponent<ButtonProps> {
       }, true),
     );
 
+    // This subscription comes first, so that the list shows and scrolls before a key highlights its first option
+    this.subs.push(
+      this.dropdownIsOpened.sub((val) => {
+        this.showMenu(val);
+
+        if (this.props.scrollToMenuItem !== undefined) {
+          this.scrollMenuTo(this.props.scrollToMenuItem.get());
+        }
+
+        if (this.props.dropdownMenuRightAligned) this.dropdownMenuRef.instance.style.right = '0px';
+      }),
+    );
+
     // Menu handling
     if (this.props.menuItems !== undefined) {
       const menuItems = this.props.menuItems;
@@ -194,7 +207,7 @@ export class Button extends DisplayComponent<ButtonProps> {
             this.dropdownMenuRef.instance.style.top = `${Math.round(-boundingRect.height)}px`;
           }
 
-          // The items may change whilst the menu is open, so its previous state is restored
+          // The items can change whilst the menu is open, so the menu returns to its previous state
           this.showMenu(this.dropdownIsOpened.get());
         }, true),
       );
@@ -209,18 +222,6 @@ export class Button extends DisplayComponent<ButtonProps> {
     }
 
     this.buttonRef.instance.addEventListener('click', this.onButtonClickHandler);
-
-    this.subs.push(
-      this.dropdownIsOpened.sub((val) => {
-        this.showMenu(val);
-
-        if (this.props.scrollToMenuItem !== undefined) {
-          this.scrollMenuTo(this.props.scrollToMenuItem.get());
-        }
-
-        if (this.props.dropdownMenuRightAligned) this.dropdownMenuRef.instance.style.right = '0px';
-      }),
-    );
 
     if (this.props.scrollToMenuItem !== undefined) {
       this.subs.push(
@@ -261,7 +262,7 @@ export class Button extends DisplayComponent<ButtonProps> {
       >
         <span
           ref={this.buttonRef}
-          class="mfd-button"
+          class="mfd-button kccu-target kccu-button"
           style={`${this.props.buttonStyle} ${this.props.menuItems && this.props.menuItems.get().length > 0 ? 'padding-right: 5px;' : ''}`}
         >
           {this.props.menuItems !== undefined && this.props.showArrow !== false ? (

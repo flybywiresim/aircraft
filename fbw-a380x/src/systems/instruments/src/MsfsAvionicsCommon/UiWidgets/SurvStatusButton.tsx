@@ -41,7 +41,7 @@ export class SurvStatusButton extends DisplayComponent<SurvStatusButtonProps> {
 
   public render(): VNode {
     return (
-      <div ref={this.buttonRef} class="mfd-surv-status-button">
+      <div ref={this.buttonRef} class="mfd-surv-status-button kccu-target kccu-button">
         <div style="padding-left: 7px; padding-right: 7px; height: 50%; background-color: black; display: flex; flex-direction: column; justify-content: space-evenly;">
           <div class={{ 'mfd-surv-status-indicator': true, active: this.props.active }}></div>
           <div class={{ 'mfd-surv-status-indicator': true, active: this.props.active }}></div>

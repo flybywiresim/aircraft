@@ -93,7 +93,7 @@ export class PageSelectorDropdownMenu extends DisplayComponent<PageSelectorDropd
   render(): VNode {
     return (
       <div class="mfd-dropdown-container" ref={this.topRef} style={this.props.containerStyle ?? ''}>
-        <div class="mfd-page-selector-outer" ref={this.dropdownSelectorRef}>
+        <div class="mfd-page-selector-outer kccu-target" ref={this.dropdownSelectorRef}>
           <div class="mfd-page-selector-label-container">
             <span
               class="mfd-page-selector-label"

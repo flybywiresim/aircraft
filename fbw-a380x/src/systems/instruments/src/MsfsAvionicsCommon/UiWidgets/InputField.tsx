@@ -19,7 +19,10 @@ import {
 import { DataEntryFormat } from '../../MFD/pages/common/DataEntryFormats';
 import { A380FmsError } from '../../MFD/shared/A380FmsError';
 import { FmsError, FmsErrorType } from '@fmgc/FmsError';
-import { InteractionMode, SimKeyboardFocus } from '../providers/KeyBus';
+import { Key } from '../providers/KeyBus';
+import { DisplayFocus, InteractionMode } from '../providers/DisplayFocus';
+import { SimKeyboardFocus } from '../providers/SimKeyboardFocus';
+import { announceValidated } from './CursorNavigation';
 
 export interface InputFieldProps<T, U = T, S = T extends U ? true : false> extends ComponentProps {
   dataEntryFormat: DataEntryFormat<T, U>;
@@ -90,9 +93,6 @@ export class InputField<
 > extends LifecycleComponent<ConditionalInputFieldProps<T, U, S>> {
   private static readonly MAX_CHARACTERS_FREE_TEXT = 24;
 
-  /** Matches the text of every field that can be edited, for moving focus between fields */
-  public static readonly FOCUSABLE_SELECTOR = '.mfd-input-field-text-input:not(.disabled):not(.inactive)';
-
   // Make sure to collect all subscriptions here, otherwise page navigation doesn't work.
   private readonly subs = [] as Subscription[];
 
@@ -122,7 +122,7 @@ export class InputField<
 
   private readonly isFocused = Subject.create(false);
 
-  // Switching the keyboard off mid-edit returns the PC keyboard to MSFS, but the edit remains
+  // If the pilot switches the keyboard off during an edit, the PC keyboard returns to MSFS, but the edit continues
   private readonly takesPcKeyboard = MappedSubject.create(
     ([focused, mode]) => focused && mode === InteractionMode.KeyboardOn,
     this.isFocused,
@@ -152,7 +152,7 @@ export class InputField<
     this.disabled,
   ).withLifecycle(this.defaultLifecycle);
 
-  // FOCUSABLE_SELECTOR relies on the disabled class, so it is applied to the text as well as its container
+  // The KCCU cursor finds editable fields by the disabled class, so the text has the class as well as its container
   private readonly disabledWhenActive = MappedSubject.create(
     ([inactive, disabled]) => !inactive && disabled,
     this.inactive,
@@ -304,16 +304,17 @@ export class InputField<
     this.onInput();
   };
 
-  private endEdit(validate: boolean) {
+  private endEdit(validate: boolean): Promise<boolean> {
     if (!this.isFocused.get()) {
-      return;
+      return Promise.resolve(false);
     }
 
-    // The edit is ended first, so that the blur listener does not handle it again
-    this.onBlur(validate);
+    // The edit ends before the blur, so that the blur listener does not end it again
+    const validated = this.onBlur(validate);
     if (!this.props.handleFocusBlurExternally) {
       this.textInputRef.instance.blur();
     }
+    return validated;
   }
 
   private toggleSign() {
@@ -329,7 +330,11 @@ export class InputField<
   }
 
   public onFocus() {
-    if (!this.isFocused.get() && !this.isValidating.get() && !this.readOnly.get()) {
+    if (this.isValidating.get()) {
+      // A field that validates an entry cannot start an edit, so it does not retain the focus
+      this.textInputRef.instance.blur();
+    } else if (!this.isFocused.get() && !this.readOnly.get()) {
+      DisplayFocus.of(this.textInputRef.instance)?.claim();
       this.isFocused.set(true);
       this.valueSelected.set(true);
       this.editing.set(true);
@@ -344,9 +349,12 @@ export class InputField<
 
   private onFocusHandler = this.onFocus.bind(this);
 
-  private onBlurHandler = this.onBlur.bind(this, true);
+  // A blur validates only typed text, because a validated computed value becomes a pilot entry
+  private onBlurHandler = () => this.onBlur(this.modifiedFieldValue.get() !== null);
 
-  public async onBlur(validateAndUpdate: boolean = true) {
+  /** Ends the edit. Returns whether the entry was validated. */
+  public async onBlur(validateAndUpdate: boolean = true): Promise<boolean> {
+    let validated = false;
     if (this.isFocused.get()) {
       this.isFocused.set(false);
       this.valueSelected.set(false);
@@ -357,9 +365,9 @@ export class InputField<
         if (this.modifiedFieldValue.get() == null && this.readValue.get() !== null) {
           // Enter is pressed after no modification
           const [formatted] = this.props.dataEntryFormat.format(this.readValue.get());
-          await this.validateAndUpdate(formatted ?? '');
+          validated = await this.validateAndUpdate(formatted ?? '');
         } else {
-          await this.validateAndUpdate(this.modifiedFieldValue.get() ?? '');
+          validated = await this.validateAndUpdate(this.modifiedFieldValue.get() ?? '');
         }
       } else {
         this.modifiedFieldValue.set(null);
@@ -377,6 +385,7 @@ export class InputField<
       this.spanningDivRef.instance.style.justifyContent = this.alignTextSub.get();
       this.editing.set(false);
     }
+    return validated;
   }
 
   private populatePlaceholders() {
@@ -455,7 +464,10 @@ export class InputField<
   }
 
   private onFocusTextInput() {
-    this.textInputRef.instance.focus();
+    // A read-only field does not receive the focus, because the focus ends any edit on another display
+    if (!this.readOnly.get()) {
+      DisplayFocus.focus(this.textInputRef.instance);
+    }
   }
 
   private onFocusTextInputHandler = this.onFocusTextInput.bind(this);
@@ -559,7 +571,7 @@ export class InputField<
       }),
     );
 
-    // A field disabled mid-edit ends the edit, as it would otherwise continue to receive keys intended for other fields
+    // A field that becomes read-only during an edit ends the edit, so that it receives no keys for other fields
     this.subs.push(
       this.readOnly.sub((readOnly) => {
         if (readOnly) {
@@ -575,8 +587,8 @@ export class InputField<
         }
 
         switch (key) {
-          case 'ENT':
-            this.endEdit(true);
+          case Key.ENT:
+            announceValidated(this.textInputRef.instance, this.endEdit(true));
             break;
           case Key.ESC:
             this.endEdit(false);
@@ -614,7 +626,7 @@ export class InputField<
   }
 
   destroy(): void {
-    // A field destroyed mid-edit releases the PC keyboard, which MSFS would otherwise retain until the 20 s fallback
+    // A field destroyed during an edit releases the PC keyboard immediately, instead of after the 20 s fallback
     SimKeyboardFocus.unfocus(this.guid);
 
     // Destroy all subscriptions to remove all references to this instance.
@@ -638,7 +650,12 @@ export class InputField<
       <div ref={this.topRef} class={`mfd-input-field-root ${this.props.class ?? ''}`}>
         <div
           ref={this.containerRef}
-          class={{ 'mfd-input-field-container': true, inactive: this.inactive, disabled: this.disabledWhenActive }}
+          class={{
+            'mfd-input-field-container': true,
+            'kccu-frame': true,
+            inactive: this.inactive,
+            disabled: this.disabledWhenActive,
+          }}
           style={`${this.props.containerStyle ?? ''}`}
         >
           <span
@@ -658,6 +675,8 @@ export class InputField<
               tabIndex={-1}
               class={{
                 'mfd-input-field-text-input': true,
+                'kccu-target': true,
+                'kccu-field': true,
                 validating: this.isValidating,
                 computedByFms: this.props.enteredByPilot?.map((v) => !v).withLifecycle(this.defaultLifecycle) ?? false,
                 valueSelected: this.valueSelected,

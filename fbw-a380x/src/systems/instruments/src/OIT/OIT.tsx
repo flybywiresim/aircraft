@@ -21,7 +21,7 @@ import { OitUiService } from './OitUiService';
 import { OitAvncsContainer } from './OitAvncsContainer';
 import { OitSimvars } from './OitSimvarPublisher';
 import { AnsuOps } from './System/AnsuOps';
-import { focusNextField } from '../MsfsAvionicsCommon/UiWidgets/FieldNavigation';
+import { focusNextField } from '../MsfsAvionicsCommon/UiWidgets/CursorNavigation';
 import { DropdownListNavigation } from '../MsfsAvionicsCommon/UiWidgets/DropdownListNavigation';
 import { keyEvents } from '../MsfsAvionicsCommon/providers/KeyBus';
 

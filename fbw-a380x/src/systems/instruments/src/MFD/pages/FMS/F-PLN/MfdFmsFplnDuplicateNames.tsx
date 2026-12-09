@@ -194,7 +194,7 @@ export class MfdFmsFplnDuplicateNames extends DisplayComponent<MfdFmsFplnDuplica
   render(): VNode {
     return (
       <div ref={this.topRef} class="mfd-fms-fpln-dialog-outer">
-        <div class="mfd-fms-fpln-dialog-inner">
+        <div class="mfd-fms-fpln-dialog-inner kccu-dialog">
           <ActivePageTitleBar
             activePage={Subject.create('DUPLICATE NAMES')}
             offset={Subject.create('')}
