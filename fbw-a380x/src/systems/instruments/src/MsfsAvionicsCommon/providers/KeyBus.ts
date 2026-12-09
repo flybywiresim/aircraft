@@ -42,12 +42,45 @@ export const Key = {
 export type ControlKey = (typeof Key)[keyof typeof Key];
 
 export type KeyBusEvents = Record<`keyEvent${EfisSide}`, string> &
-  Record<`kccuFocus${EfisSide}`, KccuDisplay> &
-  Record<`ndListOpen${EfisSide}`, boolean>;
+  Record<`keyModifiers${EfisSide}`, readonly KeyModifier[]>;
 
-/** Uncached, so that a field opened later cannot receive a stale key */
-export function publishKey(bus: EventBus, side: EfisSide, key: string): void {
+// A keyboard that cannot press two keys at once latches CTRL and ALT for its next key, such as ALT then F4 for ALT+F4
+const latches: Record<EfisSide, Set<KeyModifier>> = { L: new Set(), R: new Set() };
+
+function isModifier(key: string): key is KeyModifier {
+  return (MODIFIERS as readonly string[]).includes(key);
+}
+
+// Keys are uncached, so that a field that opens later cannot receive an old key
+function publish(bus: EventBus, side: EfisSide, key: string): void {
+  SimKeyboardFocus.extend();
   bus.getPublisher<KeyBusEvents>().pub(`keyEvent${side}`, key, false, false);
+}
+
+/** Publishes a key from a keyboard. CTRL or ALT toggles a latch, and the next key carries the latched modifiers. */
+export function publishKey(bus: EventBus, side: EfisSide, key: string): void {
+  const latch = latches[side];
+  if (isModifier(key)) {
+    if (latch.has(key)) {
+      latch.delete(key);
+    } else {
+      latch.add(key);
+    }
+  } else if (latch.size > 0) {
+    publish(bus, side, [...MODIFIERS.filter((modifier) => latch.has(modifier)), key].join('+'));
+    latch.clear();
+  } else {
+    publish(bus, side, key);
+    return;
+  }
+
+  const modifiers = MODIFIERS.filter((modifier) => latch.has(modifier));
+  bus.getPublisher<KeyBusEvents>().pub(`keyModifiers${side}`, modifiers, false, true);
+}
+
+/** Sends ESC to cancel an edit or open list, without any modifier that a keyboard has latched */
+export function cancelEdit(bus: EventBus, side: EfisSide): void {
+  publish(bus, side, Key.ESC);
 }
 
 export function keyEvents(bus: EventBus, side: EfisSide): Consumer<string> {
