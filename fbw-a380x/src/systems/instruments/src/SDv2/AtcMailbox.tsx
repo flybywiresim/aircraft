@@ -19,6 +19,7 @@ import './style.scss';
 
 export interface AtcMailboxProps {
   readonly bus: EventBus;
+  readonly displayUnitOn: Subscribable<boolean>;
 }
 
 export class AtcMailbox extends DisplayComponent<AtcMailboxProps> {

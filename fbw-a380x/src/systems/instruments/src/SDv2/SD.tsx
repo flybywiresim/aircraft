@@ -75,6 +75,8 @@ export class SD extends DestroyableComponent<SDProps> {
   // Once a page is ported, add its enum value here
   private readonly indicesToShowInV2 = [SdPages.Fctl, SdPages.Crz, SdPages.Status, SdPages.Video];
 
+  private readonly displayUnitOn = Subject.create(false);
+
   public onAfterRender(node: VNode): void {
     super.onAfterRender(node);
 
@@ -104,11 +106,11 @@ export class SD extends DestroyableComponent<SDProps> {
 
   render(): VNode | null {
     return (
-      <CdsDisplayUnit bus={this.props.bus} displayUnitId={DisplayUnitID.Sd}>
+      <CdsDisplayUnit bus={this.props.bus} displayUnitId={DisplayUnitID.Sd} isOn={this.displayUnitOn}>
         {this.sdPages}
         <div class="sd-content-area-blocker" style={{ visibility: this.anyPageVisibleStyle }} />
         <PermanentData bus={this.props.bus} />
-        <AtcMailbox bus={this.props.bus} />
+        <AtcMailbox bus={this.props.bus} displayUnitOn={this.displayUnitOn} />
       </CdsDisplayUnit>
     );
   }

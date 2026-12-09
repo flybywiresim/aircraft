@@ -382,6 +382,7 @@ export class MfdComponent
       <CdsDisplayUnit
         bus={this.props.bus}
         displayUnitId={this.props.captOrFo === 'CAPT' ? DisplayUnitID.CaptMfd : DisplayUnitID.FoMfd}
+        isOn={this.displayUnitOn}
       >
         <div class="mfd-main" ref={this.topRef}>
           <div ref={this.activeHeaderRef} />

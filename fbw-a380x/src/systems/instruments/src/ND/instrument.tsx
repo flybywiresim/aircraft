@@ -149,6 +149,8 @@ class NDInstrument implements FsInstrument {
 
   private topRef = FSComponent.createRef<HTMLDivElement>();
 
+  private readonly displayUnitOn = Subject.create(false);
+
   private efisNdMode = EfisNdMode.ARC;
 
   private efisCpRange: A380EfisNdRangeValue = 10;
@@ -236,6 +238,7 @@ class NDInstrument implements FsInstrument {
           displayUnitId={getDisplayIndex() === 1 ? DisplayUnitID.CaptNd : DisplayUnitID.FoNd}
           test={Subject.create(-1)}
           failed={Subject.create(false)}
+          isOn={this.displayUnitOn}
         >
           <div
             class="oanc-container"

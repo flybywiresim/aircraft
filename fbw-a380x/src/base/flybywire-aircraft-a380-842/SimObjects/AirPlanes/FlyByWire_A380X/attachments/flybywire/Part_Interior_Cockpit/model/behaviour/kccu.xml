@@ -87,7 +87,7 @@
                 <ANIMTIP_1>DISABLES THE CURSOR CONTROL DEVICE</ANIMTIP_1>
             </UseTemplate>
 
-            <!-- Both switches are normally ON, whereas their L-vars initialise to zero -->
+            <!-- Both switches are normally ON, but their L-vars are zero when the aircraft loads -->
             <Update Once="True">
                 1 (&gt;L:A32NX_KCCU_#SIDE#_KBD_ON_OFF)
                 1 (&gt;L:A32NX_KCCU_#SIDE#_CCD_ON_OFF)

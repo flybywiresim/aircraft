@@ -105,22 +105,23 @@ export const SwitchingPanelSimVarsDefinitions = new Map<keyof SwitchingPanelVSim
 ]);
 
 export interface KccuSimVars {
-  kccuKbdOnL: boolean;
-  kccuKbdOnR: boolean;
-  kccuCcdOnL: boolean;
-  kccuCcdOnR: boolean;
+  kccuKbdAvailL: boolean;
+  kccuKbdAvailR: boolean;
+  kccuCcdAvailL: boolean;
+  kccuCcdAvailR: boolean;
 }
 
+// The CDS model in the systems host combines each device's switch with its power supply
 export enum KccuVars {
-  kccuKbdOnL = 'L:A32NX_KCCU_L_KBD_ON_OFF',
-  kccuKbdOnR = 'L:A32NX_KCCU_R_KBD_ON_OFF',
-  kccuCcdOnL = 'L:A32NX_KCCU_L_CCD_ON_OFF',
-  kccuCcdOnR = 'L:A32NX_KCCU_R_CCD_ON_OFF',
+  kccuKbdAvailL = 'L:A32NX_CDS_KCCU_KBD_L_AVAIL',
+  kccuKbdAvailR = 'L:A32NX_CDS_KCCU_KBD_R_AVAIL',
+  kccuCcdAvailL = 'L:A32NX_CDS_KCCU_CCD_L_AVAIL',
+  kccuCcdAvailR = 'L:A32NX_CDS_KCCU_CCD_R_AVAIL',
 }
 
 export const KccuSimVarDefinitions = new Map<keyof KccuSimVars, SimVarDefinition>([
-  ['kccuKbdOnL', { name: KccuVars.kccuKbdOnL, type: SimVarValueType.Bool }],
-  ['kccuKbdOnR', { name: KccuVars.kccuKbdOnR, type: SimVarValueType.Bool }],
-  ['kccuCcdOnL', { name: KccuVars.kccuCcdOnL, type: SimVarValueType.Bool }],
-  ['kccuCcdOnR', { name: KccuVars.kccuCcdOnR, type: SimVarValueType.Bool }],
+  ['kccuKbdAvailL', { name: KccuVars.kccuKbdAvailL, type: SimVarValueType.Bool }],
+  ['kccuKbdAvailR', { name: KccuVars.kccuKbdAvailR, type: SimVarValueType.Bool }],
+  ['kccuCcdAvailL', { name: KccuVars.kccuCcdAvailL, type: SimVarValueType.Bool }],
+  ['kccuCcdAvailR', { name: KccuVars.kccuCcdAvailR, type: SimVarValueType.Bool }],
 ]);
