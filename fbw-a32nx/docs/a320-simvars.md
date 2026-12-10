@@ -1137,6 +1137,22 @@
     - Percent
     - Indicates the angle of the right slats out of 27 degrees
 
+- A32NX_LEFT_FLAPS_ANIMATION_POSITION
+    - Number
+    - Provides the animation position for left flaps. It is a percentage of the FPPU position.
+
+- A32NX_RIGHT_FLAPS_ANIMATION_POSITION
+    - Number
+    - Provides the animation position for right flaps. It is a percentage of the FPPU position.
+
+- A32NX_LEFT_SLATS_ANIMATION_POSITION
+    - Number
+    - Provides the animation position for left slats. It is a percentage of the FPPU position.
+
+- A32NX_RIGHT_SLATS_ANIMATION_POSITION
+    - Number
+    - Provides the animation position for right slats. It is a percentage of the FPPU position.
+
 - A32NX_{side}_FLAPS_{number}_ANGLE
     - Degrees
     - The actual angle of the flaps
