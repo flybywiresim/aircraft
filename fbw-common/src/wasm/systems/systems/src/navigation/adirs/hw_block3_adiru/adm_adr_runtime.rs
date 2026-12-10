@@ -348,11 +348,13 @@ impl AdmAirDataReferenceRuntime {
             .get::<foot>();
         self.pressure_altitude_valid = self.corrected_averaged_static_pressure_avail;
 
-        let raw_vs = self
-            .vertical_speed_derivative
-            .update(self.pressure_altitude_ft, context.delta().div_f64(60.));
-        self.vertical_speed_filter
-            .update(context.delta(), Velocity::new::<foot_per_minute>(raw_vs));
+        if !context.delta().is_zero() {
+            let raw_vs = self
+                .vertical_speed_derivative
+                .update(self.pressure_altitude_ft, context.delta().div_f64(60.));
+            self.vertical_speed_filter
+                .update(context.delta(), Velocity::new::<foot_per_minute>(raw_vs));
+        }
     }
 
     fn update_cas_mach(&mut self) {
