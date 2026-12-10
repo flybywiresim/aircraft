@@ -2497,39 +2497,55 @@ mod ir {
     );
 
     adiru_test!(
-        magnetic_track_is_supplied_and_equal_to_true_track_when_in_polar_region,
+        magnetic_track_and_heading_is_supplied_and_equal_to_true_track_and_heading_when_in_polar_region,
         |adiru_number| {
             let true_track = Angle::new::<degree>(160.);
             let mag_track = Angle::new::<degree>(142.);
+            let true_heading = Angle::new::<degree>(170.);
+            let mag_heading = Angle::new::<degree>(152.);
             let polar_latitude = Angle::new::<degree>(83.);
 
             let mut test_bed = adiru_aligned_test_bed::<T>(adiru_number)
                 .true_track_of(true_track)
                 .track_of(mag_track)
-                .latitude_of(polar_latitude);
+                .true_heading_of(true_heading)
+                .heading_of(mag_heading)
+                .latitude_of(polar_latitude)
+                .ground_speed_of(Velocity::new::<knot>(200.));
             test_bed.run();
 
             assert!(test_bed.true_track().is_normal_operation());
             assert!(test_bed.track().is_normal_operation());
+            assert!(test_bed.true_heading().is_normal_operation());
+            assert!(test_bed.heading().is_normal_operation());
             assert_about_eq!(
                 test_bed.true_track().value().get::<degree>(),
                 test_bed.track().value().get::<degree>()
+            );
+            assert_about_eq!(
+                test_bed.true_heading().value().get::<degree>(),
+                test_bed.heading().value().get::<degree>()
             );
         }
     );
 
     adiru_test!(
-        magnetic_track_is_supplied_and_not_equal_to_true_track_when_left_polar_region,
+        magnetic_track_and_heading_is_supplied_and_not_equal_to_true_track_and_heading_when_out_of_polar_region,
         |adiru_number| {
             let true_track = Angle::new::<degree>(160.);
             let mag_track = Angle::new::<degree>(142.);
+            let true_heading = Angle::new::<degree>(170.);
+            let mag_heading = Angle::new::<degree>(152.);
             let polar_latitude = Angle::new::<degree>(83.);
             let non_polar_latitude = Angle::new::<degree>(80.);
 
             let mut test_bed = adiru_aligned_test_bed::<T>(adiru_number)
-                .true_heading_of(true_track)
-                .heading_of(mag_track)
-                .latitude_of(polar_latitude);
+                .true_track_of(true_track)
+                .track_of(mag_track)
+                .true_heading_of(true_heading)
+                .heading_of(mag_heading)
+                .latitude_of(polar_latitude)
+                .ground_speed_of(Velocity::new::<knot>(200.));
             test_bed.run();
 
             test_bed.set_latitude(non_polar_latitude);
@@ -2537,6 +2553,8 @@ mod ir {
 
             assert!(test_bed.true_track().is_normal_operation());
             assert!(test_bed.track().is_normal_operation());
+            assert!(test_bed.true_heading().is_normal_operation());
+            assert!(test_bed.heading().is_normal_operation());
             assert_about_eq!(
                 test_bed.true_track().value().get::<degree>(),
                 true_track.get::<degree>()
@@ -2544,6 +2562,14 @@ mod ir {
             assert_about_eq!(
                 test_bed.track().value().get::<degree>(),
                 mag_track.get::<degree>()
+            );
+            assert_about_eq!(
+                test_bed.true_heading().value().get::<degree>(),
+                true_heading.get::<degree>()
+            );
+            assert_about_eq!(
+                test_bed.heading().value().get::<degree>(),
+                mag_heading.get::<degree>()
             );
         }
     );
