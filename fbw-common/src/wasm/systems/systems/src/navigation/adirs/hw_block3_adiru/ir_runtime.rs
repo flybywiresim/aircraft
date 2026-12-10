@@ -257,7 +257,8 @@ impl InertialReferenceRuntime {
 
         // The mode timer in the align modes is halted if a fault has occured.
         if !((self.active_mode == IrOperationMode::AlignCoarse
-            || self.active_mode == IrOperationMode::AlignFine)
+            || self.active_mode == IrOperationMode::AlignFine
+            || self.active_mode == IrOperationMode::Realign)
             && (self.excess_motion_error || self.alignment_in_air_fault))
         {
             self.mode_timer = self.mode_timer.saturating_sub(context.delta());
