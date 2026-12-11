@@ -456,6 +456,7 @@ impl InertialReferenceRuntime {
     ) {
         self.update_alignment_excess_motion_monitor(context, discrete_inputs);
         self.update_alignment_in_air_fault();
+        self.update_alignment_fault();
 
         if let Some(timer) = self.one_hertz_clock.checked_sub(context.delta()) {
             self.one_hertz_clock = timer;
@@ -531,6 +532,10 @@ impl InertialReferenceRuntime {
                     && latitude >= 0.
                     && (longitude <= (-120. - hysteresis_sign * 2.5)
                         || longitude >= (-90. + hysteresis_sign * 2.5)))))
+    }
+
+    fn update_alignment_fault(&mut self) {
+        self.alignment_failed = self.is_aligning() && !self.can_align();
     }
 
     fn can_align(&self) -> bool {
@@ -869,7 +874,9 @@ impl InertialReferenceRuntime {
 
         // TODO request heading setting in att mode if not set
 
-        // TODO attitude invalid fault
+        if self.unrecoverable_fault_active {
+            maint_word |= IrMaintFlags::ATTITUDE_INVALID
+        }
 
         if self.dc_power_failed {
             maint_word |= IrMaintFlags::DC_FAIL;
@@ -883,7 +890,9 @@ impl InertialReferenceRuntime {
             maint_word |= IrMaintFlags::ADR_FAULT;
         }
 
-        // TODO unimportant nav fault
+        if self.att_recoverable_fault_active {
+            maint_word |= IrMaintFlags::IR_FAULT
+        }
 
         // TODO DC fault during DC operation last power up
 
