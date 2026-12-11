@@ -1,5 +1,5 @@
 // @ts-strict-ignore
-// Copyright (c) 2022-2024 FlyByWire Simulations
+// Copyright (c) 2022-2026 FlyByWire Simulations
 //
 // SPDX-License-Identifier: GPL-3.0
 
@@ -295,8 +295,6 @@ export class Navigation implements NavigationProvider {
     this.ppos.lat = SimVar.GetSimVarValue('PLANE LATITUDE', 'degree latitude');
     this.ppos.long = SimVar.GetSimVarValue('PLANE LONGITUDE', 'degree longitude');
     this.groundSpeed = SimVar.GetSimVarValue('GPS GROUND SPEED', 'knots');
-
-    this.nearbyAirportMonitor.setLocation(this.ppos.lat, this.ppos.long);
   }
 
   public setPilotRnp(rnp: number | null) {
@@ -469,7 +467,9 @@ export class Navigation implements NavigationProvider {
     }
   }
 
-  public getNearbyAirports(): Readonly<Readonly<NearbyFacility>[]> {
+  /** Request an update at the current position and return the latest cached results. */
+  public refreshNearbyAirports(): Readonly<Readonly<NearbyFacility>[]> {
+    this.nearbyAirportMonitor.setLocation(this.ppos.lat, this.ppos.long);
     return this.nearbyAirportMonitor.getCurrentFacilities();
   }
 }

@@ -75,7 +75,8 @@ export class CDUAirportsMonitor {
 
     if (!frozen && !showEfob) {
       const newAirports =
-        mcdu.navigation?.getNearbyAirports().map((ap) => ({ ...ap, distance: distanceTo(ppos, ap.location) })) ?? [];
+        mcdu.navigation?.refreshNearbyAirports().map((ap) => ({ ...ap, distance: distanceTo(ppos, ap.location) })) ??
+        [];
 
       newAirports.sort((a, b) => a.distance - b.distance);
       newAirports.length = CDUAirportsMonitor.NUM_AIRPORTS;
