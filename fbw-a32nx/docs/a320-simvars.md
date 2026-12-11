@@ -7,7 +7,6 @@
   - [Uncategorized](#uncategorized)
   - [Model/XML Interface](#modelxml-interface)
   - [EIS Display System](#eis-display-system)
-  - [ADIRS](#adirs)
   - [Radio Receivers](#radio-receivers)
   - [Flight Management System](#flight-management-system)
   - [Autothrust System](#autothrust-system)
@@ -34,10 +33,13 @@
       - [Hardwired Discretes](#hardwired-discretes)
   - [Landing Gear (ATA 32)](#landing-gear-ata-32)
   - [Lighting (ATA 33)](#lighting-ata-33)
-  - [ATC (ATA 34)](#atc-ata-34)
-  - [Radio Altimeter (ATA 34)](#radio-altimeter-ata-34)
-  - [GPWS / TAWS (ATA 34)](#gpws--taws-ata-34)
-  - [ROW / ROP / OANS (ATA 34)](#row--rop--oans-ata-34)
+  - [Navigation (ATA 34)](#navigation-ata-34)
+    - [ADIRS](#adirs)
+    - [Radio Altimeter](#radio-altimeter)
+  - [Surveillance (ATA 34)](#surveillance-ata-34)
+    - [ATC](#atc)
+    - [GPWS / TAWS](#gpws--taws)
+    - [ROW / ROP / OANS](#row--rop--oans)
   - [Electronic Flight Bag (ATA 46)](#electronic-flight-bag-ata-46)
   - [Non-Systems Related](#non-systems-related)
 - [Deprecated](#deprecated)
@@ -1677,298 +1679,6 @@ These variables are the interface between the 3D model and the systems/code.
         - RDY
         - BLANK
         - FM2
-
-## ADIRS
-
-In the variables below, {number} should be replaced with one item in the set: { 1, 2, 3 }, unless declared otherwise.
-
-- A32NX_CONFIG_ADIRS_IR_ALIGN_TIME
-    - Enum
-    - Input for: systems.wasm
-    - The configured Inertial Reference system align time.
-      Description | Value
-      --- | ---
-      Real (affected by latitude) | 0
-      Instant (0 s) | 1
-      Fast (90 s) | 2
-
-- A32NX_OVHD_ADIRS_IR_{number}_MODE_SELECTOR_KNOB
-    - Enum
-    - The Inertial Reference mode selected through the selector knobs.
-      Description | Value
-      --- | ---
-      Off | 0
-      Navigation | 1
-      Attitude | 2
-
-- A32NX_OVHD_ADIRS_ON_BAT_IS_ILLUMINATED
-    - Bool
-    - Whether the ON BAT indication should illuminate.
-
-- A32NX_OVHD_ADIRS_IR_{number}_PB_HAS_FAULT
-    - Bool
-    - Whether the FAULT light illuminates for IR {number}.
-
-- A32NX_OVHD_ADIRS_IR_{number}_PB_IS_ON
-    - Bool
-    - Whether the IR push button is in the ON position.
-
-- A32NX_OVHD_ADIRS_ADR_{number}_PB_HAS_FAULT
-    - Bool
-    - Whether the FAULT light illuminates for ADR {number}.
-
-- A32NX_OVHD_ADIRS_ADR_{number}_PB_IS_ON
-    - Bool
-    - Whether the ADR push button is in the ON position.
-
-- A32NX_ATT_HDG_SWITCHING_KNOB
-    - ATT HDG
-    - Position (0-2)
-    - 0 is CAPT, 1 is NORM, 2 is F/O
-
-- A32NX_AIR_DATA_SWITCHING_KNOB
-    - AIR DATA
-    - Position (0-2)
-    - 0 is CAPT, 1 is NORM, 2 is F/O
-
-- A32NX_ADIRS_ADIRU_{number}_STATE
-    - Deprecated: use A32NX_ADIRS_IR_{number}_MAINT_WORD instead.
-    - Enum
-    - The Inertial Reference alignment state.
-      Description | Value
-      --- | ---
-      Off | 0
-      Aligning | 1
-      Aligned | 2
-
-- A32NX_ADIRS_REMAINING_IR_ALIGNMENT_TIME
-    - Deprecated: use A32NX_ADIRS_IR_{number}_MAINT_WORD instead.
-    - Seconds
-    - The remaining alignment duration. Zero seconds when the system is aligned or the system is not aligning.
-
-- A32NX_ADIRS_ADR_{number}_CORRECTED_AVERAGE_STATIC_PRESSURE
-    - Arinc429Word<hPa>
-    - The corrected average static pressure.
-
-- A32NX_ADIRS_ADR_{number}_BARO_CORRECTION_1_HPA
-    - Arinc429Word<hPa>
-    - The local barometric setting entered on the captain side.
-
-- A32NX_ADIRS_ADR_{number}_BARO_CORRECTION_1_INHG
-    - Arinc429Word<inHg>
-    - The local barometric setting entered on the captain side.
-
-- A32NX_ADIRS_ADR_{number}_BARO_CORRECTION_2_HPA
-    - Arinc429Word<hPa>
-    - The local barometric setting entered on the first officer side.
-
-- A32NX_ADIRS_ADR_{number}_BARO_CORRECTION_2_INHG
-    - Arinc429Word<inHg>
-    - The local barometric setting entered on the first officer side.
-
-- A32NX_ADIRS_ADR_{number}_ALTITUDE
-    - Arinc429Word<Feet>
-    - The pressure altitude in feet.
-
-- A32NX_ADIRS_ADR_{number}_BARO_CORRECTED_ALTITUDE_{side}
-    - Arinc429Word<Feet>
-    - The baro corrected altitude in feet.
-    - {side}
-        - 1: Captain
-        - 2: First Officer
-
-- A32NX_ADIRS_ADR_{number}_COMPUTED_AIRSPEED
-    - Arinc429Word<Knots>
-    - The computed airspeed (CAS).
-
-- A32NX_ADIRS_ADR_{number}_MAX_AIRSPEED
-    - Arinc429Word<Knots>
-    - The max allowable airspeed (CAS), considering VMO and MMO.
-
-- A32NX_ADIRS_ADR_{number}_MACH
-    - Arinc429Word<Mach>
-    - The Mach number (M).
-
-- A32NX_ADIRS_ADR_{number}_BAROMETRIC_VERTICAL_SPEED
-    - Arinc429Word<Feet per minute>
-    - The vertical speed (V/S) based on barometric altitude data.
-
-- A32NX_ADIRS_ADR_{number}_TRUE_AIRSPEED
-    - Arinc429Word<Knots>
-    - The true airspeed (TAS).
-
-- A32NX_ADIRS_ADR_{number}_STATIC_AIR_TEMPERATURE
-    - Arinc429Word<Celsius>
-    - The static air temperature (SAT).
-
-- A32NX_ADIRS_ADR_{number}_TOTAL_AIR_TEMPERATURE
-    - Arinc429Word<Celsius>
-    - The total air temperature (TAT).
-
-- A32NX_ADIRS_ADR_{number}_ANGLE_OF_ATTACK
-    - Arinc429Word<Degrees>
-    - The angle of attack (α) of the aircraft
-
-- A32NX_ADIRS_ADR_{number}_DISCRETE_WORD_1
-    - Arinc429Word<flags>
-    - Indicates state of the ADR
-      Bit | Meaning
-      --- | ---
-        0 | ICING_DETECTOR_HEAT (not yet implemented)
-        1 | PITOT_HEAT (not yet implemented)
-        2 | ADR_FAULT
-        3 | RIGHT_STATIC_HEAT (not yet implemented)
-        4 | LEFT_STATIC_HEAT (not yet implemented)
-        5 | TAT_HEAT (not yet implemented)
-        6 | AOA_SENSOR_1_FAULT (not yet implemented)
-        7 | AOA_SENSOR_2_FAULT (not yet implemented)
-        8 | OVERSPEED_WARNING
-       10 | AOA_UNIQUE (not yet implemented)
-       11 | VMO_MMO_1 (not yet implemented)
-       12 | VMO_MMO_2 (not yet implemented)
-       13 | VMO_MMO_3 (not yet implemented)
-       14 | VMO_MMO_4 (not yet implemented)
-       15 | ALTERNATE_SSEC_A (not yet implemented)
-       16 | ALTERNATE_SSEC_B (not yet implemented)
-       17 | BARO_PORT_A (not yet implemented)
-       18 | ZERO_MACH_IGNORE_SSEC (not yet implemented)
-
-- A32NX_ADIRS_IR_{number}_PITCH
-    - Arinc429Word<Degrees>
-    - The pitch angle of the aircraft.
-
-- A32NX_ADIRS_IR_{number}_ROLL
-    - Arinc429Word<Degrees>
-    - The roll angle of the aircraft.
-
-- A32NX_ADIRS_IR_{number}_HEADING
-    - Arinc429Word<Degrees>
-    - The magnetic heading of the aircraft (true in polar region).
-
-- A32NX_ADIRS_IR_{number}_TRUE_HEADING
-    - Arinc429Word<Degrees>
-    - The true inertial heading of the aircraft.
-
-- A32NX_ADIRS_IR_{number}_TRACK
-    - Arinc429Word<Degrees>
-    - The magnetic track of the aircraft (true in polar region).
-
-- A32NX_ADIRS_IR_{number}_TRUE_TRACK
-    - Arinc429Word<Degrees>
-    - The true inertial track of the aircraft.
-
-- A32NX_ADIRS_IR_{number}_VERTICAL_SPEED
-    - Arinc429Word<Feet per minute>
-    - The vertical speed (V/S) based on inertial reference data.
-
-- A32NX_ADIRS_IR_{number}_GROUND_SPEED
-    - Arinc429Word<Knots>
-    - The ground speed (GS) of the aircraft.
-
-- A32NX_ADIRS_IR_{number}_WIND_DIRECTION
-    - Arinc429Word<Degrees>
-    - [0, 359.9]
-    - The direction of the wind relative to true north.
-
-- A32NX_ADIRS_IR_{number}_WIND_DIRECTION_BNR
-    - Arinc429Word<Degrees>
-    - [-180, 180]
-    - The direction of the wind relative to true north.
-
-- A32NX_ADIRS_IR_{number}_WIND_SPEED
-    - Arinc429Word<Knots>
-    - [0, 255]
-    - The speed of the wind.
-
-- A32NX_ADIRS_IR_{number}_WIND_SPEED_BNR
-    - Arinc429Word<Knots>
-    - [0, 255]
-    - The speed of the wind.
-
-- A32NX_ADIRS_IR_{number}_LATITUDE
-    - Arinc429Word<Degrees>
-    - The latitude of the aircraft.
-
-- A32NX_ADIRS_IR_{number}_LONGITUDE
-    - Arinc429Word<Degrees>
-    - The longitude of the aircraft.
-
-- A32NX_ADIRS_IR_{number}_DRIFT_ANGLE
-    - Arinc429Word<Degrees>
-    - The drift angle of the aircraft (drift angle = heading - track)
-
-- A32NX_ADIRS_IR_{number}_FLIGHT_PATH_ANGLE
-    - Arinc429Word<Degrees>
-    - The kinematic flight path angle (γ) (arctan(VS / GS))
-
-- A32NX_ADIRS_IR_{number}_BODY_PITCH_RATE
-    - Arinc429Word<Degrees per second>
-    - The body pitch rate (q) of the aircraft
-
-- A32NX_ADIRS_IR_{number}_BODY_ROLL_RATE
-    - Arinc429Word<Degrees per second>
-    - The body roll rate (p) of the aircraft
-
-- A32NX_ADIRS_IR_{number}_BODY_YAW_RATE
-    - Arinc429Word<Degrees per second>
-    - The body yaw rate (r) of the aircraft
-
-- A32NX_ADIRS_IR_{number}_BODY_LONGITUDINAL_ACC
-    - Arinc429Word<g-Number>
-    - The longitudinal (forward/backward) acceleration of the aircraft
-
-- A32NX_ADIRS_IR_{number}_BODY_LATERAL_ACC
-    - Arinc429Word<g-Number>
-    - The lateral (left/right) acceleration of the aircraft
-
-- A32NX_ADIRS_IR_{number}_BODY_NORMAL_ACC
-    - Arinc429Word<g-Number>
-    - The normal acceleration (load factor) of the aircraft
-
-- A32NX_ADIRS_IR_{number}_HEADING_RATE
-    - Arinc429Word<Degrees per second>
-    - The heading rate (ψ^dot) of the aircraft
-
-- A32NX_ADIRS_IR_{number}_PITCH_ATT_RATE
-    - Arinc429Word<Degrees per second>
-    - The pitch rate (θ^dot) of the aircraft
-
-- A32NX_ADIRS_IR_{number}_ROLL_ATT_RATE
-    - Arinc429Word<Degrees per second>
-    - The roll rate (φ^dot) of the aircraft
-
-- A32NX_ADIRS_IR_{number}_MAINT_WORD
-    - Arinc429Word<flags>
-    - Indicates state of the IR
-      Bit | Meaning
-      --- | ---
-       11 | ALIGNMENT_NOT_READY
-       12 | REV_ATT_MODE
-       13 | NAV_MODE
-       14 | VALID_SET_HEADING
-       15 | ATTITUDE_INVALID
-       16 | DC_FAIL
-       17 | ON_DC
-       18 | ADR_FAULT
-       19 | IR_FAULT
-       20 | DC_FAIL_ON_DC
-       21 | ALIGN_FAULT
-       22 | NO_IRS_INITIAL
-       23 | EXCESS_MOTION_ERROR
-       24 | ADR_IR_FAULT
-       25 | EXTREME_LATITUDE
-       26,27,28 | ALIGN_7_10_MINUTES
-       27,28 | ALIGN_6_MINUTES
-       26,28 | ALIGN_5_MINUTES
-       28 | ALIGN_4_MINUTES
-       26,27 | ALIGN_3_MINUTES
-       27 | ALIGN_2_MINUTES
-       26 | ALIGN_1_MINUTES
-       29 | COMPUTED_LATITUDE_MISCOMPARE
-
-- A32NX_PUSH_TRUE_REF
-    - Bool
-    - True reference pushbutton status
 
 ## Radio Receivers
 
@@ -4385,7 +4095,312 @@ Use the `A32NXEcpBusPublisher` and `A32NXEcpBusEvents` for these in A32NX code.
     | System 1 | 1     |
     | System 2 | 2     |
 
-## ATC (ATA 34)
+## Navigation (ATA 34)
+
+### ADIRS
+
+In the variables below, {number} should be replaced with one item in the set: { 1, 2, 3 }, unless declared otherwise.
+
+- A32NX_CONFIG_ADIRS_IR_ALIGN_TIME
+    - Enum
+    - Input for: systems.wasm
+    - The configured Inertial Reference system align time.
+      Description | Value
+      --- | ---
+      Real (affected by latitude) | 0
+      Instant (0 s) | 1
+      Fast (90 s) | 2
+
+- A32NX_OVHD_ADIRS_IR_{number}_MODE_SELECTOR_KNOB
+    - Enum
+    - The Inertial Reference mode selected through the selector knobs.
+      Description | Value
+      --- | ---
+      Off | 0
+      Navigation | 1
+      Attitude | 2
+
+- A32NX_OVHD_ADIRS_ON_BAT_IS_ILLUMINATED
+    - Bool
+    - Whether the ON BAT indication should illuminate.
+
+- A32NX_OVHD_ADIRS_IR_{number}_PB_HAS_FAULT
+    - Bool
+    - Whether the FAULT light illuminates for IR {number}.
+
+- A32NX_OVHD_ADIRS_IR_{number}_PB_IS_ON
+    - Bool
+    - Whether the IR push button is in the ON position.
+
+- A32NX_OVHD_ADIRS_ADR_{number}_PB_HAS_FAULT
+    - Bool
+    - Whether the FAULT light illuminates for ADR {number}.
+
+- A32NX_OVHD_ADIRS_ADR_{number}_PB_IS_ON
+    - Bool
+    - Whether the ADR push button is in the ON position.
+
+- A32NX_ATT_HDG_SWITCHING_KNOB
+    - ATT HDG
+    - Position (0-2)
+    - 0 is CAPT, 1 is NORM, 2 is F/O
+
+- A32NX_AIR_DATA_SWITCHING_KNOB
+    - AIR DATA
+    - Position (0-2)
+    - 0 is CAPT, 1 is NORM, 2 is F/O
+
+- A32NX_ADIRS_ADIRU_{number}_STATE
+    - Deprecated: use A32NX_ADIRS_IR_{number}_MAINT_WORD instead.
+    - Enum
+    - The Inertial Reference alignment state.
+      Description | Value
+      --- | ---
+      Off | 0
+      Aligning | 1
+      Aligned | 2
+
+- A32NX_ADIRS_REMAINING_IR_ALIGNMENT_TIME
+    - Deprecated: use A32NX_ADIRS_IR_{number}_MAINT_WORD instead.
+    - Seconds
+    - The remaining alignment duration. Zero seconds when the system is aligned or the system is not aligning.
+
+- A32NX_ADIRS_ADR_{number}_CORRECTED_AVERAGE_STATIC_PRESSURE
+    - Arinc429Word<hPa>
+    - The corrected average static pressure.
+
+- A32NX_ADIRS_ADR_{number}_BARO_CORRECTION_1_HPA
+    - Arinc429Word<hPa>
+    - The local barometric setting entered on the captain side.
+
+- A32NX_ADIRS_ADR_{number}_BARO_CORRECTION_1_INHG
+    - Arinc429Word<inHg>
+    - The local barometric setting entered on the captain side.
+
+- A32NX_ADIRS_ADR_{number}_BARO_CORRECTION_2_HPA
+    - Arinc429Word<hPa>
+    - The local barometric setting entered on the first officer side.
+
+- A32NX_ADIRS_ADR_{number}_BARO_CORRECTION_2_INHG
+    - Arinc429Word<inHg>
+    - The local barometric setting entered on the first officer side.
+
+- A32NX_ADIRS_ADR_{number}_ALTITUDE
+    - Arinc429Word<Feet>
+    - The pressure altitude in feet.
+
+- A32NX_ADIRS_ADR_{number}_BARO_CORRECTED_ALTITUDE_{side}
+    - Arinc429Word<Feet>
+    - The baro corrected altitude in feet.
+    - {side}
+        - 1: Captain
+        - 2: First Officer
+
+- A32NX_ADIRS_ADR_{number}_COMPUTED_AIRSPEED
+    - Arinc429Word<Knots>
+    - The computed airspeed (CAS).
+
+- A32NX_ADIRS_ADR_{number}_MAX_AIRSPEED
+    - Arinc429Word<Knots>
+    - The max allowable airspeed (CAS), considering VMO and MMO.
+
+- A32NX_ADIRS_ADR_{number}_MACH
+    - Arinc429Word<Mach>
+    - The Mach number (M).
+
+- A32NX_ADIRS_ADR_{number}_BAROMETRIC_VERTICAL_SPEED
+    - Arinc429Word<Feet per minute>
+    - The vertical speed (V/S) based on barometric altitude data.
+
+- A32NX_ADIRS_ADR_{number}_TRUE_AIRSPEED
+    - Arinc429Word<Knots>
+    - The true airspeed (TAS).
+
+- A32NX_ADIRS_ADR_{number}_STATIC_AIR_TEMPERATURE
+    - Arinc429Word<Celsius>
+    - The static air temperature (SAT).
+
+- A32NX_ADIRS_ADR_{number}_TOTAL_AIR_TEMPERATURE
+    - Arinc429Word<Celsius>
+    - The total air temperature (TAT).
+
+- A32NX_ADIRS_ADR_{number}_ANGLE_OF_ATTACK
+    - Arinc429Word<Degrees>
+    - The angle of attack (α) of the aircraft
+
+- A32NX_ADIRS_ADR_{number}_DISCRETE_WORD_1
+    - Arinc429Word<flags>
+    - Indicates state of the ADR
+      Bit | Meaning
+      --- | ---
+        0 | ICING_DETECTOR_HEAT (not yet implemented)
+        1 | PITOT_HEAT (not yet implemented)
+        2 | ADR_FAULT
+        3 | RIGHT_STATIC_HEAT (not yet implemented)
+        4 | LEFT_STATIC_HEAT (not yet implemented)
+        5 | TAT_HEAT (not yet implemented)
+        6 | AOA_SENSOR_1_FAULT (not yet implemented)
+        7 | AOA_SENSOR_2_FAULT (not yet implemented)
+        8 | OVERSPEED_WARNING
+       10 | AOA_UNIQUE (not yet implemented)
+       11 | VMO_MMO_1 (not yet implemented)
+       12 | VMO_MMO_2 (not yet implemented)
+       13 | VMO_MMO_3 (not yet implemented)
+       14 | VMO_MMO_4 (not yet implemented)
+       15 | ALTERNATE_SSEC_A (not yet implemented)
+       16 | ALTERNATE_SSEC_B (not yet implemented)
+       17 | BARO_PORT_A (not yet implemented)
+       18 | ZERO_MACH_IGNORE_SSEC (not yet implemented)
+
+- A32NX_ADIRS_IR_{number}_PITCH
+    - Arinc429Word<Degrees>
+    - The pitch angle of the aircraft.
+
+- A32NX_ADIRS_IR_{number}_ROLL
+    - Arinc429Word<Degrees>
+    - The roll angle of the aircraft.
+
+- A32NX_ADIRS_IR_{number}_HEADING
+    - Arinc429Word<Degrees>
+    - The magnetic heading of the aircraft (true in polar region).
+
+- A32NX_ADIRS_IR_{number}_TRUE_HEADING
+    - Arinc429Word<Degrees>
+    - The true inertial heading of the aircraft.
+
+- A32NX_ADIRS_IR_{number}_TRACK
+    - Arinc429Word<Degrees>
+    - The magnetic track of the aircraft (true in polar region).
+
+- A32NX_ADIRS_IR_{number}_TRUE_TRACK
+    - Arinc429Word<Degrees>
+    - The true inertial track of the aircraft.
+
+- A32NX_ADIRS_IR_{number}_VERTICAL_SPEED
+    - Arinc429Word<Feet per minute>
+    - The vertical speed (V/S) based on inertial reference data.
+
+- A32NX_ADIRS_IR_{number}_GROUND_SPEED
+    - Arinc429Word<Knots>
+    - The ground speed (GS) of the aircraft.
+
+- A32NX_ADIRS_IR_{number}_WIND_DIRECTION
+    - Arinc429Word<Degrees>
+    - [0, 359.9]
+    - The direction of the wind relative to true north.
+
+- A32NX_ADIRS_IR_{number}_WIND_DIRECTION_BNR
+    - Arinc429Word<Degrees>
+    - [-180, 180]
+    - The direction of the wind relative to true north.
+
+- A32NX_ADIRS_IR_{number}_WIND_SPEED
+    - Arinc429Word<Knots>
+    - [0, 255]
+    - The speed of the wind.
+
+- A32NX_ADIRS_IR_{number}_WIND_SPEED_BNR
+    - Arinc429Word<Knots>
+    - [0, 255]
+    - The speed of the wind.
+
+- A32NX_ADIRS_IR_{number}_LATITUDE
+    - Arinc429Word<Degrees>
+    - The latitude of the aircraft.
+
+- A32NX_ADIRS_IR_{number}_LONGITUDE
+    - Arinc429Word<Degrees>
+    - The longitude of the aircraft.
+
+- A32NX_ADIRS_IR_{number}_DRIFT_ANGLE
+    - Arinc429Word<Degrees>
+    - The drift angle of the aircraft (drift angle = heading - track)
+
+- A32NX_ADIRS_IR_{number}_FLIGHT_PATH_ANGLE
+    - Arinc429Word<Degrees>
+    - The kinematic flight path angle (γ) (arctan(VS / GS))
+
+- A32NX_ADIRS_IR_{number}_BODY_PITCH_RATE
+    - Arinc429Word<Degrees per second>
+    - The body pitch rate (q) of the aircraft
+
+- A32NX_ADIRS_IR_{number}_BODY_ROLL_RATE
+    - Arinc429Word<Degrees per second>
+    - The body roll rate (p) of the aircraft
+
+- A32NX_ADIRS_IR_{number}_BODY_YAW_RATE
+    - Arinc429Word<Degrees per second>
+    - The body yaw rate (r) of the aircraft
+
+- A32NX_ADIRS_IR_{number}_BODY_LONGITUDINAL_ACC
+    - Arinc429Word<g-Number>
+    - The longitudinal (forward/backward) acceleration of the aircraft
+
+- A32NX_ADIRS_IR_{number}_BODY_LATERAL_ACC
+    - Arinc429Word<g-Number>
+    - The lateral (left/right) acceleration of the aircraft
+
+- A32NX_ADIRS_IR_{number}_BODY_NORMAL_ACC
+    - Arinc429Word<g-Number>
+    - The normal acceleration (load factor) of the aircraft
+
+- A32NX_ADIRS_IR_{number}_HEADING_RATE
+    - Arinc429Word<Degrees per second>
+    - The heading rate (ψ^dot) of the aircraft
+
+- A32NX_ADIRS_IR_{number}_PITCH_ATT_RATE
+    - Arinc429Word<Degrees per second>
+    - The pitch rate (θ^dot) of the aircraft
+
+- A32NX_ADIRS_IR_{number}_ROLL_ATT_RATE
+    - Arinc429Word<Degrees per second>
+    - The roll rate (φ^dot) of the aircraft
+
+- A32NX_ADIRS_IR_{number}_MAINT_WORD
+    - Arinc429Word<flags>
+    - Indicates state of the IR
+      Bit | Meaning
+      --- | ---
+       11 | ALIGNMENT_NOT_READY
+       12 | REV_ATT_MODE
+       13 | NAV_MODE
+       14 | VALID_SET_HEADING
+       15 | ATTITUDE_INVALID
+       16 | DC_FAIL
+       17 | ON_DC
+       18 | ADR_FAULT
+       19 | IR_FAULT
+       20 | DC_FAIL_ON_DC
+       21 | ALIGN_FAULT
+       22 | NO_IRS_INITIAL
+       23 | EXCESS_MOTION_ERROR
+       24 | ADR_IR_FAULT
+       25 | EXTREME_LATITUDE
+       26,27,28 | ALIGN_7_10_MINUTES
+       27,28 | ALIGN_6_MINUTES
+       26,28 | ALIGN_5_MINUTES
+       28 | ALIGN_4_MINUTES
+       26,27 | ALIGN_3_MINUTES
+       27 | ALIGN_2_MINUTES
+       26 | ALIGN_1_MINUTES
+       29 | COMPUTED_LATITUDE_MISCOMPARE
+
+- A32NX_PUSH_TRUE_REF
+    - Bool
+    - True reference pushbutton status
+
+### Radio Altimeter
+
+- A32NX_RA_{number}_RADIO_ALTITUDE
+    - `Arinc429Word<Feet>`
+    - The height over ground as measured by the corresponding radio altimeter towards the aft of the aircraft
+    - {number}
+        - 1
+        - 2
+
+## Surveillance (ATA 34)
+
+### ATC
 
 - A32NX_TRANSPONDER_MODE
     - The transponder mode selector switch position
@@ -4518,17 +4533,7 @@ Use the `A32NXEcpBusPublisher` and `A32NXEcpBusEvents` for these in A32NX code.
         Don't Climb > 1000 | 4
         Don't Climb > 2000 | 5
 
-
-## Radio Altimeter (ATA 34)
-
-- A32NX_RA_{number}_RADIO_ALTITUDE
-    - `Arinc429Word<Feet>`
-    - The height over ground as measured by the corresponding radio altimeter towards the aft of the aircraft
-    - {number}
-        - 1
-        - 2
-
-## GPWS / TAWS (ATA 34)
+### GPWS / TAWS
 
 - A32NX_EGPWS_ALERT_{1 | 2}_DISCRETE_WORD_1
     - Data word for GPWS alerts. Used for displaying alerts on the PFD (on the A380) and triggering aural warnings
@@ -4584,7 +4589,7 @@ Use the `A32NXEcpBusPublisher` and `A32NXEcpBusEvents` for these in A32NX code.
     - Boolean
     - Indicates whether the GPWS LDG FLAP 3 pushbutton is ON
 
-## ROW / ROP / OANS (ATA 34)
+### ROW / ROP / OANS
 
 - A32NX_ROW_ROP_WORD_1
     - Data word for ROW and ROP functions. Used for displaying alerts on the PFD and generating warnings on the FWC.
