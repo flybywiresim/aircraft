@@ -82,6 +82,8 @@ pub struct InertialReferenceRuntime {
     active_mode: IrOperationMode,
     mode_timer: Duration,
 
+    total_fine_align_duration: Duration,
+
     // Faults
     one_hertz_clock: Duration,
     unrecoverable_fault_active: bool,
@@ -158,6 +160,8 @@ impl InertialReferenceRuntime {
 
             active_mode,
             mode_timer: Duration::ZERO,
+
+            total_fine_align_duration: Self::FINE_ALIGN_MAX_DURATION,
 
             one_hertz_clock: Duration::ZERO,
             unrecoverable_fault_active: false,
@@ -271,16 +275,6 @@ impl InertialReferenceRuntime {
             Self::COARSE_ALIGN_QUICK_DURATION
         };
 
-        let fine_align_duration = if discrete_inputs.simulator_fast_align_mode_active {
-            Self::FINE_ALIGN_QUICK_DURATION
-        } else if self.excess_motion_error {
-            Self::FINE_ALIGN_MAX_DURATION
-        } else {
-            self.total_alignment_duration_from_configuration(
-                discrete_inputs.simulator_fast_align_mode_active,
-            )
-        };
-
         self.active_mode = match self.active_mode {
             IrOperationMode::Off | IrOperationMode::PowerOff
                 if mode_selector == ModeSelectorPosition::Navigation =>
@@ -339,7 +333,18 @@ impl InertialReferenceRuntime {
                 if self.mode_timer == Duration::ZERO
                     && mode_selector == ModeSelectorPosition::Navigation =>
             {
-                self.mode_timer = fine_align_duration;
+                self.total_fine_align_duration = if discrete_inputs.simulator_fast_align_mode_active
+                {
+                    Self::FINE_ALIGN_QUICK_DURATION
+                } else if self.excess_motion_error {
+                    Self::FINE_ALIGN_MAX_DURATION
+                } else {
+                    self.total_alignment_duration_from_configuration(
+                        discrete_inputs.simulator_fast_align_mode_active,
+                    )
+                };
+
+                self.mode_timer = self.total_fine_align_duration;
                 IrOperationMode::AlignFine
             }
             IrOperationMode::AlignCoarse if mode_selector == ModeSelectorPosition::Attitude => {
@@ -631,7 +636,7 @@ impl InertialReferenceRuntime {
 
         let heading_available = (self.active_mode == IrOperationMode::AlignFine
             && self
-                .total_alignment_duration_from_configuration(false)
+                .total_fine_align_duration
                 .saturating_sub(self.mode_timer)
                 > Self::HDG_ALIGN_AVAIL_DURATION)
             || self.active_mode == IrOperationMode::Navigation;
@@ -834,7 +839,7 @@ impl InertialReferenceRuntime {
         let baro_inertial_loop_available = self.selected_altitude.is_normal_operation()
             && ((self.active_mode == IrOperationMode::AlignFine
                 && self
-                    .total_alignment_duration_from_configuration(false)
+                    .total_fine_align_duration
                     .saturating_sub(self.mode_timer)
                     > Self::HDG_ALIGN_AVAIL_DURATION)
                 || self.active_mode == IrOperationMode::Navigation
