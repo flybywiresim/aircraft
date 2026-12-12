@@ -127,6 +127,7 @@ Always start an item with "1."; GitHub will number the rendered list automatical
 1. [FG] Disable manual switching between speed/mach mode in managed speed, force mode to FMS request - @lukecologne (luke)
 1. [FG] Enable selection of the LOC only mode when all RAs are failed - @lukecologne (luke)
 1. [A380X/FCTL] Add the Backup Control Module - @lukecologne (luke)
+1. [A380X/FMS] Fixed cruise preselected speed not updating during climb phase - @BravoMike99 (bruno_pt99)
 
 ## 2024.1.0
 
