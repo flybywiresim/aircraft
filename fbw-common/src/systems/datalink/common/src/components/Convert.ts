@@ -6,8 +6,8 @@
  * Wraps text into lines of at most maxLength characters.
  * @param text the text to wrap
  * @param maxLength the maximum line length
- * @param keepLineBreaks when true, a line break in the text starts a new line and slashes are kept,
- * so a received telex keeps the sender's layout. Otherwise line breaks are treated as spaces.
+ * @param keepLineBreaks when true, a line break in the text starts a new line and slashes are kept.
+ * Otherwise line breaks are treated as spaces.
  */
 export function wordWrap(text: string, maxLength: number, keepLineBreaks = false) {
   const result = [];
