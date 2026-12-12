@@ -13,7 +13,7 @@ use crate::{
 use serde::Serialize;
 use std::io::{prelude::*, Error};
 
-pub const INTERFACE_VERSION: u64 = 3200006;
+pub const INTERFACE_VERSION: u64 = 3200007;
 
 // A single FDR record
 #[derive(Serialize, Default)]

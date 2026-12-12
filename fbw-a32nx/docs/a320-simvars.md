@@ -323,10 +323,6 @@
     - Number (Knots)
     - The VAPP pilot entry if it exists or the VAPP calculated by the FMS.
 
-- A32NX_SPEEDS_MANAGED_PFD
-    - Number
-    - The managed speed target requested by the FMS in knots. 0 if invalid
-
 - A32NX_APU_EGT_CAUTION
     - `Arinc429Word<Celsius>`
     - The APU's exhaust gas temperature caution level, to be indicated in amber in the cockpit
@@ -1136,6 +1132,22 @@
 - A32NX_RIGHT_SLATS_POSITION_PERCENT
     - Percent
     - Indicates the angle of the right slats out of 27 degrees
+
+- A32NX_LEFT_FLAPS_ANIMATION_POSITION
+    - Number
+    - Provides the animation position for left flaps. It is a percentage of the FPPU position.
+
+- A32NX_RIGHT_FLAPS_ANIMATION_POSITION
+    - Number
+    - Provides the animation position for right flaps. It is a percentage of the FPPU position.
+
+- A32NX_LEFT_SLATS_ANIMATION_POSITION
+    - Number
+    - Provides the animation position for left slats. It is a percentage of the FPPU position.
+
+- A32NX_RIGHT_SLATS_ANIMATION_POSITION
+    - Number
+    - Provides the animation position for right slats. It is a percentage of the FPPU position.
 
 - A32NX_{side}_FLAPS_{number}_ANGLE
     - Degrees
@@ -2090,6 +2102,14 @@ In the variables below, {number} should be replaced with one item in the set: { 
     - Number
     - Indicates the preselect mach value, -1 if no value is preselected
     - Internal to FM/FG communication, other avionics should use the FG bus var
+
+- A32NX_SPEEDS_MANAGED_PFD
+    - Number
+    - The managed speed target requested by the FMS in knots. 0 if invalid
+
+- A32NX_FM_MACH_MODE_REQUESTED
+    - Boolean
+    - If mach mode is requested by the FMS. If false, speed mode is requested.
 
 ## Autothrust System
 
