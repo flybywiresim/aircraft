@@ -120,6 +120,13 @@ Always start an item with "1."; GitHub will number the rendered list automatical
 1. [EFB] Fixed local PDFs not displaying in EFB - @saschl
 1. [A380X/FLIGHT MODEL] Flight model fixes - @donstim (donbikes)
 1. [A32NX/FMS] Fix Vs1g for CONF 1+F and fix Vls for CONF 3 CG=>25%
+1. [A32NX/FCTL] Added new rotation law - @lukecologne (luke)
+1. [A32NX/FCTL] Added new FCDC outputs and moved F/CTL SD page to use FCDC data - @lukecologne (luke)
+1. [A32NX/FCTL] Improvements to the PFD lower area spoiler and THS indications - @lukecologne (luke)
+1. [ND] Added dashes for GS or TAS on ND when word is NCD - @eagle941 (pythonist)
+1. [FG] Disable manual switching between speed/mach mode in managed speed, force mode to FMS request - @lukecologne (luke)
+1. [FG] Enable selection of the LOC only mode when all RAs are failed - @lukecologne (luke)
+1. [A380X/FCTL] Add the Backup Control Module - @lukecologne (luke)
 1. [ATSU] Received telex messages keep their original line layout on the MCDU - @wimatte (Will-I-Am)
 
 ## 2024.1.0
