@@ -1,4 +1,4 @@
-// Copyright (c) 2025 FlyByWire Simulations
+// Copyright (c) 2025-2026 FlyByWire Simulations
 // SPDX-License-Identifier: GPL-3.0
 
 import { MathUtils } from '../../../../shared/src/MathUtils';
@@ -90,7 +90,7 @@ export class MsfsNearbyFacilityMonitor implements NearbyFacilityMonitor {
 
     for (const added of result.added) {
       const databaseId = MsfsNearbyFacilityMonitor.mapStructToDatabaseId(added);
-      this.facilityCache.get(databaseId).then((fac) => {
+      this.facilityCache.get(databaseId, added).then((fac) => {
         if (fac !== null) {
           this.onFacilityAdded(fac);
         } else {
