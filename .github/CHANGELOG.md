@@ -125,6 +125,9 @@ Always start an item with "1."; GitHub will number the rendered list automatical
 1. [A32NX/FCTL] Improvements to the PFD lower area spoiler and THS indications - @lukecologne (luke)
 1. [ND] Added dashes for GS or TAS on ND when word is NCD - @eagle941 (pythonist)
 1. [A32NX/FMS] Limited THR RED/ACC and ENG OUT ACC entries to the maximum certified altitude - @shinji1100
+1. [FG] Disable manual switching between speed/mach mode in managed speed, force mode to FMS request - @lukecologne (luke)
+1. [FG] Enable selection of the LOC only mode when all RAs are failed - @lukecologne (luke)
+1. [A380X/FCTL] Add the Backup Control Module - @lukecologne (luke)
 
 ## 2024.1.0
 
