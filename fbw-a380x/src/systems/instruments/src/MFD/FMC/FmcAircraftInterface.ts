@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0
 
 import {
+  ClockEvents,
   ConsumerSubject,
   EventBus,
   GameStateProvider,
@@ -50,6 +51,7 @@ import { FcuEfisCpBusEvents } from '@shared/publishers/EfisCpBusPublisher';
 import { PrimChoiceProvider } from '@shared/publishers/PrimChoiceProvider';
 import { PrimFgBusBaseEvents } from '@shared/publishers/PrimFgPublisher';
 import { qnhToMillibar } from '../shared/QnhUtils';
+import { GuidanceToFmsEvents } from '@fmgc/events/GuidanceToFmsEvents';
 
 /**
  * Interface between FMS and rest of aircraft through SimVars and ARINC values (mostly data being sent here)
@@ -291,6 +293,24 @@ export class FmcAircraftInterface {
     'DISABLED',
   );
 
+  private readonly zuluTime = ConsumerSubject.create(this.bus.getSubscriber<ClockEvents>().on('simTime'), null);
+
+  private readonly primSelectedSpeed = Arinc429LocalVarConsumerSubject.create(
+    this.bus.getSubscriber<PrimFgBusBaseEvents>().on('prim_selected_speed'),
+  );
+
+  private readonly selectedSpeed = MappedSubject.create(
+    ([primSelectedSpeed, fgWord4]) => {
+      return fgWord4.bitValueOr(18, false) ? primSelectedSpeed.valueOr(null) : null;
+    },
+    this.primSelectedSpeed,
+    this.masterPrimFgWord5,
+  );
+
+  private readonly trueRefSelected = this.masterPrimFgWord5.map((v) => v.bitValueOr(13, false));
+
+  private readonly managedSpeedActive = this.masterPrimFgWord5.map((v) => v.bitValueOr(17, null));
+
   constructor(
     private bus: EventBus,
     private fmc: FlightManagementComputer,
@@ -460,6 +480,15 @@ export class FmcAircraftInterface {
         if (v) {
           this.fmc.handleFcuVSKnob(this.onStepClimbDescent.bind(this));
         }
+      }),
+      this.trueRefSelected.sub((v) => {
+        this.bus.getPublisher<GuidanceToFmsEvents>().pub('true_heading_selected', v);
+      }),
+      this.selectedSpeed.sub((v) => {
+        this.bus.getPublisher<GuidanceToFmsEvents>().pub('fg_selected_speed', v);
+      }),
+      this.managedSpeedActive.sub((v) => {
+        this.bus.getPublisher<GuidanceToFmsEvents>().pub('managed_speed_active', v ?? false);
       }),
     );
     // Simvar subs
@@ -1834,6 +1863,10 @@ export class FmcAircraftInterface {
   }
 
   isAirspeedManaged(): boolean | null {
-    return this.masterPrimFgWord5.get().bitValueOr(17, null);
+    return this.managedSpeedActive.get();
+  }
+
+  getTime(): number | null {
+    return this.zuluTime.get();
   }
 }

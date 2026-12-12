@@ -3,8 +3,8 @@
 
 import {
   ComponentProps,
-  DisplayComponent,
   FSComponent,
+  LifecycleComponent,
   Subject,
   Subscribable,
   SubscribableMapFunctions,
@@ -42,7 +42,7 @@ export interface ButtonProps extends ComponentProps {
 /*
  * Button for MFD pages. If menuItems is set, a dropdown menu will be displayed when button is clicked
  */
-export class Button extends DisplayComponent<ButtonProps> {
+export class Button extends LifecycleComponent<ButtonProps> {
   // Make sure to collect all subscriptions here, otherwise page navigation doesn't work.
   private readonly subs = [] as Subscription[];
 
@@ -281,11 +281,7 @@ export class Button extends DisplayComponent<ButtonProps> {
 
   public render(): VNode {
     return (
-      <div
-        class="mfd-dropdown-container"
-        ref={this.topRef}
-        style={this.props.containerStyle ? this.props.containerStyle : ''}
-      >
+      <div class="mfd-dropdown-container" ref={this.topRef} style={this.props.containerStyle ?? ''}>
         <span
           ref={this.buttonRef}
           class="mfd-button"
@@ -296,7 +292,11 @@ export class Button extends DisplayComponent<ButtonProps> {
               <span class="mfd-fms-fpln-button-dropdown-label">{this.props.label}</span>
               <span class="mfd-fms-fpln-button-dropdown-arrow">
                 <TriangleUp
-                  class={{ hidden: this.menuOpensUpwards.map(SubscribableMapFunctions.not()) }}
+                  class={{
+                    hidden: this.menuOpensUpwards
+                      .map(SubscribableMapFunctions.not())
+                      .withLifecycle(this.defaultLifecycle),
+                  }}
                   color={this.arrowColour}
                 />
                 <TriangleDown class={{ hidden: this.menuOpensUpwards }} color={this.arrowColour} />
