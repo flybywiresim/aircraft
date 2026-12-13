@@ -30,6 +30,14 @@ import {
   Waypoint,
   MagVar,
   Arinc429Register,
+  TakeoffPerformanceUplink,
+  TakeoffPerformanceUplinkEvents,
+  TakeoffPerformanceUplinkState,
+  TakeoffUplinkValidationError,
+  formatTakeoffUplinkAocSlip,
+  isTakeoffUplinkWeightStale,
+  normalizeRunwayIdent,
+  validateTakeoffPerformanceUplink,
 } from '@flybywiresim/fbw-sdk';
 import { A32NX_Util } from '../../../../shared/src/A32NX_Util';
 import { EfisInterface } from '@fmgc/efis/EfisInterface';
@@ -54,7 +62,7 @@ import { FmgcFlightPhase } from '@shared/flightphase';
 import { CompanyRoute } from '@simbridge/index';
 import { Keypad } from './A320_Neo_CDU_Keypad';
 import { FmsClient } from '@atsu/fmsclient';
-import { AtsuStatusCodes } from '@datalink/common';
+import { AtsuMessageDirection, AtsuStatusCodes, FreetextMessage } from '@datalink/common';
 import { A320_Neo_CDU_MainDisplay } from './A320_Neo_CDU_MainDisplay';
 import { FmsDisplayInterface } from '@fmgc/flightplanning/interface/FmsDisplayInterface';
 import { FmsError, FmsErrorType } from '@fmgc/FmsError';
@@ -252,6 +260,11 @@ export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInte
 
   // ATSU data
   public atsu?: FmsClient;
+  private static readonly TAKEOFF_UPLINK_DELAY_MS = 2500;
+  private pendingTakeoffUplink: TakeoffPerformanceUplink | null = null;
+  private insertedTakeoffUplink: TakeoffPerformanceUplink | null = null;
+  private takeoffUplinkStaleNotified = false;
+  private takeoffUplinkDelayTimeout: ReturnType<typeof setTimeout> | null = null;
   public holdSpeedTarget = undefined;
   public holdIndex = 0;
   public holdDecelReached = false;
@@ -632,6 +645,10 @@ export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInte
         const pd = this.flightPlanService.hasActive ? this.flightPlanService.active.performanceData : null;
         this.updateTowerHeadwind(pd?.approachWindMagnitude.get() ?? null, pd?.approachWindDirection.get() ?? null, v);
       }),
+      this.bus
+        .getSubscriber<TakeoffPerformanceUplinkEvents>()
+        .on('a32nx_to_perf_uplink_send')
+        .handle((uplink) => this.handleIncomingTakeoffUplink(uplink)),
     );
   }
 
@@ -715,6 +732,7 @@ export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInte
     this.toSpeedsNotInserted = false;
     this.toSpeedsTooLow = false;
     this.vSpeedDisagree = false;
+    this.clearTakeoffUplinkState();
     this.setManagedSpeedMessageActive = false;
     this.perfClbPredToAltitudePilot = undefined;
     this.perfDesPredToAltitudePilot = undefined;
@@ -4153,6 +4171,16 @@ export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInte
       if (toRunway === this.toRunway) {
         return;
       }
+      if (
+        this.insertedTakeoffUplink &&
+        normalizeRunwayIdent(toRunway) !== normalizeRunwayIdent(this.insertedTakeoffUplink.runwayIdent)
+      ) {
+        this.takeoffUplinkStaleNotified = true;
+        this.publishTakeoffUplinkState({ status: 'STALE', uplinkId: this.insertedTakeoffUplink.id });
+        if (!this.toRunway) {
+          this.addMessageToQueue(NXSystemMessages.checkToData);
+        }
+      }
       if (this.toRunway) {
         this.toRunway = toRunway;
         this._toFlexChecked = !Number.isFinite(activePlan.performanceData.flexTakeoffTemperature.get());
@@ -5264,6 +5292,19 @@ export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInte
 
     computations.takeoffWeight = fob !== undefined ? zfw + fob - plan.performanceData.taxiFuel.get() : null;
 
+    if (
+      forPlan === FlightPlanIndex.Active &&
+      this.insertedTakeoffUplink &&
+      !this.takeoffUplinkStaleNotified &&
+      this.flightPhaseManager.phase < FmgcFlightPhase.Takeoff &&
+      computations.takeoffWeight !== null &&
+      isTakeoffUplinkWeightStale(this.insertedTakeoffUplink.towKg, computations.takeoffWeight * 1000)
+    ) {
+      this.takeoffUplinkStaleNotified = true;
+      this.addMessageToQueue(NXSystemMessages.checkToData);
+      this.publishTakeoffUplinkState({ status: 'STALE', uplinkId: this.insertedTakeoffUplink.id });
+    }
+
     return computations;
   }
 
@@ -5734,6 +5775,156 @@ export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInte
       (this.unconfirmedV1Speed || this.unconfirmedVRSpeed || this.unconfirmedV2Speed || !this._toFlexChecked) &&
       this.flightPhaseManager.phase < FmgcFlightPhase.Takeoff
     );
+  }
+
+  public trySetTakeoffShift(s: string, forPlan: FlightPlanIndex): boolean {
+    const plan = this.flightPlanService.has(forPlan) ? this.flightPlanService.get(forPlan) : null;
+    if (this.isTakeoffFieldUpdateNotAllowed(plan, plan?.performanceData.takeoffShift.get())) {
+      this.setScratchpadMessage(NXSystemMessages.notAllowed);
+      return false;
+    }
+
+    if (s === Keypad.clrValue) {
+      plan.setPerformanceData('takeoffShift', null);
+      return true;
+    }
+
+    const value = parseInt(s, 10);
+    if (!Number.isFinite(value) || !/^\d{1,4}$/.test(s)) {
+      this.setScratchpadMessage(NXSystemMessages.formatError);
+      return false;
+    }
+    if (value < 0 || value > 9999) {
+      this.setScratchpadMessage(NXSystemMessages.entryOutOfRange);
+      return false;
+    }
+
+    plan.setPerformanceData('takeoffShift', value);
+    return true;
+  }
+
+  public getPendingTakeoffUplink(): TakeoffPerformanceUplink | null {
+    return this.pendingTakeoffUplink;
+  }
+
+  public hasPendingTakeoffUplink(): boolean {
+    return this.pendingTakeoffUplink !== null;
+  }
+
+  public rejectTakeoffUplink(): void {
+    const uplinkId = this.pendingTakeoffUplink?.id;
+    this.pendingTakeoffUplink = null;
+    this.removeMessageFromQueue(NXSystemMessages.toDataUplink.text);
+    this.publishTakeoffUplinkState({ status: 'IDLE', uplinkId });
+  }
+
+  public tryInsertTakeoffUplink(forPlan: FlightPlanIndex): boolean {
+    const uplink = this.pendingTakeoffUplink;
+    const plan = this.flightPlanService.has(forPlan) ? this.flightPlanService.get(forPlan) : null;
+    if (!uplink || !plan) {
+      this.setScratchpadMessage(NXSystemMessages.notAllowed);
+      return false;
+    }
+
+    const validation = validateTakeoffPerformanceUplink(uplink, {
+      isPreflightPhase: this.flightPhaseManager.phase < FmgcFlightPhase.Takeoff,
+      originAirportIcao: plan.originAirport?.ident,
+      originRunwayIdent: plan.originRunway?.ident,
+    });
+
+    if (!validation.valid) {
+      switch (validation.reason) {
+        case TakeoffUplinkValidationError.NotAllowedInFlightPhase:
+          this.setScratchpadMessage(NXSystemMessages.notAllowed);
+          break;
+        case TakeoffUplinkValidationError.AirportMismatch:
+        case TakeoffUplinkValidationError.RunwayMismatch:
+          this.setScratchpadMessage(NXSystemMessages.rwyToDataMismatch);
+          break;
+        default:
+          this.setScratchpadMessage(NXSystemMessages.entryOutOfRange);
+          break;
+      }
+      return false;
+    }
+
+    this.setV1Speed(uplink.v1, forPlan);
+    this.setVrSpeed(uplink.vr, forPlan);
+    this.setV2Speed(uplink.v2, forPlan);
+    if (forPlan === FlightPlanIndex.Active) {
+      this.unconfirmedV1Speed = undefined;
+      this.unconfirmedVRSpeed = undefined;
+      this.unconfirmedV2Speed = undefined;
+    }
+
+    this.setTakeoffFlaps(uplink.flapsConfig, forPlan);
+    this.setTakeoffTrim(uplink.thsTrim, forPlan);
+
+    // Match setPerfTOFlexTemp's 0 -> 0.1 sentinel convention so flex 0°C is distinguished from unset.
+    const flexValue = uplink.flexTempC !== null ? (uplink.flexTempC === 0 ? 0.1 : uplink.flexTempC) : null;
+    this.flightPlanService.setPerformanceData('flexTakeoffTemperature', flexValue, forPlan);
+    if (forPlan === FlightPlanIndex.Active) {
+      this._toFlexChecked = true;
+    }
+
+    plan.setPerformanceData('takeoffShift', uplink.toShiftMeters);
+
+    this.removeMessageFromQueue(NXSystemMessages.checkToData.text);
+    this.removeMessageFromQueue(NXSystemMessages.toDataUplink.text);
+
+    this.insertedTakeoffUplink = uplink;
+    this.takeoffUplinkStaleNotified = false;
+    this.pendingTakeoffUplink = null;
+    this.publishTakeoffUplinkState({ status: 'INSERTED', uplinkId: uplink.id });
+
+    return true;
+  }
+
+  private handleIncomingTakeoffUplink(uplink: TakeoffPerformanceUplink): void {
+    if (this.takeoffUplinkDelayTimeout !== null) {
+      clearTimeout(this.takeoffUplinkDelayTimeout);
+      this.takeoffUplinkDelayTimeout = null;
+    }
+
+    this.publishTakeoffUplinkState({ status: 'PENDING', uplinkId: uplink.id });
+    this.takeoffUplinkDelayTimeout = setTimeout(() => {
+      this.takeoffUplinkDelayTimeout = null;
+      this.receiveTakeoffUplink(uplink);
+    }, FMCMainDisplay.TAKEOFF_UPLINK_DELAY_MS);
+  }
+
+  private receiveTakeoffUplink(uplink: TakeoffPerformanceUplink): void {
+    this.pendingTakeoffUplink = uplink;
+    this.publishTakeoffUplinkState({ status: 'READY', uplinkId: uplink.id });
+
+    this.addMessageToQueue(NXSystemMessages.toDataUplink, () => this.pendingTakeoffUplink?.id !== uplink.id);
+
+    if (this.atsu) {
+      const aocMessage = new FreetextMessage();
+      aocMessage.Direction = AtsuMessageDirection.Uplink;
+      aocMessage.Station = uplink.airportIcao || 'TO PERF';
+      aocMessage.Message = formatTakeoffUplinkAocSlip(uplink);
+      this.atsu.registerMessages([aocMessage]);
+    }
+
+    if (this.mcdu?.page?.Current === this.mcdu?.page?.PerformancePageTakeoff) {
+      CDUPerformancePage.ShowTAKEOFFPage(this.mcdu, FlightPlanIndex.Active);
+    }
+  }
+
+  private clearTakeoffUplinkState(): void {
+    if (this.takeoffUplinkDelayTimeout !== null) {
+      clearTimeout(this.takeoffUplinkDelayTimeout);
+      this.takeoffUplinkDelayTimeout = null;
+    }
+    this.pendingTakeoffUplink = null;
+    this.insertedTakeoffUplink = null;
+    this.takeoffUplinkStaleNotified = false;
+    this.publishTakeoffUplinkState({ status: 'IDLE' });
+  }
+
+  private publishTakeoffUplinkState(state: TakeoffPerformanceUplinkState): void {
+    this.bus.getPublisher<TakeoffPerformanceUplinkEvents>().pub('a32nx_to_perf_uplink_state', state, true, false);
   }
 
   private isVspeedUpdateNotAllowed(flightplan: FlightPlan, currentValue: number | null, input: string) {

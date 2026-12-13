@@ -382,6 +382,8 @@ export class FmsClient implements Instrument {
       messages[0].Type === AtsuMessageType.TAF
     ) {
       this.publisher.pub('aocRegisterWeatherMessages', messages as WeatherMessage[], true, false);
+    } else if (messages[0].Type === AtsuMessageType.Freetext) {
+      this.publisher.pub('aocRegisterFreetextMessages', messages as FreetextMessage[], true, false);
     }
   }
 

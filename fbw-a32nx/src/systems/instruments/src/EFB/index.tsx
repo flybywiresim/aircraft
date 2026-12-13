@@ -27,6 +27,7 @@ render(
         takeoff: new A320251NTakeoffPerformanceCalculator(),
         landing: new A320251NLandingCalculator(),
       },
+      takeoffUplinkEnabled: true,
       pushbackPage: {
         turnIndicatorTuningDefault: 1.35,
       },

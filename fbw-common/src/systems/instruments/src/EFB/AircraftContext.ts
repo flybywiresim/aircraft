@@ -64,6 +64,8 @@ interface ThrottleOptions {
 }
 interface AircraftEfbContext {
   performanceCalculators: PerformanceCalculators;
+  /** Whether this aircraft supports pushing takeoff performance data to the MCDU via AOC uplink. */
+  takeoffUplinkEnabled?: boolean;
   pushbackPage: PushbackPage;
   settingsPages: SettingsPages;
   /** File containing critical file hashes to be checked for integrity. */

@@ -100,11 +100,13 @@ export const NXSystemMessages = {
   notInDatabase: new TypeIMessage('NOT IN DATABASE'),
   onlySpdEntryAllowed: new TypeIMessage('ONLY SPD ENTRY ALLOWED'),
   rwyLsMismatch: new TypeIIMessage('RWY/LS MISMATCH', true),
+  rwyToDataMismatch: new TypeIMessage('RWY/TO DATA MISMATCH', true),
   selectDesiredSystem: new TypeIMessage('SELECT DESIRED SYSTEM'), // FIXME move out of FMS (is part of MCDU itself)
   setHoldSpeed: new TypeIIMessage('SET HOLD SPEED'),
   setManagedSpeed: new TypeIIMessage('SET MANAGED SPEED'),
   spdLimExceeded: new TypeIIMessage('SPD LIM EXCEEDED', true),
   systemBusy: new TypeIMessage('SYSTEM BUSY-TRY LATER'), // FIXME move out of FMS
+  toDataUplink: new TypeIIMessage('TO DATA UPLINK'),
   toSpeedTooLow: new TypeIIMessage('TO SPEEDS TOO LOW', true),
   uplinkInsertInProg: new TypeIIMessage('UPLINK INSERT IN PROG'),
   usingCostIndex: new TypeIMessage('USING COST INDEX: NNN', false, 'NNN'),

@@ -4,7 +4,7 @@
 
 /* eslint-disable max-len */
 
-import React, { FC, useContext, useState } from 'react';
+import React, { FC, useContext, useEffect, useRef, useState } from 'react';
 import {
   Units,
   MetarParserType,
@@ -15,11 +15,15 @@ import {
   TakeoffAntiIceSetting,
   LineupAngle,
   MathUtils,
+  TakeoffPerformanceUplinkEvents,
+  TakeoffPerformanceUplinkStatus,
+  buildTakeoffPerformanceUplink,
 } from '@flybywiresim/fbw-sdk-react';
 import { toast } from 'react-toastify';
-import { Calculator, CloudArrowDown, Trash } from 'react-bootstrap-icons';
+import { Calculator, CloudArrowDown, CloudArrowUp, Trash } from 'react-bootstrap-icons';
 import { getAirportMagVar, getRunways } from '../Data/Runways';
 import { t } from '../../Localization/translation';
+import { useEventBus } from '../../Efb';
 import { TooltipWrapper } from '../../UtilComponents/TooltipWrapper';
 import { PromptModal, useModals } from '../../UtilComponents/Modals/Modals';
 import { SimpleInput } from '../../UtilComponents/Form/SimpleInput/SimpleInput';
@@ -56,9 +60,33 @@ const Label: FC<LabelProps> = ({ text, className, children }) => (
 export const TakeoffWidget = () => {
   const dispatch = useAppDispatch();
 
-  const calculators = useContext(AircraftContext).performanceCalculators;
+  const aircraftContext = useContext(AircraftContext);
+  const calculators = aircraftContext.performanceCalculators;
+  const takeoffUplinkEnabled = !!aircraftContext.takeoffUplinkEnabled;
+  const eventBus = useEventBus();
 
   const [autoFillSource, setAutoFillSource] = useState<'METAR' | 'OFP'>('OFP');
+  const [uplinkStatus, setUplinkStatus] = useState<TakeoffPerformanceUplinkStatus>('IDLE');
+  const lastSentUplinkIdRef = useRef<string | undefined>(undefined);
+
+  useEffect(() => {
+    if (!takeoffUplinkEnabled || !eventBus) {
+      return undefined;
+    }
+
+    const sub = eventBus
+      .getSubscriber<TakeoffPerformanceUplinkEvents>()
+      .on('a32nx_to_perf_uplink_state')
+      .handle((state) => {
+        if (!state.uplinkId || state.uplinkId === lastSentUplinkIdRef.current) {
+          setUplinkStatus(state.status);
+        }
+      });
+
+    return () => {
+      sub.destroy();
+    };
+  }, [eventBus, takeoffUplinkEnabled]);
 
   const { usingMetric: usingMetricPinProg } = Units;
 
@@ -220,6 +248,10 @@ export const TakeoffWidget = () => {
   };
 
   const clearResult = () => {
+    if (uplinkStatus !== 'IDLE') {
+      setUplinkStatus('IDLE');
+      lastSentUplinkIdRef.current = undefined;
+    }
     if (result === undefined) {
       return;
     }
@@ -228,6 +260,52 @@ export const TakeoffWidget = () => {
         result: undefined,
       }),
     );
+  };
+
+  const canSendToMcdu =
+    takeoffUplinkEnabled &&
+    result !== undefined &&
+    result.error === TakeoffPerfomanceError.None &&
+    isValidIcao(icao) &&
+    selectedRunway !== undefined;
+
+  const handleSendToMcdu = (): void => {
+    if (!canSendToMcdu || !eventBus || !selectedRunway || !result || !icao) {
+      return;
+    }
+
+    const uplinkId = `${Date.now()}-${Math.floor(Math.random() * 10000)}`;
+    const uplink = buildTakeoffPerformanceUplink({
+      id: uplinkId,
+      airportIcao: icao,
+      runwayIdent: selectedRunway.ident,
+      toShiftMeters: takeoffShift,
+      result,
+    });
+
+    if (!uplink) {
+      return;
+    }
+
+    lastSentUplinkIdRef.current = uplinkId;
+    setUplinkStatus('PENDING');
+    eventBus.getPublisher<TakeoffPerformanceUplinkEvents>().pub('a32nx_to_perf_uplink_send', uplink, true, false);
+    toast.info(t('Performance.Takeoff.UplinkSentToast'));
+  };
+
+  const getSendToMcduLabel = (): string => {
+    switch (uplinkStatus) {
+      case 'PENDING':
+        return t('Performance.Takeoff.UplinkPending');
+      case 'READY':
+        return t('Performance.Takeoff.UplinkReady');
+      case 'INSERTED':
+        return t('Performance.Takeoff.UplinkInserted');
+      case 'STALE':
+        return t('Performance.Takeoff.UplinkStale');
+      default:
+        return t('Performance.Takeoff.SendToMcdu');
+    }
   };
 
   const syncValuesWithApiMetar = async (icao: string): Promise<void> => {
@@ -475,6 +553,8 @@ export const TakeoffWidget = () => {
   };
 
   const handleClearInputs = (): void => {
+    setUplinkStatus('IDLE');
+    lastSentUplinkIdRef.current = undefined;
     dispatch(clearTakeoffValues());
   };
 
@@ -1077,6 +1157,18 @@ export const TakeoffWidget = () => {
                 <Calculator size={26} />
                 <p className="font-bold text-current">{t('Performance.Takeoff.Calculate')}</p>
               </button>
+              {takeoffUplinkEnabled && (
+                <TooltipWrapper text={!canSendToMcdu ? t('Performance.Takeoff.UplinkTooltipDisabled') : undefined}>
+                  <button
+                    onClick={canSendToMcdu ? handleSendToMcdu : undefined}
+                    className={`flex w-full flex-row items-center justify-center space-x-4 rounded-md border-2 border-theme-highlight bg-theme-body py-2 text-theme-highlight outline-none transition duration-100 ${!canSendToMcdu ? 'cursor-not-allowed opacity-50' : 'hover:bg-theme-highlight hover:text-theme-body'}`}
+                    type="button"
+                  >
+                    <CloudArrowUp size={26} />
+                    <p className="font-bold text-current">{getSendToMcduLabel()}</p>
+                  </button>
+                </TooltipWrapper>
+              )}
               <button
                 onClick={handleClearInputs}
                 className="flex w-full flex-row items-center justify-center space-x-4 rounded-md border-2 border-utility-red bg-utility-red py-2 text-theme-body outline-none hover:bg-theme-body hover:text-utility-red"

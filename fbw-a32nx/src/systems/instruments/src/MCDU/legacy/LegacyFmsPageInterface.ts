@@ -13,6 +13,7 @@ import {
   Fix,
   IlsNavaid,
   NdbNavaid,
+  TakeoffPerformanceUplink,
   TerminalNdbNavaid,
   VhfNavaid,
 } from '@flybywiresim/fbw-sdk';
@@ -177,6 +178,7 @@ interface LegacyFmsPageFmsInterface extends FmsDataInterface, FmsDisplayInterfac
   trySetThrustReductionAccelerationAltitudeGoaround(s: string, forPlan: FlightPlanIndex): Promise<boolean>;
   trySetEngineOutAccelerationAltitudeGoaround(s: string, forPlan: FlightPlanIndex): Promise<boolean>;
   trySetFlapsTHS(s: string, forPlan: FlightPlanIndex): boolean;
+  trySetTakeoffShift(s: string, forPlan: FlightPlanIndex): boolean;
   setPerfTOFlexTemp(s: string, forPlan: FlightPlanIndex): boolean;
   getOriginTransitionAltitude(): number | undefined;
   getDestinationTransitionLevel(): number | undefined;
@@ -231,6 +233,10 @@ interface LegacyFmsPageFmsInterface extends FmsDataInterface, FmsDisplayInterfac
   isCostIndexModificationDisabled(plan: FlightPlan): boolean;
   confirmTakeoffData(): void;
   shouldShowConfirmTakeoffData(forPlan: FlightPlanIndex): boolean;
+  getPendingTakeoffUplink(): TakeoffPerformanceUplink | null;
+  hasPendingTakeoffUplink(): boolean;
+  tryInsertTakeoffUplink(forPlan: FlightPlanIndex): boolean;
+  rejectTakeoffUplink(): void;
 
   flightPlanService: FlightPlanService;
   navigationDatabase: NavigationDatabase;

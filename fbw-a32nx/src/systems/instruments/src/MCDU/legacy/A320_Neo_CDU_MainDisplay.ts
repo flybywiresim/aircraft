@@ -195,6 +195,7 @@ export class A320_Neo_CDU_MainDisplay
     ATCMessageModifyUM131: 84,
     ATCContactRequest: 85,
     RTAPage: 86,
+    PerformancePageTakeoffUplink: 87,
   };
 
   private mcduServerClient?: McduServerClient;

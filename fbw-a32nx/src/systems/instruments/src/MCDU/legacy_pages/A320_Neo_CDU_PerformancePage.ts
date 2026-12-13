@@ -5,6 +5,7 @@
 import { ApproachUtils, NXUnits, RunwayUtils, ApproachType } from '@flybywiresim/fbw-sdk';
 import { FmgcFlightPhase } from '@shared/flightphase';
 import { CDUStepAltsPage } from './A320_Neo_CDU_StepAltsPage';
+import { CDUUplinkToDataPage } from './A320_Neo_CDU_UplinkToDataPage';
 import { NXFictionalMessages, NXSystemMessages } from '../messages/NXSystemMessages';
 import { Keypad } from '../legacy/A320_Neo_CDU_Keypad';
 import { LegacyFmsPageInterface } from '../legacy/LegacyFmsPageInterface';
@@ -270,8 +271,19 @@ export class CDUPerformancePage {
     // takeoff shift
     let toShiftCell = '{inop}----{end}\xa0';
     if (hasOrigin && hasRunway) {
-      toShiftCell = '{inop}{small}[M]{end}[\xa0\xa0]*{end}';
-      // TODO store and show TO SHIFT
+      const toShift = targetPlan.performanceData.takeoffShift.get();
+      if (toShift !== null && Number.isFinite(toShift)) {
+        toShiftCell = `{small}[M]{end}${toShift.toFixed(0)}[color]${phaseDependantFieldsColor}`;
+      } else {
+        toShiftCell = '{small}[M]{end}[\xa0\xa0]*[color]cyan';
+      }
+      mcdu.onRightInput[1] = (value, scratchpadCallback) => {
+        if (mcdu.trySetTakeoffShift(value, forPlan)) {
+          CDUPerformancePage.ShowTAKEOFFPage(mcdu, forPlan);
+        } else {
+          scratchpadCallback();
+        }
+      };
     }
 
     // flaps / trim horizontal stabilizer
@@ -364,6 +376,16 @@ export class CDUPerformancePage {
       eoClrText = '';
     }
 
+    const hasPendingTakeoffUplink = isActivePlan && mcdu.hasPendingTakeoffUplink();
+    const uplinkLabel = hasPendingTakeoffUplink ? '\xa0UPLINK[color]cyan' : '\xa0UPLINK[color]inop';
+    const uplinkCell = hasPendingTakeoffUplink ? '<TO DATA[color]cyan' : '<TO DATA[color]inop';
+    if (hasPendingTakeoffUplink) {
+      mcdu.leftInputDelay[5] = () => mcdu.getDelaySwitchPage();
+      mcdu.onLeftInput[5] = () => {
+        CDUUplinkToDataPage.ShowPage(mcdu, forPlan);
+      };
+    }
+
     const titleCell = `${titlePrefix}TAKE\xa0OFF\xa0RWY\xa0{green}${runway.padStart(3, '\xa0')}{end}\xa0\xa0\xa0\xa0[color]${titleColor}`;
 
     mcdu.setTemplate([
@@ -378,8 +400,8 @@ export class CDUPerformancePage {
       [`{cyan}${transAltCell}{end}`, flexTakeOffTempCell],
       ['THR\xa0RED/ACC', 'ENG\xa0OUT\xa0ACC'],
       [`{${altitudeColour}}${thrRedAcc}{end}`, `{${altitudeColour}}${engOutAcc}{end}`],
-      ['\xa0UPLINK[color]inop', next],
-      ['<TO DATA[color]inop', nextPhase],
+      [uplinkLabel, next],
+      [uplinkCell, nextPhase],
     ]);
   }
   static ShowCLBPage(mcdu: LegacyFmsPageInterface, forPlan: FlightPlanIndex, confirmAppr = false) {
