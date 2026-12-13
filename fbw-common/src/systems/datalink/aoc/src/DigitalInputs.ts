@@ -147,6 +147,11 @@ export class DigitalInputs {
         this.callbacks.registerMessages(messages);
       }
     });
+    this.subscriber.on('aocRegisterTakeoffPerformanceMessages').handle((messages) => {
+      if (this.callbacks.registerMessages !== null) {
+        this.callbacks.registerMessages(messages);
+      }
+    });
     this.subscriber.on('aocRegisterWeatherMessages').handle((messages) => {
       if (this.callbacks.registerMessages !== null) {
         this.callbacks.registerMessages(messages);

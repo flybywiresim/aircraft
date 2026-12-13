@@ -5,6 +5,7 @@ import {
   AtsuStatusCodes,
   AtisType,
   FreetextMessage,
+  TakeoffPerformanceMessage,
   WeatherMessage,
   WindUplinkMessage,
   WindRequestMessage,
@@ -21,6 +22,7 @@ export interface AocFmsMessages {
 
   aocResynchronizeWeatherMessage: WeatherMessage;
   aocResynchronizeFreetextMessage: FreetextMessage;
+  aocResynchronizeTakeoffPerformanceMessage: TakeoffPerformanceMessage;
   // FIXME when sending the object via the event bus, the prototype is lost, so AtsuMessage methods are not available anymores
   aocPrintMessage: string;
   aocDeleteMessage: number;
@@ -34,6 +36,7 @@ export interface FmsAocMessages {
   aocRequestWeather: { icaos: string[]; requestMetar: boolean; requestId: number };
   aocRegisterWeatherMessages: WeatherMessage[];
   aocRegisterFreetextMessages: FreetextMessage[];
+  aocRegisterTakeoffPerformanceMessages: TakeoffPerformanceMessage[];
   aocMessageRead: number;
   aocRemoveMessage: number;
   aocRequestWinds: WindRequestMessage & { requestId: number };

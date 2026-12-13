@@ -20,6 +20,7 @@ import {
   buildTakeoffPerformanceUplink,
 } from '@flybywiresim/fbw-sdk-react';
 import { toast } from 'react-toastify';
+import { v4 as uuidv4 } from 'uuid';
 import { Calculator, CloudArrowDown, CloudArrowUp, Trash } from 'react-bootstrap-icons';
 import { getAirportMagVar, getRunways } from '../Data/Runways';
 import { t } from '../../Localization/translation';
@@ -274,7 +275,7 @@ export const TakeoffWidget = () => {
       return;
     }
 
-    const uplinkId = `${Date.now()}-${Math.floor(Math.random() * 10000)}`;
+    const uplinkId = uuidv4();
     const uplink = buildTakeoffPerformanceUplink({
       id: uplinkId,
       airportIcao: icao,

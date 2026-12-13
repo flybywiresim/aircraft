@@ -271,19 +271,8 @@ export class CDUPerformancePage {
     // takeoff shift
     let toShiftCell = '{inop}----{end}\xa0';
     if (hasOrigin && hasRunway) {
-      const toShift = targetPlan.performanceData.takeoffShift.get();
-      if (toShift !== null && Number.isFinite(toShift)) {
-        toShiftCell = `{small}[M]{end}${toShift.toFixed(0)}[color]${phaseDependantFieldsColor}`;
-      } else {
-        toShiftCell = '{small}[M]{end}[\xa0\xa0]*[color]cyan';
-      }
-      mcdu.onRightInput[1] = (value, scratchpadCallback) => {
-        if (mcdu.trySetTakeoffShift(value, forPlan)) {
-          CDUPerformancePage.ShowTAKEOFFPage(mcdu, forPlan);
-        } else {
-          scratchpadCallback();
-        }
-      };
+      toShiftCell = '{inop}{small}[M]{end}[\xa0\xa0]*{end}';
+      // TODO store and show TO SHIFT
     }
 
     // flaps / trim horizontal stabilizer

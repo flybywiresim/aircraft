@@ -16,6 +16,7 @@ import {
   DclMessage,
   FreetextMessage,
   OclMessage,
+  TakeoffPerformanceMessage,
   WeatherMessage,
   AutopilotData,
   DatalinkModeCode,
@@ -384,6 +385,8 @@ export class FmsClient implements Instrument {
       this.publisher.pub('aocRegisterWeatherMessages', messages as WeatherMessage[], true, false);
     } else if (messages[0].Type === AtsuMessageType.Freetext) {
       this.publisher.pub('aocRegisterFreetextMessages', messages as FreetextMessage[], true, false);
+    } else if (messages[0].Type === AtsuMessageType.TakeoffPerformance) {
+      this.publisher.pub('aocRegisterTakeoffPerformanceMessages', messages as TakeoffPerformanceMessage[], true, false);
     }
   }
 

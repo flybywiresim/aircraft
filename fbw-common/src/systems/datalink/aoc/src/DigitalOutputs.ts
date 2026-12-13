@@ -12,6 +12,7 @@ import {
   AtsuStatusCodes,
   FreetextMessage,
   SimVarSources,
+  TakeoffPerformanceMessage,
   WeatherMessage,
   WindRequestMessage,
   WindUplinkMessage,
@@ -165,6 +166,13 @@ export class DigitalOutputs {
   public resynchronizeAocMessage(message: AtsuMessage): void {
     if (message.Type === AtsuMessageType.Freetext) {
       this.publisher.pub('aocResynchronizeFreetextMessage', message as FreetextMessage, true, false);
+    } else if (message.Type === AtsuMessageType.TakeoffPerformance) {
+      this.publisher.pub(
+        'aocResynchronizeTakeoffPerformanceMessage',
+        message as TakeoffPerformanceMessage,
+        true,
+        false,
+      );
     } else {
       this.publisher.pub('aocResynchronizeWeatherMessage', message as WeatherMessage, true, false);
     }
