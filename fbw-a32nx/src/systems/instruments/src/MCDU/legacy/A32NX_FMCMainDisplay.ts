@@ -53,6 +53,7 @@ import { Navigation, SelectedNavaid } from '@fmgc/navigation/Navigation';
 import { FmgcFlightPhase } from '@shared/flightphase';
 import { CompanyRoute } from '@simbridge/index';
 import { Keypad } from './A320_Neo_CDU_Keypad';
+import { parseTakeoffShiftInput } from './TakeoffShiftUtils';
 import { FmsClient } from '@atsu/fmsclient';
 import { AtsuStatusCodes } from '@datalink/common';
 import { A320_Neo_CDU_MainDisplay } from './A320_Neo_CDU_MainDisplay';
@@ -5734,6 +5735,30 @@ export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInte
       (this.unconfirmedV1Speed || this.unconfirmedVRSpeed || this.unconfirmedV2Speed || !this._toFlexChecked) &&
       this.flightPhaseManager.phase < FmgcFlightPhase.Takeoff
     );
+  }
+
+  public trySetTakeoffShift(s: string, forPlan: FlightPlanIndex): boolean {
+    const plan = this.flightPlanService.has(forPlan) ? this.flightPlanService.get(forPlan) : null;
+    if (this.isTakeoffFieldUpdateNotAllowed(plan, plan?.performanceData.takeoffShift.get())) {
+      this.setScratchpadMessage(NXSystemMessages.notAllowed);
+      return false;
+    }
+
+    if (s === Keypad.clrValue) {
+      plan.setPerformanceData('takeoffShift', null);
+      return true;
+    }
+
+    const parsed = parseTakeoffShiftInput(s, plan?.originRunway?.length, Units.usingMetric);
+    if (!parsed.ok) {
+      this.setScratchpadMessage(
+        parsed.error === 'FORMAT_ERROR' ? NXSystemMessages.formatError : NXSystemMessages.entryOutOfRange,
+      );
+      return false;
+    }
+
+    plan.setPerformanceData('takeoffShift', parsed.valueMeters);
+    return true;
   }
 
   private isVspeedUpdateNotAllowed(flightplan: FlightPlan, currentValue: number | null, input: string) {

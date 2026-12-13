@@ -2,9 +2,10 @@
 //
 // SPDX-License-Identifier: GPL-3.0
 
-import { ApproachUtils, NXUnits, RunwayUtils, ApproachType } from '@flybywiresim/fbw-sdk';
+import { ApproachUtils, NXUnits, RunwayUtils, ApproachType, Units } from '@flybywiresim/fbw-sdk';
 import { FmgcFlightPhase } from '@shared/flightphase';
 import { CDUStepAltsPage } from './A320_Neo_CDU_StepAltsPage';
+import { formatTakeoffShiftCell } from '../legacy/TakeoffShiftUtils';
 import { NXFictionalMessages, NXSystemMessages } from '../messages/NXSystemMessages';
 import { Keypad } from '../legacy/A320_Neo_CDU_Keypad';
 import { LegacyFmsPageInterface } from '../legacy/LegacyFmsPageInterface';
@@ -270,8 +271,18 @@ export class CDUPerformancePage {
     // takeoff shift
     let toShiftCell = '{inop}----{end}\xa0';
     if (hasOrigin && hasRunway) {
-      toShiftCell = '{inop}{small}[M]{end}[\xa0\xa0]*{end}';
-      // TODO store and show TO SHIFT
+      toShiftCell = formatTakeoffShiftCell(
+        targetPlan.performanceData.takeoffShift.get(),
+        Units.usingMetric,
+        phaseDependantFieldsColor,
+      );
+      mcdu.onRightInput[1] = (value, scratchpadCallback) => {
+        if (mcdu.trySetTakeoffShift(value, forPlan)) {
+          CDUPerformancePage.ShowTAKEOFFPage(mcdu, forPlan);
+        } else {
+          scratchpadCallback();
+        }
+      };
     }
 
     // flaps / trim horizontal stabilizer
