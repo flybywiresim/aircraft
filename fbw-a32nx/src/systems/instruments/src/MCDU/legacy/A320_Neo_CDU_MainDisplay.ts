@@ -1,5 +1,5 @@
 // @ts-strict-ignore
-// Copyright (c) 2021-2023, 2025 FlyByWire Simulations
+// Copyright (c) 2021-2023, 2025-2026 FlyByWire Simulations
 // SPDX-License-Identifier: GPL-3.0
 
 import { NXDataStore, UpdateThrottler } from '@flybywiresim/fbw-sdk';
@@ -263,10 +263,12 @@ export class A320_Neo_CDU_MainDisplay
   public onOvfy = () => this.scratchpad.addChar('Δ');
   public onUnload = () => {};
 
-  public onPrevPage = () => {};
-  public onNextPage = () => {};
-  public onUp = () => {};
-  public onDown = () => {};
+  private readonly onUnallocatedSlewKey = () => this.setScratchpadMessage(NXSystemMessages.notAllowed);
+
+  public onPrevPage = this.onUnallocatedSlewKey;
+  public onNextPage = this.onUnallocatedSlewKey;
+  public onUp = this.onUnallocatedSlewKey;
+  public onDown = this.onUnallocatedSlewKey;
 
   constructor(bus: EventBus) {
     super(bus);
@@ -915,8 +917,8 @@ export class A320_Neo_CDU_MainDisplay
     this.onRightInput = [];
     this.leftInputDelay = [];
     this.rightInputDelay = [];
-    this.onPrevPage = () => {};
-    this.onNextPage = () => {};
+    this.onPrevPage = this.onUnallocatedSlewKey;
+    this.onNextPage = this.onUnallocatedSlewKey;
     this.pageUpdate = () => {};
     this.pageRedrawCallback = null;
     if (this.page.Current === this.page.MenuPage) {
@@ -925,8 +927,8 @@ export class A320_Neo_CDU_MainDisplay
     this.page.Current = this.page.Clear;
     this.setArrows(false, false, false, false);
     this.tryDeleteTimeout();
-    this.onUp = () => {};
-    this.onDown = () => {};
+    this.onUp = this.onUnallocatedSlewKey;
+    this.onDown = this.onUnallocatedSlewKey;
     this.updateRequest = false;
   }
 
