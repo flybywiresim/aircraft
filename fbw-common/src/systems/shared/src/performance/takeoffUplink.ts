@@ -9,8 +9,7 @@ import {
   TakeoffPerformanceResult,
 } from './takeoff';
 
-export interface TakeoffDataRequestMessage {
-  airportIcao: string;
+export interface TakeoffDataRunwayRequest {
   /** Runway identifier without "RW" or ICAO prefix (e.g. "27R"). */
   runwayIdent: string;
   /** Full published runway length in metres. */
@@ -23,6 +22,20 @@ export interface TakeoffDataRequestMessage {
   runwayElevationFt: number;
   /** Intersection takeoff shift in metres (0 when using full runway). */
   toShiftMeters: number;
+  /** Requested flap configuration (1, 2, or 3), or null for OPT (multi-config response). */
+  flapsConfig: 1 | 2 | 3 | null;
+  /** Whether air conditioning packs are ON. */
+  packsOn: boolean;
+  /** Anti-ice setting. */
+  antiIce: TakeoffAntiIceSetting;
+  /** Runway surface condition. */
+  runwayCondition: RunwayCondition;
+}
+
+export interface TakeoffDataRequestMessage {
+  airportIcao: string;
+  /** 1 or 2 runways requested by the flight crew (UPLINK TO DATA REQ 1/2 and 2/2). */
+  runways: TakeoffDataRunwayRequest[];
   /** Takeoff weight in kilograms. */
   towKg: number;
   /** Optional takeoff CG in % MAC. */
@@ -37,14 +50,6 @@ export interface TakeoffDataRequestMessage {
   oatC: number;
   /** Barometric pressure QNH in hPa. */
   qnhHpa: number;
-  /** Requested flap configuration (1, 2, or 3), or null for OPT (multi-config response). */
-  flapsConfig: 1 | 2 | 3 | null;
-  /** Whether air conditioning packs are ON. */
-  packsOn: boolean;
-  /** Anti-ice setting. */
-  antiIce: TakeoffAntiIceSetting;
-  /** Runway surface condition. */
-  runwayCondition: RunwayCondition;
 }
 
 export interface TakeoffDataUplinkOption {
@@ -75,7 +80,8 @@ export interface TakeoffDataUplinkMessage {
   id: string;
   timestampUtc: number;
   airportIcao: string;
-  runwayIdent: string;
+  /** Canonical runway idents included in the request (1 or 2). */
+  runwayIdents: string[];
   /** Up to 4 valid takeoff performance options computed by the ground station. */
   options: TakeoffDataUplinkOption[];
   /** Primary calculator error if no valid option could be computed. */
@@ -106,6 +112,7 @@ export interface TakeoffUplinkValidationResult {
 
 export const DEFAULT_TAKEOFF_UPLINK_WEIGHT_DRIFT_KG = 1000;
 export const MAX_TAKEOFF_UPLINK_OPTIONS = 4;
+export const MAX_TAKEOFF_REQUEST_RUNWAYS = 2;
 
 /**
  * Normalizes a runway identifier from FBW flight plan format ("EGLL27R"),
@@ -162,7 +169,9 @@ export function computeHeadwindComponent(
 }
 
 function buildOptionFromResult(
+  airportIcao: string,
   request: TakeoffDataRequestMessage,
+  rwy: TakeoffDataRunwayRequest,
   result: TakeoffPerformanceResult,
   headwindKts: number,
   conf: 1 | 2 | 3,
@@ -182,13 +191,13 @@ function buildOptionFromResult(
     !forceToga && result.flex !== undefined && Number.isFinite(result.flex) ? Math.round(result.flex) : null;
   const confLabel = conf === 1 ? 'CONF 1+F' : `CONF ${conf}`;
   const thrustLabel = flexTempC !== null ? 'FLEX' : 'TOGA';
-  const packsSuffix = packsOn === request.packsOn ? '' : packsOn ? ' PK ON' : ' PK OFF';
+  const packsSuffix = packsOn === rwy.packsOn ? '' : packsOn ? ' PK ON' : ' PK OFF';
 
   return {
     conditionLabel: `${confLabel} ${thrustLabel}${packsSuffix}`,
-    airportIcao: request.airportIcao.trim().toUpperCase(),
-    runwayIdent: normalizeRunwayIdent(request.runwayIdent),
-    toShiftMeters: request.toShiftMeters > 0 ? Math.round(request.toShiftMeters) : null,
+    airportIcao,
+    runwayIdent: normalizeRunwayIdent(rwy.runwayIdent),
+    toShiftMeters: rwy.toShiftMeters > 0 ? Math.round(rwy.toShiftMeters) : null,
     towKg: Math.round(request.towKg),
     mtowKg: result.mtow !== undefined && Number.isFinite(result.mtow) ? Math.floor(result.mtow) : null,
     cgPercent:
@@ -203,29 +212,26 @@ function buildOptionFromResult(
       result.stabTrim !== undefined && Number.isFinite(result.stabTrim) ? Math.round(result.stabTrim * 10) / 10 : null,
     flexTempC,
     packsOn,
-    antiIce: request.antiIce,
-    runwayCondition: request.runwayCondition,
+    antiIce: rwy.antiIce,
+    runwayCondition: rwy.runwayCondition,
     oatC: Math.round(request.oatC),
     qnhHpa: Math.round(request.qnhHpa),
     headwindKts: Math.round(headwindKts),
   };
 }
 
-/**
- * Ground-station takeoff performance solver used by the ATSU/AOC Router.
- * Computes up to 4 distinct takeoff performance options (mirroring real Airbus AOC multi-option uplinks).
- */
-export function computeTakeoffDataOptions(
+function computeOptionsForRunway(
   calculator: TakeoffPerformanceCalculator,
+  airportIcao: string,
   request: TakeoffDataRequestMessage,
-  id: string,
-  timestampUtc = Date.now(),
-): TakeoffDataUplinkMessage {
-  const airportIcao = request.airportIcao.trim().toUpperCase();
-  const runwayIdent = normalizeRunwayIdent(request.runwayIdent);
-  const tora = Math.max(0, request.runwayLengthMeters - Math.max(0, request.toShiftMeters));
-  const headwindKts = computeHeadwindComponent(request.runwayBearing, request.windDirection, request.windSpeedKts);
-  const clampedSlope = Math.max(-2, Math.min(2, request.runwaySlopePercent));
+  rwy: TakeoffDataRunwayRequest,
+  maxOptions: number,
+  seenKeys: Set<string>,
+): { options: TakeoffDataUplinkOption[]; firstError?: TakeoffPerfomanceError } {
+  const tora = Math.max(0, rwy.runwayLengthMeters - Math.max(0, rwy.toShiftMeters));
+  const headwindKts = computeHeadwindComponent(rwy.runwayBearing, request.windDirection, request.windSpeedKts);
+  const clampedSlope = Math.max(-2, Math.min(2, rwy.runwaySlopePercent));
+  const canonicalRwy = normalizeRunwayIdent(rwy.runwayIdent);
 
   interface CandidateSpec {
     conf: 1 | 2 | 3;
@@ -234,28 +240,25 @@ export function computeTakeoffDataOptions(
   }
 
   const candidates: CandidateSpec[] = [];
-  if (request.flapsConfig === null) {
-    // OPT requested: evaluate CONF 1+F, CONF 2, CONF 3 (FLEX) plus an optimal TOGA option
+  if (rwy.flapsConfig === null) {
     candidates.push(
-      { conf: 1, packs: request.packsOn, forceToga: false },
-      { conf: 2, packs: request.packsOn, forceToga: false },
-      { conf: 3, packs: request.packsOn, forceToga: false },
+      { conf: 1, packs: rwy.packsOn, forceToga: false },
+      { conf: 2, packs: rwy.packsOn, forceToga: false },
+      { conf: 3, packs: rwy.packsOn, forceToga: false },
     );
   } else {
-    // Specific CONF requested: FLEX, TOGA, PACKS OFF (if packs ON), plus best alternate CONF
     candidates.push(
-      { conf: request.flapsConfig, packs: request.packsOn, forceToga: false },
-      { conf: request.flapsConfig, packs: request.packsOn, forceToga: true },
+      { conf: rwy.flapsConfig, packs: rwy.packsOn, forceToga: false },
+      { conf: rwy.flapsConfig, packs: rwy.packsOn, forceToga: true },
     );
-    if (request.packsOn) {
-      candidates.push({ conf: request.flapsConfig, packs: false, forceToga: false });
+    if (rwy.packsOn) {
+      candidates.push({ conf: rwy.flapsConfig, packs: false, forceToga: false });
     }
-    const altConf: 1 | 2 | 3 = request.flapsConfig === 1 ? 2 : 1;
-    candidates.push({ conf: altConf, packs: request.packsOn, forceToga: false });
+    const altConf: 1 | 2 | 3 = rwy.flapsConfig === 1 ? 2 : 1;
+    candidates.push({ conf: altConf, packs: rwy.packsOn, forceToga: false });
   }
 
   const options: TakeoffDataUplinkOption[] = [];
-  const seenKeys = new Set<string>();
   let firstError: TakeoffPerfomanceError | undefined;
 
   const tryEvaluate = (spec: CandidateSpec): TakeoffDataUplinkOption | null => {
@@ -267,13 +270,13 @@ export function computeTakeoffDataOptions(
       clampedSlope,
       90,
       headwindKts,
-      request.runwayElevationFt,
+      rwy.runwayElevationFt,
       request.qnhHpa,
       request.oatC,
-      request.antiIce,
+      rwy.antiIce,
       spec.packs,
       spec.forceToga,
-      request.runwayCondition,
+      rwy.runwayCondition,
       request.cgPercent,
       {},
     );
@@ -285,12 +288,21 @@ export function computeTakeoffDataOptions(
       return null;
     }
 
-    const opt = buildOptionFromResult(request, res, headwindKts, spec.conf, spec.packs, spec.forceToga);
+    const opt = buildOptionFromResult(
+      airportIcao,
+      request,
+      rwy,
+      res,
+      headwindKts,
+      spec.conf,
+      spec.packs,
+      spec.forceToga,
+    );
     if (!opt) {
       return null;
     }
 
-    const dedupeKey = `${opt.flapsConfig}:${opt.flexTempC ?? 'TOGA'}:${opt.packsOn ? '1' : '0'}`;
+    const dedupeKey = `${canonicalRwy}:${opt.toShiftMeters ?? 0}:${opt.flapsConfig}:${opt.flexTempC ?? 'TOGA'}:${opt.packsOn ? '1' : '0'}`;
     if (seenKeys.has(dedupeKey)) {
       return null;
     }
@@ -299,7 +311,7 @@ export function computeTakeoffDataOptions(
   };
 
   for (const spec of candidates) {
-    if (options.length >= MAX_TAKEOFF_UPLINK_OPTIONS) {
+    if (options.length >= maxOptions && rwy.flapsConfig !== null) {
       break;
     }
     const opt = tryEvaluate(spec);
@@ -308,8 +320,7 @@ export function computeTakeoffDataOptions(
     }
   }
 
-  // For OPT mode, sort FLEX options by highest flex temperature first, then append a TOGA option if space remains
-  if (request.flapsConfig === null && options.length > 0) {
+  if (rwy.flapsConfig === null && options.length > 0) {
     options.sort((a, b) => {
       if (a.flexTempC !== null && b.flexTempC !== null) {
         return b.flexTempC - a.flexTempC;
@@ -323,11 +334,74 @@ export function computeTakeoffDataOptions(
       return (b.mtowKg ?? 0) - (a.mtowKg ?? 0);
     });
 
-    if (options.length < MAX_TAKEOFF_UPLINK_OPTIONS) {
-      const bestConf = options[0].flapsConfig;
-      const togaOpt = tryEvaluate({ conf: bestConf, packs: request.packsOn, forceToga: true });
+    if (maxOptions >= 2 && options.length > maxOptions - 1) {
+      // Keep top (maxOptions - 1) FLEX options and reserve last slot for TOGA if available
+      const topFlex = options.slice(0, maxOptions - 1);
+      const togaOpt = tryEvaluate({ conf: topFlex[0].flapsConfig, packs: rwy.packsOn, forceToga: true });
+      if (togaOpt) {
+        return { options: [...topFlex, togaOpt], firstError };
+      }
+    }
+
+    if (options.length < maxOptions) {
+      const togaOpt = tryEvaluate({ conf: options[0].flapsConfig, packs: rwy.packsOn, forceToga: true });
       if (togaOpt) {
         options.push(togaOpt);
+      }
+    }
+  }
+
+  return { options: options.slice(0, maxOptions), firstError };
+}
+
+/**
+ * Ground-station takeoff performance solver used by the ATSU/AOC Router.
+ * Supports 1 or 2 requested runways and returns up to 4 total takeoff performance options.
+ */
+export function computeTakeoffDataOptions(
+  calculator: TakeoffPerformanceCalculator,
+  request: TakeoffDataRequestMessage,
+  id: string,
+  timestampUtc = Date.now(),
+): TakeoffDataUplinkMessage {
+  const airportIcao = request.airportIcao.trim().toUpperCase();
+  const requestedRunways = request.runways.slice(0, MAX_TAKEOFF_REQUEST_RUNWAYS);
+  const runwayIdents = requestedRunways.map((r) => normalizeRunwayIdent(r.runwayIdent));
+
+  if (requestedRunways.length === 0) {
+    return {
+      id,
+      timestampUtc,
+      airportIcao,
+      runwayIdents: [],
+      options: [],
+      error: TakeoffPerfomanceError.InvalidData,
+    };
+  }
+
+  const seenKeys = new Set<string>();
+  const allOptions: TakeoffDataUplinkOption[] = [];
+  let firstError: TakeoffPerfomanceError | undefined;
+
+  if (requestedRunways.length === 1) {
+    const res = computeOptionsForRunway(
+      calculator,
+      airportIcao,
+      request,
+      requestedRunways[0],
+      MAX_TAKEOFF_UPLINK_OPTIONS,
+      seenKeys,
+    );
+    allOptions.push(...res.options);
+    firstError = res.firstError;
+  } else {
+    // Two runways requested: compute up to 2 options per runway (4 total)
+    const perRunwayLimit = Math.floor(MAX_TAKEOFF_UPLINK_OPTIONS / requestedRunways.length);
+    for (const rwy of requestedRunways) {
+      const res = computeOptionsForRunway(calculator, airportIcao, request, rwy, perRunwayLimit, seenKeys);
+      allOptions.push(...res.options);
+      if (firstError === undefined && res.firstError !== undefined) {
+        firstError = res.firstError;
       }
     }
   }
@@ -336,9 +410,9 @@ export function computeTakeoffDataOptions(
     id,
     timestampUtc,
     airportIcao,
-    runwayIdent,
-    options: options.slice(0, MAX_TAKEOFF_UPLINK_OPTIONS),
-    error: options.length === 0 ? firstError ?? TakeoffPerfomanceError.InvalidData : undefined,
+    runwayIdents,
+    options: allOptions.slice(0, MAX_TAKEOFF_UPLINK_OPTIONS),
+    error: allOptions.length === 0 ? firstError ?? TakeoffPerfomanceError.InvalidData : undefined,
   };
 }
 
@@ -425,7 +499,8 @@ export function isTakeoffUplinkWeightStale(
  * Formats a multi-option AOC takeoff performance slip for AOC RCVD MSGS and the cockpit thermal printer.
  */
 export function formatTakeoffDataUplinkSlip(uplink: TakeoffDataUplinkMessage): string {
-  const lines: string[] = ['TO PERF UPLINK', `${uplink.airportIcao} RWY ${uplink.runwayIdent}`];
+  const rwyHeader = uplink.runwayIdents.length > 0 ? uplink.runwayIdents.join('/') : '---';
+  const lines: string[] = ['TO PERF UPLINK', `${uplink.airportIcao} RWY ${rwyHeader}`];
 
   if (uplink.options.length === 0) {
     lines.push(`NO SOLUTION: ${uplink.error ?? 'INVALID'}`);
@@ -433,16 +508,13 @@ export function formatTakeoffDataUplinkSlip(uplink: TakeoffDataUplinkMessage): s
   }
 
   const first = uplink.options[0];
-  const shiftText =
-    first.toShiftMeters !== null && first.toShiftMeters > 0 ? `SHIFT ${first.toShiftMeters}M` : 'FULL RWY';
-  lines.push(`TOW ${(first.towKg / 1000).toFixed(1)}T ${shiftText}`);
-  lines.push(`OAT ${first.oatC}C QNH ${first.qnhHpa} HW ${first.headwindKts}KT`);
+  lines.push(`TOW ${(first.towKg / 1000).toFixed(1)}T OAT ${first.oatC}C QNH ${first.qnhHpa}`);
 
   uplink.options.forEach((opt, idx) => {
     const thrust = opt.flexTempC !== null ? `FLX${opt.flexTempC}` : 'TOGA';
     const ths = formatThsTrim(opt.thsTrim) ?? '---';
-    const pk = opt.packsOn ? 'PKON' : 'PKOFF';
-    lines.push(`OPT${idx + 1} C${opt.flapsConfig} ${thrust} ${pk} ${ths}`);
+    const shift = opt.toShiftMeters !== null && opt.toShiftMeters > 0 ? ` S${opt.toShiftMeters}M` : '';
+    lines.push(`OPT${idx + 1} ${opt.runwayIdent}${shift} C${opt.flapsConfig} ${thrust} ${ths}`);
     lines.push(` V1 ${opt.v1} VR ${opt.vr} V2 ${opt.v2}`);
   });
 

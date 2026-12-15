@@ -319,7 +319,11 @@ export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInte
       if (this.mcdu.page.Current === this.mcdu.page.PerformancePageTakeoff) {
         CDUPerformancePage.ShowTAKEOFFPage(this.mcdu, FlightPlanIndex.Active);
       } else if (this.mcdu.page.Current === this.mcdu.page.PerformancePageTakeoffUplinkReq) {
-        CDUUplinkToDataReqPage.ShowPage(this.mcdu, FlightPlanIndex.Active);
+        CDUUplinkToDataReqPage.ShowPage(
+          this.mcdu,
+          FlightPlanIndex.Active,
+          this.takeoffUplinkController.getActiveReqPageIndex(),
+        );
       } else if (this.mcdu.page.Current === this.mcdu.page.PerformancePageTakeoffUplink) {
         CDUUplinkToDataPage.ShowPage(this.mcdu, FlightPlanIndex.Active, 0);
       }

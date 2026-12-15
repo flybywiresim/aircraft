@@ -5,6 +5,7 @@ import { AtsuMessage, AtsuMessageDirection, AtsuMessageSerializationFormat, Atsu
 
 export type {
   TakeoffDataRequestMessage,
+  TakeoffDataRunwayRequest,
   TakeoffDataUplinkMessage,
   TakeoffDataUplinkOption,
 } from '../../../../shared/src/performance/takeoffUplink';

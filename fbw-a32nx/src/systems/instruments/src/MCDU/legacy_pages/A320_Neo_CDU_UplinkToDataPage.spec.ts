@@ -11,7 +11,7 @@ const sampleUplink: TakeoffDataUplinkMessage = {
   id: 'u-multi',
   timestampUtc: 1700000000000,
   airportIcao: 'EGLL',
-  runwayIdent: '27R',
+  runwayIdents: ['27R'],
   options: [
     {
       conditionLabel: 'CONF 1+F FLEX',

@@ -12,8 +12,28 @@ import {
 import { AtsuStatusCodes } from '@datalink/common';
 import { A320251NTakeoffPerformanceCalculator } from '../../../../shared/src/performance/a32nx_takeoff';
 import { FlightPlanIndex } from '../../../../fmgc/src/flightplanning/FlightPlanManager';
+import { Keypad } from './A320_Neo_CDU_Keypad';
 import { NXSystemMessages } from '../messages/NXSystemMessages';
 import { AocTakeoffUplinkController, AocTakeoffUplinkHost } from './AocTakeoffUplinkController';
+
+const sampleRunways = [
+  {
+    ident: 'EGLL27R',
+    length: 3902,
+    magneticBearing: 270,
+    gradient: 0,
+    magVar: 0,
+    thresholdLocation: { alt: 83 },
+  },
+  {
+    ident: 'EGLL27L',
+    length: 3658,
+    magneticBearing: 270,
+    gradient: 0,
+    magVar: 0,
+    thresholdLocation: { alt: 83 },
+  },
+];
 
 function createMockHost(
   requestImpl?: (
@@ -29,17 +49,14 @@ function createMockHost(
   },
 ) {
   const realCalculator = new A320251NTakeoffPerformanceCalculator();
+  const originRwy =
+    sampleRunways.find((r) => r.ident === (options?.originRunwayIdent ?? 'EGLL27R')) ?? sampleRunways[0];
+
   const host: AocTakeoffUplinkHost = {
     getFlightPlan: vi.fn(() => ({
       originAirport: { ident: options?.originAirportIdent ?? 'EGLL', location: { alt: 83 } },
-      originRunway: {
-        ident: options?.originRunwayIdent ?? 'EGLL27R',
-        length: 3660,
-        magneticBearing: 270,
-        gradient: 0,
-        magVar: 0,
-        thresholdLocation: { alt: 83 },
-      },
+      originRunway: originRwy,
+      availableOriginRunways: sampleRunways,
     })),
     isPreflightPhase: vi.fn(() => options?.isPreflightPhase ?? true),
     getTakeoffWeightKg: vi.fn(() => (options && 'towKg' in options ? options.towKg ?? null : 68400)),
@@ -80,6 +97,7 @@ describe('AocTakeoffUplinkController', () => {
     expect(controller.hasPendingUplink()).toBe(true);
 
     const uplink = controller.getPendingUplink()!;
+    expect(uplink.runwayIdents).toEqual(['27R']);
     expect(uplink.options.length).toBeGreaterThanOrEqual(2);
     expect(uplink.options.length).toBeLessThanOrEqual(4);
     expect(host.addMessageToQueue).toHaveBeenCalledWith(NXSystemMessages.toDataUplink, expect.any(Function));
@@ -94,6 +112,48 @@ describe('AocTakeoffUplinkController', () => {
     expect(controller.hasPendingUplink()).toBe(false);
   });
 
+  it('supports configuring a second runway on page 2/2 and downlinks both runways together', async () => {
+    const host = createMockHost();
+    const controller = new AocTakeoffUplinkController(host);
+
+    // Page 2 starts empty
+    expect(controller.getResolvedRequestValues(FlightPlanIndex.Active, 1)?.runwayIdent).toBeNull();
+    expect(controller.getResolvedRequestValues(FlightPlanIndex.Active, 1)?.configuredRunwayCount).toBe(1);
+
+    // Invalid runway rejected with NOT IN DATABASE
+    expect(controller.trySetDraftRunway('09C', 1, FlightPlanIndex.Active)).toBe(false);
+    expect(host.setScratchpadMessage).toHaveBeenCalledWith(NXSystemMessages.notInDatabase);
+
+    // Valid second runway + independent shift/flaps on page 2
+    expect(controller.trySetDraftRunway('27L', 1, FlightPlanIndex.Active)).toBe(true);
+    expect(controller.trySetDraftToShift('400', 1, FlightPlanIndex.Active, true)).toBe(true);
+    expect(controller.trySetDraftFlaps('2', 1, FlightPlanIndex.Active)).toBe(true);
+
+    const page2 = controller.getResolvedRequestValues(FlightPlanIndex.Active, 1)!;
+    expect(page2.runwayIdent).toBe('27L');
+    expect(page2.toShiftMeters).toBe(400);
+    expect(page2.flapsConfig).toBe(2);
+    expect(page2.configuredRunwayCount).toBe(2);
+
+    // Page 1 remains independent
+    const page1 = controller.getResolvedRequestValues(FlightPlanIndex.Active, 0)!;
+    expect(page1.runwayIdent).toBe('27R');
+    expect(page1.toShiftMeters).toBe(0);
+    expect(page1.flapsConfig).toBeNull();
+
+    // Send dual-runway request
+    expect(await controller.sendRequest(FlightPlanIndex.Active)).toBe(true);
+    const uplink = controller.getPendingUplink()!;
+    expect(uplink.runwayIdents).toEqual(['27R', '27L']);
+    expect(uplink.options.some((o) => o.runwayIdent === '27R')).toBe(true);
+    expect(uplink.options.some((o) => o.runwayIdent === '27L' && o.toShiftMeters === 400)).toBe(true);
+
+    // Clearing page 2 runway reverts to 1-runway request
+    controller.reject();
+    expect(controller.trySetDraftRunway(Keypad.clrValue, 1, FlightPlanIndex.Active)).toBe(true);
+    expect(controller.getResolvedRequestValues(FlightPlanIndex.Active, 1)?.runwayIdent).toBeNull();
+  });
+
   it('preserves pilot THS when uplinked option has null thsTrim and encodes flex 0 as 0.1', async () => {
     const host = createMockHost(async (_req, sentCb) => {
       sentCb();
@@ -103,7 +163,7 @@ describe('AocTakeoffUplinkController', () => {
           id: 'u-null-ths',
           timestampUtc: 1000,
           airportIcao: 'EGLL',
-          runwayIdent: '27R',
+          runwayIdents: ['27R'],
           options: [
             {
               conditionLabel: 'CONF 1+F FLEX',
@@ -160,17 +220,17 @@ describe('AocTakeoffUplinkController', () => {
     );
     const controller = new AocTakeoffUplinkController(host);
 
-    expect(controller.trySetDraftToShift('400', FlightPlanIndex.Active, true)).toBe(true);
+    expect(controller.trySetDraftToShift('400', 0, FlightPlanIndex.Active, true)).toBe(true);
     expect(controller.trySetDraftTowCg('70.5/28.0', true)).toBe(true);
     expect(controller.trySetDraftWind('250/15')).toBe(true);
     expect(controller.trySetDraftOat('22')).toBe(true);
     expect(controller.trySetDraftQnh('29.92')).toBe(true);
-    expect(controller.trySetDraftFlaps('2')).toBe(true);
-    expect(controller.toggleDraftRunwayCondition()).toBe(true);
-    expect(controller.toggleDraftPacks()).toBe(true);
-    expect(controller.cycleDraftAntiIce()).toBe(true);
+    expect(controller.trySetDraftFlaps('2', 0, FlightPlanIndex.Active)).toBe(true);
+    expect(controller.toggleDraftRunwayCondition(0, FlightPlanIndex.Active)).toBe(true);
+    expect(controller.toggleDraftPacks(0, FlightPlanIndex.Active)).toBe(true);
+    expect(controller.cycleDraftAntiIce(0, FlightPlanIndex.Active)).toBe(true);
 
-    const resolved = controller.getResolvedRequestValues(FlightPlanIndex.Active)!;
+    const resolved = controller.getResolvedRequestValues(FlightPlanIndex.Active, 0)!;
     expect(resolved.toShiftMeters).toBe(400);
     expect(resolved.towKg).toBe(70500);
     expect(resolved.cgPercent).toBe(28.0);
@@ -183,7 +243,6 @@ describe('AocTakeoffUplinkController', () => {
     expect(resolved.packsOn).toBe(false);
     expect(resolved.antiIce).toBe(TakeoffAntiIceSetting.Engine);
 
-    // Start request and verify editing is locked while pending
     const reqPromise = controller.sendRequest(FlightPlanIndex.Active);
     expect(controller.isRequestPending()).toBe(true);
     expect(controller.trySetDraftOat('10')).toBe(false);
@@ -207,7 +266,6 @@ describe('AocTakeoffUplinkController', () => {
     controller.onTakeoffWeightChanged(69600);
     expect(host.addMessageToQueue).toHaveBeenCalledWith(NXSystemMessages.checkToData);
 
-    // Manual edit clears inserted tracking so subsequent weight changes don't re-trigger uplink alert
     controller.onManualTakeoffDataEdited(FlightPlanIndex.Active);
     vi.mocked(host.addMessageToQueue).mockClear();
     controller.onTakeoffWeightChanged(72000);

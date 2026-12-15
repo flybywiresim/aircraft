@@ -7,6 +7,7 @@ import {
   RunwayCondition,
   TakeoffAntiIceSetting,
   TakeoffDataRequestMessage,
+  TakeoffDataRunwayRequest,
   TakeoffDataUplinkMessage,
   TakeoffDataUplinkOption,
   TakeoffUplinkValidationError,
@@ -19,28 +20,47 @@ import { Keypad } from './A320_Neo_CDU_Keypad';
 import { McduMessage, NXSystemMessages, TypeIIMessage } from '../messages/NXSystemMessages';
 
 export type TakeoffRequestStatus = 'IDLE' | 'SENDING' | 'PENDING_RESPONSE';
+export type TakeoffRequestPageIndex = 0 | 1;
 
-export interface TakeoffRequestDraft {
+export interface RunwayRequestDraft {
+  runwayIdentOverride: string | null;
   toShiftMeters: number;
-  towKgOverride: number | null;
-  cgPercentOverride: number | null;
-  windDirectionOverride: number | undefined;
-  windSpeedKtsOverride: number | null;
-  oatCOverride: number | null;
-  qnhHpaOverride: number | null;
   flapsConfig: 1 | 2 | 3 | null;
   packsOn: boolean;
   antiIce: TakeoffAntiIceSetting;
   runwayCondition: RunwayCondition;
 }
 
-export interface ResolvedTakeoffRequestValues {
+export interface SharedTakeoffRequestDraft {
+  towKgOverride: number | null;
+  cgPercentOverride: number | null;
+  windDirectionOverride: number | undefined;
+  windSpeedKtsOverride: number | null;
+  oatCOverride: number | null;
+  qnhHpaOverride: number | null;
+}
+
+export interface TakeoffRunwayLike {
+  ident: string;
+  length: number;
+  magneticBearing: number;
+  gradient: number;
+  magVar: number | null;
+  thresholdLocation?: { alt?: number };
+}
+
+export interface AocTakeoffFlightPlanLike {
+  originAirport?: { ident: string; location?: { alt?: number } };
+  originRunway?: TakeoffRunwayLike;
+  availableOriginRunways?: readonly TakeoffRunwayLike[];
+}
+
+export interface ResolvedTakeoffRequestPageValues {
+  pageIndex: TakeoffRequestPageIndex;
   airportIcao: string;
-  runwayIdent: string;
-  runwayLengthMeters: number;
-  runwayBearing: number;
-  runwaySlopePercent: number;
-  runwayElevationFt: number;
+  runwayIdent: string | null;
+  runwayIsPilotOverride: boolean;
+  runwayLengthMeters: number | null;
   toShiftMeters: number;
   towKg: number | null;
   towIsPilotEntered: boolean;
@@ -57,18 +77,8 @@ export interface ResolvedTakeoffRequestValues {
   packsOn: boolean;
   antiIce: TakeoffAntiIceSetting;
   runwayCondition: RunwayCondition;
-}
-
-export interface AocTakeoffFlightPlanLike {
-  originAirport?: { ident: string; location?: { alt?: number } };
-  originRunway?: {
-    ident: string;
-    length: number;
-    magneticBearing: number;
-    gradient: number;
-    magVar: number | null;
-    thresholdLocation?: { alt?: number };
-  };
+  /** Number of runways currently configured across pages 1/2 and 2/2 (0, 1, or 2). */
+  configuredRunwayCount: number;
 }
 
 export interface AocTakeoffUplinkHost {
@@ -97,15 +107,10 @@ export interface AocTakeoffUplinkHost {
   refreshTakeoffUplinkPages(): void;
 }
 
-function createInitialDraft(): TakeoffRequestDraft {
+function createInitialRunwayDraft(): RunwayRequestDraft {
   return {
+    runwayIdentOverride: null,
     toShiftMeters: 0,
-    towKgOverride: null,
-    cgPercentOverride: null,
-    windDirectionOverride: undefined,
-    windSpeedKtsOverride: null,
-    oatCOverride: null,
-    qnhHpaOverride: null,
     flapsConfig: null,
     packsOn: true,
     antiIce: TakeoffAntiIceSetting.Off,
@@ -113,8 +118,25 @@ function createInitialDraft(): TakeoffRequestDraft {
   };
 }
 
+function createInitialSharedDraft(): SharedTakeoffRequestDraft {
+  return {
+    towKgOverride: null,
+    cgPercentOverride: null,
+    windDirectionOverride: undefined,
+    windSpeedKtsOverride: null,
+    oatCOverride: null,
+    qnhHpaOverride: null,
+  };
+}
+
 export class AocTakeoffUplinkController {
-  private draft: TakeoffRequestDraft = createInitialDraft();
+  private runwayDrafts: [RunwayRequestDraft, RunwayRequestDraft] = [
+    createInitialRunwayDraft(),
+    createInitialRunwayDraft(),
+  ];
+  private sharedDraft: SharedTakeoffRequestDraft = createInitialSharedDraft();
+  private activeReqPageIndex: TakeoffRequestPageIndex = 0;
+
   private requestStatus: TakeoffRequestStatus = 'IDLE';
   private activeRequestToken = 0;
 
@@ -124,6 +146,14 @@ export class AocTakeoffUplinkController {
   private runwayStaleNotified = false;
 
   constructor(private readonly host: AocTakeoffUplinkHost) {}
+
+  public getActiveReqPageIndex(): TakeoffRequestPageIndex {
+    return this.activeReqPageIndex;
+  }
+
+  public setActiveReqPageIndex(pageIndex: TakeoffRequestPageIndex): void {
+    this.activeReqPageIndex = pageIndex;
+  }
 
   public getRequestStatus(): TakeoffRequestStatus {
     return this.requestStatus;
@@ -141,54 +171,98 @@ export class AocTakeoffUplinkController {
     return this.pendingUplink !== null && this.pendingUplink.options.length > 0;
   }
 
-  public getResolvedRequestValues(forPlan: FlightPlanIndex): ResolvedTakeoffRequestValues | null {
+  private getAvailableRunways(plan: AocTakeoffFlightPlanLike): TakeoffRunwayLike[] {
+    if (plan.availableOriginRunways && plan.availableOriginRunways.length > 0) {
+      return [...plan.availableOriginRunways].sort((a, b) => a.ident.localeCompare(b.ident));
+    }
+    return plan.originRunway ? [plan.originRunway] : [];
+  }
+
+  private findRunwayByIdent(plan: AocTakeoffFlightPlanLike, ident: string): TakeoffRunwayLike | undefined {
+    const target = normalizeRunwayIdent(ident);
+    if (!target) {
+      return undefined;
+    }
+    return this.getAvailableRunways(plan).find((r) => normalizeRunwayIdent(r.ident) === target);
+  }
+
+  private resolveRunwayForPage(
+    plan: AocTakeoffFlightPlanLike,
+    pageIndex: TakeoffRequestPageIndex,
+  ): { runway: TakeoffRunwayLike | undefined; isOverride: boolean } {
+    const draft = this.runwayDrafts[pageIndex];
+    if (draft.runwayIdentOverride !== null) {
+      const found = this.findRunwayByIdent(plan, draft.runwayIdentOverride);
+      if (found) {
+        return { runway: found, isOverride: true };
+      }
+      // Clear stale override if origin airport changed
+      draft.runwayIdentOverride = null;
+      draft.toShiftMeters = 0;
+    }
+
+    if (pageIndex === 0) {
+      return { runway: plan.originRunway, isOverride: false };
+    }
+    return { runway: undefined, isOverride: false };
+  }
+
+  public getResolvedRequestValues(
+    forPlan: FlightPlanIndex,
+    pageIndex: TakeoffRequestPageIndex = 0,
+  ): ResolvedTakeoffRequestPageValues | null {
     const plan = this.host.getFlightPlan(forPlan);
-    if (!plan?.originAirport || !plan?.originRunway) {
+    if (!plan?.originAirport) {
       return null;
     }
 
-    const rwy = plan.originRunway;
-    const airportIcao = plan.originAirport.ident.trim().toUpperCase();
-    const runwayIdent = normalizeRunwayIdent(rwy.ident);
-    const runwayElevationFt = rwy.thresholdLocation?.alt ?? plan.originAirport.location?.alt ?? 0;
-    const runwaySlopePercent = Number.isFinite(rwy.gradient) ? Math.tan((rwy.gradient * Math.PI) / 180) * 100 : 0;
+    const rwy0 = this.resolveRunwayForPage(plan, 0);
+    const rwy1 = this.resolveRunwayForPage(plan, 1);
+    const configuredRunwayCount = (rwy0.runway ? 1 : 0) + (rwy1.runway ? 1 : 0);
+
+    if (pageIndex === 0 && !rwy0.runway && this.getAvailableRunways(plan).length === 0) {
+      return null;
+    }
+
+    const resolved = pageIndex === 0 ? rwy0 : rwy1;
+    const draft = this.runwayDrafts[pageIndex];
 
     const autoTowKg = this.host.getTakeoffWeightKg(forPlan);
-    const towKg = this.draft.towKgOverride ?? autoTowKg;
+    const towKg = this.sharedDraft.towKgOverride ?? autoTowKg;
     const autoCg = this.host.getTakeoffCgPercent(forPlan);
-    const cgPercent = this.draft.cgPercentOverride ?? autoCg;
+    const cgPercent = this.sharedDraft.cgPercentOverride ?? autoCg;
 
     const ambientWind = this.host.getAmbientWind();
-    const windIsPilotEntered = this.draft.windSpeedKtsOverride !== null;
-    const windDirection = windIsPilotEntered ? this.draft.windDirectionOverride : ambientWind.directionMag;
-    const windSpeedKts = windIsPilotEntered ? this.draft.windSpeedKtsOverride : ambientWind.speedKts;
+    const windIsPilotEntered = this.sharedDraft.windSpeedKtsOverride !== null;
+    const windDirection = windIsPilotEntered ? this.sharedDraft.windDirectionOverride : ambientWind.directionMag;
+    const windSpeedKts = windIsPilotEntered ? this.sharedDraft.windSpeedKtsOverride : ambientWind.speedKts;
 
-    const oatC = this.draft.oatCOverride ?? this.host.getAmbientOatC();
-    const qnhHpa = this.draft.qnhHpaOverride ?? this.host.getAmbientQnhHpa();
+    const oatC = this.sharedDraft.oatCOverride ?? this.host.getAmbientOatC();
+    const qnhHpa = this.sharedDraft.qnhHpaOverride ?? this.host.getAmbientQnhHpa();
 
     return {
-      airportIcao,
-      runwayIdent,
-      runwayLengthMeters: rwy.length,
-      runwayBearing: rwy.magneticBearing,
-      runwaySlopePercent,
-      runwayElevationFt,
-      toShiftMeters: this.draft.toShiftMeters,
+      pageIndex,
+      airportIcao: plan.originAirport.ident.trim().toUpperCase(),
+      runwayIdent: resolved.runway ? normalizeRunwayIdent(resolved.runway.ident) : null,
+      runwayIsPilotOverride: resolved.isOverride,
+      runwayLengthMeters: resolved.runway ? resolved.runway.length : null,
+      toShiftMeters: draft.toShiftMeters,
       towKg,
-      towIsPilotEntered: this.draft.towKgOverride !== null,
+      towIsPilotEntered: this.sharedDraft.towKgOverride !== null,
       cgPercent,
-      cgIsPilotEntered: this.draft.cgPercentOverride !== null,
+      cgIsPilotEntered: this.sharedDraft.cgPercentOverride !== null,
       windDirection,
       windSpeedKts,
       windIsPilotEntered,
       oatC,
-      oatIsPilotEntered: this.draft.oatCOverride !== null,
+      oatIsPilotEntered: this.sharedDraft.oatCOverride !== null,
       qnhHpa,
-      qnhIsPilotEntered: this.draft.qnhHpaOverride !== null,
-      flapsConfig: this.draft.flapsConfig,
-      packsOn: this.draft.packsOn,
-      antiIce: this.draft.antiIce,
-      runwayCondition: this.draft.runwayCondition,
+      qnhIsPilotEntered: this.sharedDraft.qnhHpaOverride !== null,
+      flapsConfig: draft.flapsConfig,
+      packsOn: draft.packsOn,
+      antiIce: draft.antiIce,
+      runwayCondition: draft.runwayCondition,
+      configuredRunwayCount,
     };
   }
 
@@ -200,17 +274,88 @@ export class AocTakeoffUplinkController {
     return true;
   }
 
-  public trySetDraftToShift(input: string, forPlan: FlightPlanIndex, usingMetric: boolean): boolean {
+  public trySetDraftRunway(input: string, pageIndex: TakeoffRequestPageIndex, forPlan: FlightPlanIndex): boolean {
     if (!this.ensureEditable()) {
       return false;
     }
+    const plan = this.host.getFlightPlan(forPlan);
+    if (!plan?.originAirport) {
+      this.host.setScratchpadMessage(NXSystemMessages.notAllowed);
+      return false;
+    }
+
+    const draft = this.runwayDrafts[pageIndex];
     if (input === Keypad.clrValue) {
-      this.draft.toShiftMeters = 0;
+      draft.runwayIdentOverride = null;
+      draft.toShiftMeters = 0;
       return true;
     }
 
+    const available = this.getAvailableRunways(plan);
+    if (available.length === 0) {
+      this.host.setScratchpadMessage(NXSystemMessages.notInDatabase);
+      return false;
+    }
+
+    if (input === '') {
+      // Empty press cycles through available origin runways (on page 2, starts with first runway different from page 1)
+      const current = this.resolveRunwayForPage(plan, pageIndex).runway;
+      const otherRunwayIdent =
+        pageIndex === 1 ? normalizeRunwayIdent(this.resolveRunwayForPage(plan, 0).runway?.ident) : undefined;
+
+      if (!current) {
+        const preferred = available.find((r) => normalizeRunwayIdent(r.ident) !== otherRunwayIdent) ?? available[0];
+        draft.runwayIdentOverride = normalizeRunwayIdent(preferred.ident);
+        draft.toShiftMeters = 0;
+        return true;
+      }
+
+      const curIdx = available.findIndex((r) => normalizeRunwayIdent(r.ident) === normalizeRunwayIdent(current.ident));
+      const next = available[(curIdx + 1) % available.length];
+      draft.runwayIdentOverride = normalizeRunwayIdent(next.ident);
+      draft.toShiftMeters = 0;
+      return true;
+    }
+
+    const normalized = normalizeRunwayIdent(input);
+    if (!/^\d{2}[LCRTABW]?$/.test(normalized)) {
+      this.host.setScratchpadMessage(NXSystemMessages.formatError);
+      return false;
+    }
+
+    const matched = this.findRunwayByIdent(plan, normalized);
+    if (!matched) {
+      this.host.setScratchpadMessage(NXSystemMessages.notInDatabase);
+      return false;
+    }
+
+    draft.runwayIdentOverride = normalizeRunwayIdent(matched.ident);
+    draft.toShiftMeters = 0;
+    return true;
+  }
+
+  public trySetDraftToShift(
+    input: string,
+    pageIndex: TakeoffRequestPageIndex,
+    forPlan: FlightPlanIndex,
+    usingMetric: boolean,
+  ): boolean {
+    if (!this.ensureEditable()) {
+      return false;
+    }
     const plan = this.host.getFlightPlan(forPlan);
-    const rwyLength = plan?.originRunway?.length ?? 9999;
+    const resolved = plan ? this.resolveRunwayForPage(plan, pageIndex).runway : undefined;
+    if (!resolved) {
+      this.host.setScratchpadMessage(NXSystemMessages.notAllowed);
+      return false;
+    }
+
+    const draft = this.runwayDrafts[pageIndex];
+    if (input === Keypad.clrValue) {
+      draft.toShiftMeters = 0;
+      return true;
+    }
+
     const maxDigits = usingMetric ? 4 : 5;
     if (!new RegExp(`^\\d{1,${maxDigits}}$`).test(input)) {
       this.host.setScratchpadMessage(NXSystemMessages.formatError);
@@ -218,13 +363,13 @@ export class AocTakeoffUplinkController {
     }
 
     const valUser = parseInt(input, 10);
-    const maxUser = Math.floor(usingMetric ? rwyLength : Units.metreToFoot(rwyLength));
+    const maxUser = Math.floor(usingMetric ? resolved.length : Units.metreToFoot(resolved.length));
     if (!Number.isFinite(valUser) || valUser < 0 || valUser >= maxUser) {
       this.host.setScratchpadMessage(NXSystemMessages.entryOutOfRange);
       return false;
     }
 
-    this.draft.toShiftMeters = Math.round(usingMetric ? valUser : Units.footToMetre(valUser));
+    draft.toShiftMeters = Math.round(usingMetric ? valUser : Units.footToMetre(valUser));
     return true;
   }
 
@@ -233,8 +378,8 @@ export class AocTakeoffUplinkController {
       return false;
     }
     if (input === Keypad.clrValue) {
-      this.draft.towKgOverride = null;
-      this.draft.cgPercentOverride = null;
+      this.sharedDraft.towKgOverride = null;
+      this.sharedDraft.cgPercentOverride = null;
       return true;
     }
 
@@ -281,10 +426,10 @@ export class AocTakeoffUplinkController {
     }
 
     if (newTowKg !== undefined) {
-      this.draft.towKgOverride = newTowKg;
+      this.sharedDraft.towKgOverride = newTowKg;
     }
     if (newCg !== undefined) {
-      this.draft.cgPercentOverride = newCg;
+      this.sharedDraft.cgPercentOverride = newCg;
     }
     return true;
   }
@@ -294,15 +439,15 @@ export class AocTakeoffUplinkController {
       return false;
     }
     if (input === Keypad.clrValue) {
-      this.draft.windDirectionOverride = undefined;
-      this.draft.windSpeedKtsOverride = null;
+      this.sharedDraft.windDirectionOverride = undefined;
+      this.sharedDraft.windSpeedKtsOverride = null;
       return true;
     }
 
     const trimmed = input.trim().toUpperCase();
     if (trimmed === '0') {
-      this.draft.windDirectionOverride = undefined;
-      this.draft.windSpeedKtsOverride = 0;
+      this.sharedDraft.windDirectionOverride = undefined;
+      this.sharedDraft.windSpeedKtsOverride = 0;
       return true;
     }
 
@@ -314,8 +459,8 @@ export class AocTakeoffUplinkController {
         this.host.setScratchpadMessage(NXSystemMessages.entryOutOfRange);
         return false;
       }
-      this.draft.windDirectionOverride = dir === 360 ? 0 : dir;
-      this.draft.windSpeedKtsOverride = spd;
+      this.sharedDraft.windDirectionOverride = dir === 360 ? 0 : dir;
+      this.sharedDraft.windSpeedKtsOverride = spd;
       return true;
     }
 
@@ -327,8 +472,8 @@ export class AocTakeoffUplinkController {
         this.host.setScratchpadMessage(NXSystemMessages.entryOutOfRange);
         return false;
       }
-      this.draft.windDirectionOverride = undefined;
-      this.draft.windSpeedKtsOverride = sign * mag;
+      this.sharedDraft.windDirectionOverride = undefined;
+      this.sharedDraft.windSpeedKtsOverride = sign * mag;
       return true;
     }
 
@@ -341,7 +486,7 @@ export class AocTakeoffUplinkController {
       return false;
     }
     if (input === Keypad.clrValue) {
-      this.draft.oatCOverride = null;
+      this.sharedDraft.oatCOverride = null;
       return true;
     }
     if (!/^[+-]?\d{1,2}$/.test(input)) {
@@ -353,7 +498,7 @@ export class AocTakeoffUplinkController {
       this.host.setScratchpadMessage(NXSystemMessages.entryOutOfRange);
       return false;
     }
-    this.draft.oatCOverride = oat;
+    this.sharedDraft.oatCOverride = oat;
     return true;
   }
 
@@ -362,7 +507,7 @@ export class AocTakeoffUplinkController {
       return false;
     }
     if (input === Keypad.clrValue) {
-      this.draft.qnhHpaOverride = null;
+      this.sharedDraft.qnhHpaOverride = null;
       return true;
     }
 
@@ -372,7 +517,7 @@ export class AocTakeoffUplinkController {
         this.host.setScratchpadMessage(NXSystemMessages.entryOutOfRange);
         return false;
       }
-      this.draft.qnhHpaOverride = hpa;
+      this.sharedDraft.qnhHpaOverride = hpa;
       return true;
     }
 
@@ -383,7 +528,7 @@ export class AocTakeoffUplinkController {
         this.host.setScratchpadMessage(NXSystemMessages.entryOutOfRange);
         return false;
       }
-      this.draft.qnhHpaOverride = Math.round(hpa);
+      this.sharedDraft.qnhHpaOverride = Math.round(hpa);
       return true;
     }
 
@@ -391,55 +536,81 @@ export class AocTakeoffUplinkController {
     return false;
   }
 
-  public trySetDraftFlaps(input: string): boolean {
+  public trySetDraftFlaps(input: string, pageIndex: TakeoffRequestPageIndex, forPlan: FlightPlanIndex): boolean {
     if (!this.ensureEditable()) {
       return false;
     }
+    const plan = this.host.getFlightPlan(forPlan);
+    if (!plan || !this.resolveRunwayForPage(plan, pageIndex).runway) {
+      this.host.setScratchpadMessage(NXSystemMessages.notAllowed);
+      return false;
+    }
+
+    const draft = this.runwayDrafts[pageIndex];
     if (input === Keypad.clrValue || input.toUpperCase() === 'OPT') {
-      this.draft.flapsConfig = null;
+      draft.flapsConfig = null;
       return true;
     }
     if (input === '') {
       const order: (1 | 2 | 3 | null)[] = [null, 1, 2, 3];
-      const idx = order.indexOf(this.draft.flapsConfig);
-      this.draft.flapsConfig = order[(idx + 1) % order.length];
+      const idx = order.indexOf(draft.flapsConfig);
+      draft.flapsConfig = order[(idx + 1) % order.length];
       return true;
     }
     if (input === '1' || input === '2' || input === '3') {
-      this.draft.flapsConfig = parseInt(input, 10) as 1 | 2 | 3;
+      draft.flapsConfig = parseInt(input, 10) as 1 | 2 | 3;
       return true;
     }
     this.host.setScratchpadMessage(NXSystemMessages.entryOutOfRange);
     return false;
   }
 
-  public toggleDraftRunwayCondition(): boolean {
+  public toggleDraftRunwayCondition(pageIndex: TakeoffRequestPageIndex, forPlan: FlightPlanIndex): boolean {
     if (!this.ensureEditable()) {
       return false;
     }
-    this.draft.runwayCondition =
-      this.draft.runwayCondition === RunwayCondition.Dry ? RunwayCondition.Wet : RunwayCondition.Dry;
+    const plan = this.host.getFlightPlan(forPlan);
+    if (!plan || !this.resolveRunwayForPage(plan, pageIndex).runway) {
+      this.host.setScratchpadMessage(NXSystemMessages.notAllowed);
+      return false;
+    }
+
+    const draft = this.runwayDrafts[pageIndex];
+    draft.runwayCondition = draft.runwayCondition === RunwayCondition.Dry ? RunwayCondition.Wet : RunwayCondition.Dry;
     return true;
   }
 
-  public toggleDraftPacks(): boolean {
+  public toggleDraftPacks(pageIndex: TakeoffRequestPageIndex, forPlan: FlightPlanIndex): boolean {
     if (!this.ensureEditable()) {
       return false;
     }
-    this.draft.packsOn = !this.draft.packsOn;
+    const plan = this.host.getFlightPlan(forPlan);
+    if (!plan || !this.resolveRunwayForPage(plan, pageIndex).runway) {
+      this.host.setScratchpadMessage(NXSystemMessages.notAllowed);
+      return false;
+    }
+
+    this.runwayDrafts[pageIndex].packsOn = !this.runwayDrafts[pageIndex].packsOn;
     return true;
   }
 
-  public cycleDraftAntiIce(): boolean {
+  public cycleDraftAntiIce(pageIndex: TakeoffRequestPageIndex, forPlan: FlightPlanIndex): boolean {
     if (!this.ensureEditable()) {
       return false;
     }
-    if (this.draft.antiIce === TakeoffAntiIceSetting.Off) {
-      this.draft.antiIce = TakeoffAntiIceSetting.Engine;
-    } else if (this.draft.antiIce === TakeoffAntiIceSetting.Engine) {
-      this.draft.antiIce = TakeoffAntiIceSetting.EngineWing;
+    const plan = this.host.getFlightPlan(forPlan);
+    if (!plan || !this.resolveRunwayForPage(plan, pageIndex).runway) {
+      this.host.setScratchpadMessage(NXSystemMessages.notAllowed);
+      return false;
+    }
+
+    const draft = this.runwayDrafts[pageIndex];
+    if (draft.antiIce === TakeoffAntiIceSetting.Off) {
+      draft.antiIce = TakeoffAntiIceSetting.Engine;
+    } else if (draft.antiIce === TakeoffAntiIceSetting.Engine) {
+      draft.antiIce = TakeoffAntiIceSetting.EngineWing;
     } else {
-      this.draft.antiIce = TakeoffAntiIceSetting.Off;
+      draft.antiIce = TakeoffAntiIceSetting.Off;
     }
     return true;
   }
@@ -449,31 +620,57 @@ export class AocTakeoffUplinkController {
       return false;
     }
 
-    const values = this.getResolvedRequestValues(forPlan);
-    if (!values || values.towKg === null || !Number.isFinite(values.towKg)) {
+    const plan = this.host.getFlightPlan(forPlan);
+    if (!plan?.originAirport) {
+      this.host.setScratchpadMessage(NXSystemMessages.notAllowed);
+      return false;
+    }
+
+    const values0 = this.getResolvedRequestValues(forPlan, 0);
+    if (!values0 || values0.towKg === null || !Number.isFinite(values0.towKg)) {
       this.host.setScratchpadMessage(NXSystemMessages.initializeWeightOrCg);
       return false;
     }
 
+    const runways: TakeoffDataRunwayRequest[] = [];
+    for (const idx of [0, 1] as TakeoffRequestPageIndex[]) {
+      const rwy = this.resolveRunwayForPage(plan, idx).runway;
+      if (!rwy) {
+        continue;
+      }
+      const draft = this.runwayDrafts[idx];
+      const runwayElevationFt = rwy.thresholdLocation?.alt ?? plan.originAirport.location?.alt ?? 0;
+      const runwaySlopePercent = Number.isFinite(rwy.gradient) ? Math.tan((rwy.gradient * Math.PI) / 180) * 100 : 0;
+
+      runways.push({
+        runwayIdent: normalizeRunwayIdent(rwy.ident),
+        runwayLengthMeters: rwy.length,
+        runwayBearing: rwy.magneticBearing,
+        runwaySlopePercent,
+        runwayElevationFt,
+        toShiftMeters: draft.toShiftMeters,
+        flapsConfig: draft.flapsConfig,
+        packsOn: draft.packsOn,
+        antiIce: draft.antiIce,
+        runwayCondition: draft.runwayCondition,
+      });
+    }
+
+    if (runways.length === 0) {
+      this.host.setScratchpadMessage(NXSystemMessages.mandatoryFields);
+      return false;
+    }
+
     const request: TakeoffDataRequestMessage = {
-      airportIcao: values.airportIcao,
-      runwayIdent: values.runwayIdent,
-      runwayLengthMeters: values.runwayLengthMeters,
-      runwayBearing: values.runwayBearing,
-      runwaySlopePercent: values.runwaySlopePercent,
-      runwayElevationFt: values.runwayElevationFt,
-      toShiftMeters: values.toShiftMeters,
-      towKg: values.towKg,
-      cgPercent: values.cgPercent ?? undefined,
-      forwardCg: values.cgPercent !== null ? values.cgPercent < 27 : false,
-      windDirection: values.windDirection,
-      windSpeedKts: values.windSpeedKts,
-      oatC: values.oatC,
-      qnhHpa: values.qnhHpa,
-      flapsConfig: values.flapsConfig,
-      packsOn: values.packsOn,
-      antiIce: values.antiIce,
-      runwayCondition: values.runwayCondition,
+      airportIcao: values0.airportIcao,
+      runways,
+      towKg: values0.towKg,
+      cgPercent: values0.cgPercent ?? undefined,
+      forwardCg: values0.cgPercent !== null ? values0.cgPercent < 27 : false,
+      windDirection: values0.windDirection,
+      windSpeedKts: values0.windSpeedKts,
+      oatC: values0.oatC,
+      qnhHpa: values0.qnhHpa,
     };
 
     const token = ++this.activeRequestToken;
@@ -589,7 +786,9 @@ export class AocTakeoffUplinkController {
   }
 
   public onRunwayChanged(newRunwayIdent: string, hadPreviousRunway: boolean): void {
-    this.draft.toShiftMeters = 0;
+    if (this.runwayDrafts[0].runwayIdentOverride === null) {
+      this.runwayDrafts[0].toShiftMeters = 0;
+    }
 
     if (!this.insertedOption || !this.host.isPreflightPhase()) {
       return;
@@ -632,7 +831,9 @@ export class AocTakeoffUplinkController {
 
   public reset(): void {
     this.activeRequestToken++;
-    this.draft = createInitialDraft();
+    this.runwayDrafts = [createInitialRunwayDraft(), createInitialRunwayDraft()];
+    this.sharedDraft = createInitialSharedDraft();
+    this.activeReqPageIndex = 0;
     this.requestStatus = 'IDLE';
     this.pendingUplink = null;
     this.insertedOption = null;

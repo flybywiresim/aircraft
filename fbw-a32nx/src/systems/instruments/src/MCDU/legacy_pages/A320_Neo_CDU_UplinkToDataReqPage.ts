@@ -3,29 +3,35 @@
 
 import { RunwayCondition, TakeoffAntiIceSetting, Units } from '@flybywiresim/fbw-sdk';
 import { FlightPlanIndex } from '../../../../fmgc/src/flightplanning/FlightPlanManager';
+import { TakeoffRequestPageIndex } from '../legacy/AocTakeoffUplinkController';
 import { LegacyFmsPageInterface } from '../legacy/LegacyFmsPageInterface';
 import { CDUPerformancePage } from './A320_Neo_CDU_PerformancePage';
 import { CDUUplinkToDataPage } from './A320_Neo_CDU_UplinkToDataPage';
 
 export class CDUUplinkToDataReqPage {
-  static ShowPage(mcdu: LegacyFmsPageInterface, forPlan: FlightPlanIndex = FlightPlanIndex.Active): void {
+  static ShowPage(
+    mcdu: LegacyFmsPageInterface,
+    forPlan: FlightPlanIndex = FlightPlanIndex.Active,
+    pageIndex: TakeoffRequestPageIndex = 0,
+  ): void {
     mcdu.clearDisplay();
     mcdu.page.Current = mcdu.page.PerformancePageTakeoffUplinkReq;
 
     const controller = mcdu.takeoffUplinkController;
-    const values = controller.getResolvedRequestValues(forPlan);
+    controller.setActiveReqPageIndex(pageIndex);
+
+    const values = controller.getResolvedRequestValues(forPlan, pageIndex);
     const isPending = controller.isRequestPending();
     const hasPendingUplink = controller.hasPendingUplink();
     const usingMetric = Units.usingMetric;
 
-    mcdu.leftInputDelay[5] = () => mcdu.getDelaySwitchPage();
-    mcdu.onLeftInput[5] = () => {
-      CDUPerformancePage.ShowTAKEOFFPage(mcdu, forPlan);
-    };
-
     if (!values) {
+      mcdu.leftInputDelay[5] = () => mcdu.getDelaySwitchPage();
+      mcdu.onLeftInput[5] = () => {
+        CDUPerformancePage.ShowTAKEOFFPage(mcdu, forPlan);
+      };
       mcdu.setTemplate([
-        ['UPLINK\xa0TO\xa0DATA\xa0REQ'],
+        ['UPLINK\xa0TO\xa0DATA\xa0REQ', '1', '2'],
         [''],
         [''],
         [''],
@@ -42,12 +48,33 @@ export class CDUUplinkToDataReqPage {
       return;
     }
 
-    const rwyCell = `{green}${values.airportIcao}/${values.runwayIdent}{end}`;
+    // Horizontal paging between Runway 1 (1/2) and Runway 2 (2/2)
+    if (pageIndex === 0) {
+      mcdu.onNextPage = () => {
+        CDUUplinkToDataReqPage.ShowPage(mcdu, forPlan, 1);
+      };
+    } else {
+      mcdu.onPrevPage = () => {
+        CDUUplinkToDataReqPage.ShowPage(mcdu, forPlan, 0);
+      };
+    }
+
+    const hasRunwayOnPage = values.runwayIdent !== null;
+    const fieldColor = isPending ? 'white' : 'cyan';
+
+    let rwyCell: string;
+    if (hasRunwayOnPage) {
+      const rwyColor = isPending ? 'white' : values.runwayIsPilotOverride ? 'cyan' : 'green';
+      rwyCell = `{${rwyColor}}${values.airportIcao}/${values.runwayIdent}{end}`;
+    } else {
+      rwyCell = `{${fieldColor}}[\xa0\xa0\xa0]{end}`;
+    }
 
     const shiftUnit = usingMetric ? '[M]' : '[FT]';
     const shiftDisplayed = Math.round(usingMetric ? values.toShiftMeters : Units.metreToFoot(values.toShiftMeters));
-    const shiftColor = isPending ? 'white' : 'cyan';
-    const toShiftCell = `{${shiftColor}}{small}${shiftUnit}{end}${shiftDisplayed.toFixed(0)}{end}`;
+    const toShiftCell = hasRunwayOnPage
+      ? `{${fieldColor}}{small}${shiftUnit}{end}${shiftDisplayed.toFixed(0)}{end}`
+      : '{white}----{end}';
 
     let towCgCell: string;
     if (values.towKg !== null) {
@@ -55,12 +82,14 @@ export class CDUUplinkToDataReqPage {
       const towStr = towUser.toFixed(1);
       const cgStr = values.cgPercent !== null ? values.cgPercent.toFixed(1) : '--.-';
       const sizeTag = values.towIsPilotEntered || values.cgIsPilotEntered ? 'big' : 'small';
-      towCgCell = `{${isPending ? 'white' : 'cyan'}}{${sizeTag}}${towStr}/${cgStr}{end}{end}`;
+      towCgCell = `{${fieldColor}}{${sizeTag}}${towStr}/${cgStr}{end}{end}`;
     } else {
       towCgCell = '{amber}___._/__.__{end}';
     }
 
-    const rwyCondCell = `{${isPending ? 'white' : 'cyan'}}${values.runwayCondition === RunwayCondition.Dry ? 'DRY' : 'WET'}{end}`;
+    const rwyCondCell = hasRunwayOnPage
+      ? `{${fieldColor}}${values.runwayCondition === RunwayCondition.Dry ? 'DRY' : 'WET'}{end}`
+      : '{white}---{end}';
 
     const windSize = values.windIsPilotEntered ? 'big' : 'small';
     let windStr: string;
@@ -71,29 +100,37 @@ export class CDUUplinkToDataReqPage {
     } else {
       windStr = `${values.windSpeedKts > 0 ? 'HD' : 'TL'}${Math.abs(Math.round(values.windSpeedKts)).toString().padStart(2, '0')}`;
     }
-    const windCell = `{${isPending ? 'white' : 'cyan'}}{${windSize}}${windStr}{end}{end}`;
+    const windCell = `{${fieldColor}}{${windSize}}${windStr}{end}{end}`;
 
     const oatSize = values.oatIsPilotEntered ? 'big' : 'small';
-    const oatCell = `{${isPending ? 'white' : 'cyan'}}{${oatSize}}${Math.round(values.oatC)}°{end}{end}`;
+    const oatCell = `{${fieldColor}}{${oatSize}}${Math.round(values.oatC)}°{end}{end}`;
 
     const qnhSize = values.qnhIsPilotEntered ? 'big' : 'small';
-    const qnhCell = `{${isPending ? 'white' : 'cyan'}}{${qnhSize}}${Math.round(values.qnhHpa)}{end}{end}`;
+    const qnhCell = `{${fieldColor}}{${qnhSize}}${Math.round(values.qnhHpa)}{end}{end}`;
 
     const confText = values.flapsConfig === null ? 'OPT' : `CONF\xa0${values.flapsConfig}`;
-    const confCell = `{${isPending ? 'white' : 'cyan'}}${confText}{end}`;
+    const confCell = hasRunwayOnPage ? `{${fieldColor}}${confText}{end}` : '{white}---{end}';
 
-    const packsCell = `{${isPending ? 'white' : 'cyan'}}${values.packsOn ? 'ON' : 'OFF'}{end}`;
+    const packsCell = hasRunwayOnPage ? `{${fieldColor}}${values.packsOn ? 'ON' : 'OFF'}{end}` : '{white}---{end}';
     const antiIceText =
       values.antiIce === TakeoffAntiIceSetting.EngineWing
         ? 'ENG+WNG'
         : values.antiIce === TakeoffAntiIceSetting.Engine
           ? 'ENG'
           : 'OFF';
-    const antiIceCell = `{${isPending ? 'white' : 'cyan'}}${antiIceText}{end}`;
+    const antiIceCell = hasRunwayOnPage ? `{${fieldColor}}${antiIceText}{end}` : '{white}---{end}';
+
+    mcdu.onLeftInput[0] = (value, scratchpadCallback) => {
+      if (controller.trySetDraftRunway(value, pageIndex, forPlan)) {
+        CDUUplinkToDataReqPage.ShowPage(mcdu, forPlan, pageIndex);
+      } else {
+        scratchpadCallback();
+      }
+    };
 
     mcdu.onRightInput[0] = (value, scratchpadCallback) => {
-      if (controller.trySetDraftToShift(value, forPlan, usingMetric)) {
-        CDUUplinkToDataReqPage.ShowPage(mcdu, forPlan);
+      if (controller.trySetDraftToShift(value, pageIndex, forPlan, usingMetric)) {
+        CDUUplinkToDataReqPage.ShowPage(mcdu, forPlan, pageIndex);
       } else {
         scratchpadCallback();
       }
@@ -101,21 +138,21 @@ export class CDUUplinkToDataReqPage {
 
     mcdu.onLeftInput[1] = (value, scratchpadCallback) => {
       if (controller.trySetDraftTowCg(value, usingMetric)) {
-        CDUUplinkToDataReqPage.ShowPage(mcdu, forPlan);
+        CDUUplinkToDataReqPage.ShowPage(mcdu, forPlan, pageIndex);
       } else {
         scratchpadCallback();
       }
     };
 
     mcdu.onRightInput[1] = () => {
-      if (controller.toggleDraftRunwayCondition()) {
-        CDUUplinkToDataReqPage.ShowPage(mcdu, forPlan);
+      if (controller.toggleDraftRunwayCondition(pageIndex, forPlan)) {
+        CDUUplinkToDataReqPage.ShowPage(mcdu, forPlan, pageIndex);
       }
     };
 
     mcdu.onLeftInput[2] = (value, scratchpadCallback) => {
       if (controller.trySetDraftWind(value)) {
-        CDUUplinkToDataReqPage.ShowPage(mcdu, forPlan);
+        CDUUplinkToDataReqPage.ShowPage(mcdu, forPlan, pageIndex);
       } else {
         scratchpadCallback();
       }
@@ -123,7 +160,7 @@ export class CDUUplinkToDataReqPage {
 
     mcdu.onRightInput[2] = (value, scratchpadCallback) => {
       if (controller.trySetDraftOat(value)) {
-        CDUUplinkToDataReqPage.ShowPage(mcdu, forPlan);
+        CDUUplinkToDataReqPage.ShowPage(mcdu, forPlan, pageIndex);
       } else {
         scratchpadCallback();
       }
@@ -131,44 +168,54 @@ export class CDUUplinkToDataReqPage {
 
     mcdu.onLeftInput[3] = (value, scratchpadCallback) => {
       if (controller.trySetDraftQnh(value)) {
-        CDUUplinkToDataReqPage.ShowPage(mcdu, forPlan);
+        CDUUplinkToDataReqPage.ShowPage(mcdu, forPlan, pageIndex);
       } else {
         scratchpadCallback();
       }
     };
 
     mcdu.onRightInput[3] = (value, scratchpadCallback) => {
-      if (controller.trySetDraftFlaps(value)) {
-        CDUUplinkToDataReqPage.ShowPage(mcdu, forPlan);
+      if (controller.trySetDraftFlaps(value, pageIndex, forPlan)) {
+        CDUUplinkToDataReqPage.ShowPage(mcdu, forPlan, pageIndex);
       } else {
         scratchpadCallback();
       }
     };
 
     mcdu.onLeftInput[4] = () => {
-      if (controller.toggleDraftPacks()) {
-        CDUUplinkToDataReqPage.ShowPage(mcdu, forPlan);
+      if (controller.toggleDraftPacks(pageIndex, forPlan)) {
+        CDUUplinkToDataReqPage.ShowPage(mcdu, forPlan, pageIndex);
       }
     };
 
     mcdu.onRightInput[4] = () => {
-      if (controller.cycleDraftAntiIce()) {
-        CDUUplinkToDataReqPage.ShowPage(mcdu, forPlan);
+      if (controller.cycleDraftAntiIce(pageIndex, forPlan)) {
+        CDUUplinkToDataReqPage.ShowPage(mcdu, forPlan, pageIndex);
       }
     };
 
-    let right6Label = 'TO\xa0DATA\xa0';
-    let right6Cell = '{cyan}REQUEST*{end}';
-    if (isPending) {
-      right6Label = 'TO\xa0DATA\xa0';
-      right6Cell = '{white}REQ\xa0PENDING{end}';
-    } else if (hasPendingUplink) {
-      right6Label = '{cyan}RECEIVED\xa0{end}';
-      right6Cell = '{cyan}TO\xa0DATA>{end}';
-      mcdu.rightInputDelay[5] = () => mcdu.getDelaySwitchPage();
-      mcdu.onRightInput[5] = () => {
+    let left6Label = '\xa0PERF\xa0TO';
+    let left6Cell = '<RETURN';
+    mcdu.leftInputDelay[5] = () => mcdu.getDelaySwitchPage();
+    if (hasPendingUplink) {
+      left6Label = '{cyan}\xa0RECEIVED{end}';
+      left6Cell = '{cyan}<TO\xa0DATA{end}';
+      mcdu.onLeftInput[5] = () => {
         CDUUplinkToDataPage.ShowPage(mcdu, forPlan, 0);
       };
+    } else {
+      mcdu.onLeftInput[5] = () => {
+        CDUPerformancePage.ShowTAKEOFFPage(mcdu, forPlan);
+      };
+    }
+
+    const canSend = !isPending && values.configuredRunwayCount > 0;
+    const right6Label = 'TO\xa0DATA\xa0';
+    let right6Cell = '{cyan}REQUEST*{end}';
+    if (isPending) {
+      right6Cell = '{white}REQ\xa0PENDING{end}';
+    } else if (!canSend) {
+      right6Cell = '{white}REQUEST\xa0{end}';
     } else {
       mcdu.rightInputDelay[5] = () => mcdu.getDelayBasic();
       mcdu.onRightInput[5] = () => {
@@ -176,18 +223,9 @@ export class CDUUplinkToDataReqPage {
       };
     }
 
-    // If an uplink already exists, allow requesting a fresh one via LSK 1L
-    if (hasPendingUplink && !isPending) {
-      mcdu.onLeftInput[0] = () => {
-        controller.sendRequest(forPlan);
-      };
-    }
-
-    const rwyLabel = hasPendingUplink && !isPending ? '\xa0RWY\xa0(RE-REQ)' : '\xa0RWY';
-
     mcdu.setTemplate([
-      ['UPLINK\xa0TO\xa0DATA\xa0REQ'],
-      [rwyLabel, 'TO\xa0SHIFT\xa0'],
+      ['UPLINK\xa0TO\xa0DATA\xa0REQ', `${pageIndex + 1}`, '2'],
+      ['\xa0RWY', 'TO\xa0SHIFT\xa0'],
       [rwyCell, toShiftCell],
       ['\xa0TOW/CG', 'RWY\xa0COND\xa0'],
       [towCgCell, rwyCondCell],
@@ -197,8 +235,8 @@ export class CDUUplinkToDataReqPage {
       [qnhCell, confCell],
       ['\xa0PACKS', 'ANTI\xa0ICE\xa0'],
       [packsCell, antiIceCell],
-      ['\xa0PERF\xa0TO', right6Label],
-      ['<RETURN', right6Cell],
+      [left6Label, right6Label],
+      [left6Cell, right6Cell],
     ]);
   }
 }
