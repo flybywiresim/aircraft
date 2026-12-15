@@ -95,17 +95,15 @@ function createMockMcdu(uplink: TakeoffDataUplinkMessage | null, originRunwayIde
 }
 
 describe('CDUUplinkToDataPage', () => {
-  it('shows multi-option page counter, arrows, and cycles between options', () => {
+  it('shows multi-option page counter and cycles between options', () => {
     const mcdu = createMockMcdu(sampleUplink);
     CDUUplinkToDataPage.ShowPage(mcdu, FlightPlanIndex.Active, 0);
 
-    expect(mcdu.setArrows).toHaveBeenCalledWith(false, false, false, true);
     expect(mcdu.getLastTemplate()[0]).toEqual(['UPLINK\xa0TO\xa0DATA', '1', '2']);
     expect(mcdu.getLastTemplate().flat().join(' ')).toContain('{green}EGLL/27R{end}');
     expect(mcdu.getLastTemplate().flat().join(' ')).toContain('58°');
 
     mcdu.onNextPage();
-    expect(mcdu.setArrows).toHaveBeenLastCalledWith(false, false, true, false);
     expect(mcdu.getLastTemplate()[0]).toEqual(['UPLINK\xa0TO\xa0DATA', '2', '2']);
     expect(mcdu.getLastTemplate().flat().join(' ')).toContain('61°');
   });

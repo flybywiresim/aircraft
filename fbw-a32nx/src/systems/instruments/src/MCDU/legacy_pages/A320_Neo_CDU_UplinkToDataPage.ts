@@ -51,7 +51,6 @@ export class CDUUplinkToDataPage {
 
     const hasPrev = safeIndex > 0;
     const hasNext = safeIndex < total - 1;
-    mcdu.setArrows(false, false, hasPrev, hasNext);
 
     if (hasPrev) {
       mcdu.onPrevPage = () => {
