@@ -105,12 +105,14 @@ describe('AocTakeoffUplinkController', () => {
 
     const uplink = controller.getPendingUplink()!;
     expect(uplink.runwayIdents).toEqual(['27R']);
-    expect(uplink.options).toHaveLength(2);
-    expect(uplink.options.map((o) => o.thrustType)).toEqual(['MAX', 'FLEX']);
+    expect(uplink.entries).toHaveLength(4);
+    expect(uplink.entries[0].toShiftMeters).toBe(0);
+    expect(uplink.entries[0].max).not.toBeNull();
+    expect(uplink.entries[0].flex).not.toBeNull();
     expect(host.addMessageToQueue).toHaveBeenCalledWith(NXSystemMessages.toDataUplink, expect.any(Function));
 
-    const chosen = uplink.options[1];
-    expect(controller.tryInsertOption(FlightPlanIndex.Active, 1)).toBe(true);
+    const chosen = uplink.entries[0].flex!;
+    expect(controller.tryInsertOption(FlightPlanIndex.Active, 0, 'FLEX')).toBe(true);
     expect(host.setV1Speed).toHaveBeenCalledWith(chosen.v1, FlightPlanIndex.Active);
     expect(host.setVrSpeed).toHaveBeenCalledWith(chosen.vr, FlightPlanIndex.Active);
     expect(host.setV2Speed).toHaveBeenCalledWith(chosen.v2, FlightPlanIndex.Active);
@@ -152,13 +154,14 @@ describe('AocTakeoffUplinkController', () => {
     expect(await controller.sendRequest(FlightPlanIndex.Active)).toBe(true);
     const uplink = controller.getPendingUplink()!;
     expect(uplink.runwayIdents).toEqual(['27R', '27L']);
-    expect(uplink.options.map((o) => `${o.runwayIdent}:${o.thrustType}`)).toEqual([
-      '27R:MAX',
-      '27R:FLEX',
-      '27L:MAX',
-      '27L:FLEX',
-    ]);
-    expect(uplink.options.some((o) => o.runwayIdent === '27L' && o.toShiftMeters === 400)).toBe(true);
+    expect(uplink.entries).toHaveLength(4);
+    expect(uplink.entries[0].runwayIdent).toBe('27R');
+    expect(uplink.entries[0].toShiftMeters).toBe(0);
+    expect(uplink.entries[2].runwayIdent).toBe('27L');
+    expect(uplink.entries[2].toShiftMeters).toBe(0);
+    expect(uplink.entries[3].runwayIdent).toBe('27L');
+    expect(uplink.entries[3].toShiftMeters).toBe(400);
+    expect(uplink.entries.every((e) => e.max !== null && e.flex !== null)).toBe(true);
 
     // Clearing page 2 runway reverts to 1-runway request
     controller.reject();
@@ -176,28 +179,34 @@ describe('AocTakeoffUplinkController', () => {
           timestampUtc: 1000,
           airportIcao: 'EGLL',
           runwayIdents: ['27R'],
-          options: [
+          entries: [
             {
-              thrustType: 'FLEX',
-              conditionLabel: 'CONF 1+F FLEX',
               airportIcao: 'EGLL',
               runwayIdent: '27R',
-              toShiftMeters: null,
-              towKg: 68400,
-              mtowKg: 79000,
-              cgPercent: null,
-              v1: 142,
-              vr: 145,
-              v2: 149,
-              flapsConfig: 1,
-              thsTrim: null,
-              flexTempC: 0,
-              packsOn: true,
-              antiIce: TakeoffAntiIceSetting.Off,
-              runwayCondition: RunwayCondition.Dry,
-              oatC: 15,
-              qnhHpa: 1013,
-              headwindKts: 8,
+              toShiftMeters: 0,
+              max: null,
+              flex: {
+                thrustType: 'FLEX',
+                conditionLabel: 'CONF 1+F FLX',
+                airportIcao: 'EGLL',
+                runwayIdent: '27R',
+                toShiftMeters: null,
+                towKg: 68400,
+                mtowKg: 79000,
+                cgPercent: null,
+                v1: 142,
+                vr: 145,
+                v2: 149,
+                flapsConfig: 1,
+                thsTrim: null,
+                flexTempC: 0,
+                packsOn: true,
+                antiIce: TakeoffAntiIceSetting.Off,
+                runwayCondition: RunwayCondition.Dry,
+                oatC: 15,
+                qnhHpa: 1013,
+                headwindKts: 8,
+              },
             },
           ],
         },
@@ -206,7 +215,7 @@ describe('AocTakeoffUplinkController', () => {
     const controller = new AocTakeoffUplinkController(host);
     await controller.sendRequest(FlightPlanIndex.Active);
 
-    expect(controller.tryInsertOption(FlightPlanIndex.Active, 0)).toBe(true);
+    expect(controller.tryInsertOption(FlightPlanIndex.Active, 0, 'FLEX')).toBe(true);
     expect(host.setTakeoffTrim).not.toHaveBeenCalled();
     expect(host.setFlexTakeoffTemperature).toHaveBeenCalledWith(0.1, FlightPlanIndex.Active);
   });
@@ -270,7 +279,7 @@ describe('AocTakeoffUplinkController', () => {
     const host = createMockHost();
     const controller = new AocTakeoffUplinkController(host);
     await controller.sendRequest(FlightPlanIndex.Active);
-    controller.tryInsertOption(FlightPlanIndex.Active, 0);
+    controller.tryInsertOption(FlightPlanIndex.Active, 0, 'MAX');
     vi.mocked(host.addMessageToQueue).mockClear();
 
     controller.onTakeoffWeightChanged(69200);

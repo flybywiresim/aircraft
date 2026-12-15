@@ -88,14 +88,25 @@ export interface TakeoffDataUplinkOption {
   headwindKts: number;
 }
 
+export interface TakeoffDataUplinkEntry {
+  airportIcao: string;
+  runwayIdent: string;
+  /** Intersection takeoff shift in metres (0 = full length). */
+  toShiftMeters: number;
+  /** Maximum takeoff thrust (TOGA) calculation for this runway/shift, or null if invalid. */
+  max: TakeoffDataUplinkOption | null;
+  /** Flexible takeoff thrust (FLX) calculation for this runway/shift, or null if FLX is unavailable. */
+  flex: TakeoffDataUplinkOption | null;
+}
+
 export interface TakeoffDataUplinkMessage {
   id: string;
   timestampUtc: number;
   airportIcao: string;
   /** Canonical runway idents included in the request (1 or 2). */
   runwayIdents: string[];
-  /** Up to 4 valid takeoff performance options computed by the ground station. */
-  options: TakeoffDataUplinkOption[];
+  /** Up to 4 uplinked runway/intersection entries, each with MAX and FLX takeoff variants. */
+  entries: TakeoffDataUplinkEntry[];
   /** Primary calculator error if no valid option could be computed. */
   error?: TakeoffPerfomanceError;
 }
@@ -123,8 +134,14 @@ export interface TakeoffUplinkValidationResult {
 }
 
 export const DEFAULT_TAKEOFF_UPLINK_WEIGHT_DRIFT_KG = 1000;
-export const MAX_TAKEOFF_UPLINK_OPTIONS = 4;
+export const MAX_TAKEOFF_UPLINK_RUNWAYS = 4;
 export const MAX_TAKEOFF_REQUEST_RUNWAYS = 2;
+
+const MIN_INTERSECTION_SHIFT_METERS = 200;
+const MIN_INTERSECTION_SPACING_METERS = 200;
+const MIN_REMAINING_TORA_METERS = 1000;
+const SINGLE_RUNWAY_SHIFT_FRACTIONS = [0.15, 0.3, 0.45, 0.1, 0.2, 0.25, 0.35, 0.4, 0.5];
+const DUAL_RUNWAY_SHIFT_FRACTIONS = [0.25, 0.2, 0.15, 0.3, 0.1];
 
 /**
  * Normalizes a runway identifier from FBW flight plan format ("EGLL27R"),
@@ -184,6 +201,7 @@ function buildOptionFromResult(
   airportIcao: string,
   request: TakeoffDataRequestMessage,
   rwy: TakeoffDataRunwayRequest,
+  shiftMeters: number,
   result: TakeoffPerformanceResult,
   headwindKts: number,
   conf: 1 | 2 | 3,
@@ -211,10 +229,10 @@ function buildOptionFromResult(
 
   return {
     thrustType,
-    conditionLabel: `${confLabel} ${thrustType}`,
+    conditionLabel: `${confLabel} ${thrustType === 'FLEX' ? 'FLX' : 'MAX'}`,
     airportIcao,
     runwayIdent: normalizeRunwayIdent(rwy.runwayIdent),
-    toShiftMeters: rwy.toShiftMeters > 0 ? Math.round(rwy.toShiftMeters) : null,
+    toShiftMeters: shiftMeters > 0 ? Math.round(shiftMeters) : null,
     towKg: Math.round(towKg),
     mtowKg: result.mtow !== undefined && Number.isFinite(result.mtow) ? Math.floor(result.mtow) : null,
     cgPercent: cgPercent !== undefined && Number.isFinite(cgPercent) ? Number(cgPercent.toFixed(1)) : null,
@@ -234,13 +252,19 @@ function buildOptionFromResult(
   };
 }
 
-function computeOptionsForRunway(
+function computeEntryForShift(
   calculator: TakeoffPerformanceCalculator,
   airportIcao: string,
   request: TakeoffDataRequestMessage,
   rwy: TakeoffDataRunwayRequest,
-): { options: TakeoffDataUplinkOption[]; firstError?: TakeoffPerfomanceError } {
-  const tora = Math.max(0, rwy.runwayLengthMeters - Math.max(0, rwy.toShiftMeters));
+  shiftMeters: number,
+): { entry: TakeoffDataUplinkEntry | null; firstError?: TakeoffPerfomanceError } {
+  const cleanShift = Math.max(0, Math.round(shiftMeters));
+  const tora = Math.max(0, rwy.runwayLengthMeters - cleanShift);
+  if (tora <= 0) {
+    return { entry: null, firstError: TakeoffPerfomanceError.InvalidData };
+  }
+
   const headwindKts = computeHeadwindComponent(rwy.runwayBearing, request.windDirection, request.windSpeedKts);
   const clampedSlope = Math.max(-2, Math.min(2, rwy.runwaySlopePercent));
   const confsToTry: (1 | 2 | 3)[] = rwy.flapsConfig !== null ? [rwy.flapsConfig] : [1, 2, 3];
@@ -279,7 +303,7 @@ function computeOptionsForRunway(
       return null;
     }
 
-    return buildOptionFromResult(airportIcao, request, rwy, res, headwindKts, conf, thrustType);
+    return buildOptionFromResult(airportIcao, request, rwy, cleanShift, res, headwindKts, conf, thrustType);
   };
 
   // 1. MAX TO DATA (TOGA thrust)
@@ -302,7 +326,7 @@ function computeOptionsForRunway(
     return a.flapsConfig - b.flapsConfig;
   });
 
-  // 2. FLEX TO DATA (assumed-temperature reduced thrust)
+  // 2. FLX TO DATA (assumed-temperature reduced thrust)
   const flexCandidates: TakeoffDataUplinkOption[] = [];
   for (const conf of confsToTry) {
     const opt = evaluateConf(conf, 'FLEX');
@@ -322,20 +346,100 @@ function computeOptionsForRunway(
     return a.flapsConfig - b.flapsConfig;
   });
 
-  const options: TakeoffDataUplinkOption[] = [];
-  if (maxCandidates.length > 0) {
-    options.push(maxCandidates[0]);
-  }
-  if (flexCandidates.length > 0) {
-    options.push(flexCandidates[0]);
+  const max = maxCandidates[0] ?? null;
+  const flex = flexCandidates[0] ?? null;
+  if (!max && !flex) {
+    return { entry: null, firstError };
   }
 
-  return { options, firstError };
+  return {
+    entry: {
+      airportIcao,
+      runwayIdent: normalizeRunwayIdent(rwy.runwayIdent),
+      toShiftMeters: cleanShift,
+      max,
+      flex,
+    },
+    firstError,
+  };
+}
+
+function computeEntriesForRunway(
+  calculator: TakeoffPerformanceCalculator,
+  airportIcao: string,
+  request: TakeoffDataRequestMessage,
+  rwy: TakeoffDataRunwayRequest,
+  maxEntries: number,
+  shiftFractions: readonly number[],
+  seenKeys: Set<string>,
+): { entries: TakeoffDataUplinkEntry[]; firstError?: TakeoffPerfomanceError } {
+  const canonicalRwy = normalizeRunwayIdent(rwy.runwayIdent);
+  const entries: TakeoffDataUplinkEntry[] = [];
+  const acceptedShifts: number[] = [];
+  let firstError: TakeoffPerfomanceError | undefined;
+
+  const tryAddShift = (shiftMeters: number, enforceSpacing: boolean): boolean => {
+    if (entries.length >= maxEntries) {
+      return false;
+    }
+    const cleanShift = Math.max(0, Math.round(shiftMeters));
+    const key = `${canonicalRwy}:${cleanShift}`;
+    if (seenKeys.has(key)) {
+      return false;
+    }
+    if (enforceSpacing) {
+      if (
+        cleanShift < MIN_INTERSECTION_SHIFT_METERS ||
+        rwy.runwayLengthMeters - cleanShift < MIN_REMAINING_TORA_METERS
+      ) {
+        return false;
+      }
+      if (acceptedShifts.some((existing) => Math.abs(existing - cleanShift) < MIN_INTERSECTION_SPACING_METERS)) {
+        return false;
+      }
+    }
+
+    const res = computeEntryForShift(calculator, airportIcao, request, rwy, cleanShift);
+    if (firstError === undefined && res.firstError !== undefined) {
+      firstError = res.firstError;
+    }
+    if (!res.entry) {
+      return false;
+    }
+
+    seenKeys.add(key);
+    acceptedShifts.push(cleanShift);
+    entries.push(res.entry);
+    return true;
+  };
+
+  // Full length (shift = 0) is always evaluated first so Page 1 is full length
+  tryAddShift(0, false);
+
+  // If the crew explicitly entered a TO SHIFT, include that intersection next
+  if (rwy.toShiftMeters > 0) {
+    tryAddShift(rwy.toShiftMeters, false);
+  }
+
+  // Fill remaining slots with valid intersection departure options
+  for (const frac of shiftFractions) {
+    if (entries.length >= maxEntries) {
+      break;
+    }
+    const candidateShift = Math.round((rwy.runwayLengthMeters * frac) / 100) * 100;
+    tryAddShift(candidateShift, true);
+  }
+
+  // Order full length first (0m), followed by progressively shorter intersection departures
+  entries.sort((a, b) => a.toShiftMeters - b.toShiftMeters);
+
+  return { entries, firstError };
 }
 
 /**
  * Ground-station takeoff performance solver used by the ATSU/AOC Router.
- * Supports 1 or 2 requested runways and returns MAX TO DATA and FLEX TO DATA for each runway (up to 4 total).
+ * Supports 1 or 2 requested runways and returns up to 4 uplinked runway/intersection entries,
+ * each containing MAX TO DATA and FLX TO DATA variants (with full length first).
  */
 export function computeTakeoffDataOptions(
   calculator: TakeoffPerformanceCalculator,
@@ -353,19 +457,43 @@ export function computeTakeoffDataOptions(
       timestampUtc,
       airportIcao,
       runwayIdents: [],
-      options: [],
+      entries: [],
       error: TakeoffPerfomanceError.InvalidData,
     };
   }
 
-  const allOptions: TakeoffDataUplinkOption[] = [];
+  const seenKeys = new Set<string>();
+  const allEntries: TakeoffDataUplinkEntry[] = [];
   let firstError: TakeoffPerfomanceError | undefined;
 
-  for (const rwy of requestedRunways) {
-    const res = computeOptionsForRunway(calculator, airportIcao, request, rwy);
-    allOptions.push(...res.options);
-    if (firstError === undefined && res.firstError !== undefined) {
-      firstError = res.firstError;
+  if (requestedRunways.length === 1) {
+    const res = computeEntriesForRunway(
+      calculator,
+      airportIcao,
+      request,
+      requestedRunways[0],
+      MAX_TAKEOFF_UPLINK_RUNWAYS,
+      SINGLE_RUNWAY_SHIFT_FRACTIONS,
+      seenKeys,
+    );
+    allEntries.push(...res.entries);
+    firstError = res.firstError;
+  } else {
+    const perRunwayLimit = Math.floor(MAX_TAKEOFF_UPLINK_RUNWAYS / requestedRunways.length);
+    for (const rwy of requestedRunways) {
+      const res = computeEntriesForRunway(
+        calculator,
+        airportIcao,
+        request,
+        rwy,
+        perRunwayLimit,
+        DUAL_RUNWAY_SHIFT_FRACTIONS,
+        seenKeys,
+      );
+      allEntries.push(...res.entries);
+      if (firstError === undefined && res.firstError !== undefined) {
+        firstError = res.firstError;
+      }
     }
   }
 
@@ -374,8 +502,8 @@ export function computeTakeoffDataOptions(
     timestampUtc,
     airportIcao,
     runwayIdents,
-    options: allOptions.slice(0, MAX_TAKEOFF_UPLINK_OPTIONS),
-    error: allOptions.length === 0 ? firstError ?? TakeoffPerfomanceError.InvalidData : undefined,
+    entries: allEntries.slice(0, MAX_TAKEOFF_UPLINK_RUNWAYS),
+    error: allEntries.length === 0 ? firstError ?? TakeoffPerfomanceError.InvalidData : undefined,
   };
 }
 
@@ -465,21 +593,28 @@ export function formatTakeoffDataUplinkSlip(uplink: TakeoffDataUplinkMessage): s
   const rwyHeader = uplink.runwayIdents.length > 0 ? uplink.runwayIdents.join('/') : '---';
   const lines: string[] = ['TO PERF UPLINK', `${uplink.airportIcao} RWY ${rwyHeader}`];
 
-  if (uplink.options.length === 0) {
+  if (uplink.entries.length === 0) {
     lines.push(`NO SOLUTION: ${uplink.error ?? 'INVALID'}`);
     return lines.join('\n');
   }
 
-  const first = uplink.options[0];
-  lines.push(`TOW ${(first.towKg / 1000).toFixed(1)}T OAT ${first.oatC}C QNH ${first.qnhHpa}`);
+  const firstOpt = uplink.entries[0].max ?? uplink.entries[0].flex;
+  if (firstOpt) {
+    lines.push(`TOW ${(firstOpt.towKg / 1000).toFixed(1)}T OAT ${firstOpt.oatC}C QNH ${firstOpt.qnhHpa}`);
+  }
 
-  uplink.options.forEach((opt) => {
-    const mode = opt.thrustType === 'FLEX' ? 'FLX' : 'MAX';
-    const thrust = opt.flexTempC !== null ? `FLX${opt.flexTempC}` : 'TOGA';
-    const ths = formatThsTrim(opt.thsTrim) ?? '---';
-    const shift = opt.toShiftMeters !== null && opt.toShiftMeters > 0 ? ` S${opt.toShiftMeters}M` : '';
-    lines.push(`${mode} ${opt.runwayIdent}${shift} C${opt.flapsConfig} ${thrust} ${ths}`);
-    lines.push(` V1 ${opt.v1} VR ${opt.vr} V2 ${opt.v2}`);
+  uplink.entries.forEach((entry) => {
+    const shiftLabel = entry.toShiftMeters > 0 ? `S${entry.toShiftMeters}M` : 'FULL';
+    lines.push(`${entry.runwayIdent} ${shiftLabel}`);
+    if (entry.max) {
+      const m = entry.max;
+      lines.push(` MAX C${m.flapsConfig} TOGA ${m.v1}/${m.vr}/${m.v2}`);
+    }
+    if (entry.flex) {
+      const f = entry.flex;
+      const flx = f.flexTempC !== null ? `F${f.flexTempC}` : 'TOGA';
+      lines.push(` FLX C${f.flapsConfig} ${flx} ${f.v1}/${f.vr}/${f.v2}`);
+    }
   });
 
   return lines.join('\n');

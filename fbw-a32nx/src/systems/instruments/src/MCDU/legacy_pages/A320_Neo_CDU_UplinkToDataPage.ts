@@ -1,7 +1,7 @@
 // Copyright (c) 2026 FlyByWire Simulations
 // SPDX-License-Identifier: GPL-3.0
 
-import { formatThsTrim, normalizeRunwayIdent, TakeoffAntiIceSetting, Units } from '@flybywiresim/fbw-sdk';
+import { formatThsTrim, normalizeRunwayIdent, TakeoffUplinkThrustType, Units } from '@flybywiresim/fbw-sdk';
 import { FlightPlanIndex } from '../../../../fmgc/src/flightplanning/FlightPlanManager';
 import { LegacyFmsPageInterface } from '../legacy/LegacyFmsPageInterface';
 import { CDUPerformancePage } from './A320_Neo_CDU_PerformancePage';
@@ -11,7 +11,8 @@ export class CDUUplinkToDataPage {
   static ShowPage(
     mcdu: LegacyFmsPageInterface,
     forPlan: FlightPlanIndex = FlightPlanIndex.Active,
-    optionIndex = 0,
+    entryIndex = 0,
+    thrustMode: TakeoffUplinkThrustType = 'MAX',
   ): void {
     mcdu.clearDisplay();
     mcdu.page.Current = mcdu.page.PerformancePageTakeoffUplink;
@@ -24,10 +25,10 @@ export class CDUUplinkToDataPage {
       CDUUplinkToDataReqPage.ShowPage(mcdu, forPlan);
     };
 
-    if (!uplink || uplink.options.length === 0) {
+    if (!uplink || uplink.entries.length === 0) {
       mcdu.setArrows(false, false, false, false);
       mcdu.setTemplate([
-        ['UPLINK\xa0TO\xa0DATA'],
+        ['UPLINK\xa0MAX\xa0TO\xa0DATA'],
         [''],
         [''],
         [''],
@@ -44,22 +45,31 @@ export class CDUUplinkToDataPage {
       return;
     }
 
-    const total = uplink.options.length;
-    const safeIndex = Math.max(0, Math.min(total - 1, optionIndex));
-    const option = uplink.options[safeIndex];
-    const usingMetric = Units.usingMetric;
+    const total = uplink.entries.length;
+    const safeIndex = Math.max(0, Math.min(total - 1, entryIndex));
+    const entry = uplink.entries[safeIndex];
 
+    // Fall back to the available variant if the requested thrust mode is not available for this entry
+    const effectiveMode: TakeoffUplinkThrustType =
+      thrustMode === 'FLEX' ? (entry.flex ? 'FLEX' : 'MAX') : entry.max ? 'MAX' : 'FLEX';
+    const option = effectiveMode === 'FLEX' ? entry.flex : entry.max;
+
+    if (!option) {
+      return;
+    }
+
+    const usingMetric = Units.usingMetric;
     const hasPrev = safeIndex > 0;
     const hasNext = safeIndex < total - 1;
 
     if (hasPrev) {
       mcdu.onPrevPage = () => {
-        CDUUplinkToDataPage.ShowPage(mcdu, forPlan, safeIndex - 1);
+        CDUUplinkToDataPage.ShowPage(mcdu, forPlan, safeIndex - 1, effectiveMode);
       };
     }
     if (hasNext) {
       mcdu.onNextPage = () => {
-        CDUUplinkToDataPage.ShowPage(mcdu, forPlan, safeIndex + 1);
+        CDUUplinkToDataPage.ShowPage(mcdu, forPlan, safeIndex + 1, effectiveMode);
       };
     }
 
@@ -87,21 +97,29 @@ export class CDUUplinkToDataPage {
         : '--.-';
     const towMtowDisplay = `${towUser}/${mtowUser}`;
 
-    const isFlex = option.thrustType ? option.thrustType === 'FLEX' : option.flexTempC !== null;
-    const pageTitle = isFlex ? 'UPLINK\xa0FLEX\xa0TO\xa0DATA\xa0\xa0' : 'UPLINK\xa0MAX\xa0TO\xa0DATA\xa0\xa0';
+    const isFlex = effectiveMode === 'FLEX';
+    const pageTitle = isFlex ? 'UPLINK\xa0FLX\xa0TO\xa0DATA\xa0\xa0' : 'UPLINK\xa0MAX\xa0TO\xa0DATA\xa0\xa0';
     const headerRow = total > 1 ? [pageTitle, `${safeIndex + 1}`, `${total}`] : [pageTitle];
     const confHeader = option.flapsConfig === 1 ? 'CONF\xa01+F' : `CONF\xa0${option.flapsConfig}`;
 
-    const thrustLabel = isFlex ? 'FLEX\xa0TO\xa0TEMP' : 'TO\xa0THRUST\xa0';
+    const thrustLabel = isFlex ? '\xa0FLX\xa0TO\xa0TEMP' : '\xa0TO\xa0THRUST';
     const thrustDisplay = isFlex && option.flexTempC !== null ? `${option.flexTempC.toFixed(0)}°` : 'TOGA';
 
-    const antiIceShort =
-      option.antiIce === TakeoffAntiIceSetting.EngineWing
-        ? 'ENG+WNG'
-        : option.antiIce === TakeoffAntiIceSetting.Engine
-          ? 'ENG'
-          : 'OFF';
-    const packsAntiIceDisplay = `${option.packsOn ? 'ON' : 'OFF'}/${antiIceShort}`;
+    // [4R] switches between UPLINK MAX TO DATA and UPLINK FLX TO DATA for the current runway/intersection
+    let switchModePrompt = '';
+    if (!isFlex && entry.flex !== null) {
+      switchModePrompt = 'FLX\xa0TO>';
+      mcdu.rightInputDelay[3] = () => mcdu.getDelaySwitchPage();
+      mcdu.onRightInput[3] = () => {
+        CDUUplinkToDataPage.ShowPage(mcdu, forPlan, safeIndex, 'FLEX');
+      };
+    } else if (isFlex && entry.max !== null) {
+      switchModePrompt = 'MAX\xa0TO>';
+      mcdu.rightInputDelay[3] = () => mcdu.getDelaySwitchPage();
+      mcdu.onRightInput[3] = () => {
+        CDUUplinkToDataPage.ShowPage(mcdu, forPlan, safeIndex, 'MAX');
+      };
+    }
 
     mcdu.rightInputDelay[4] = () => mcdu.getDelayBasic();
     mcdu.onRightInput[4] = () => {
@@ -111,7 +129,7 @@ export class CDUUplinkToDataPage {
 
     mcdu.rightInputDelay[5] = () => mcdu.getDelayBasic();
     mcdu.onRightInput[5] = () => {
-      if (controller.tryInsertOption(forPlan, safeIndex)) {
+      if (controller.tryInsertOption(forPlan, safeIndex, effectiveMode)) {
         CDUPerformancePage.ShowTAKEOFFPage(mcdu, forPlan);
       }
     };
@@ -124,10 +142,10 @@ export class CDUUplinkToDataPage {
       [`{cyan}${option.vr.toFixed(0).padEnd(3)}{end}`, `{cyan}${toShiftDisplay}{end}`],
       ['\xa0V2', 'FLAPS/THS'],
       [`{cyan}${option.v2.toFixed(0).padEnd(3)}{end}`, `{cyan}${flapsThsDisplay}{end}`],
-      ['\xa0TOW/MTOW', thrustLabel],
-      [`{cyan}${towMtowDisplay}{end}`, `{cyan}${thrustDisplay}{end}`],
-      ['\xa0PACKS/A.ICE', ''],
-      [`{cyan}${packsAntiIceDisplay}{end}`, '{amber}REJECT*{end}'],
+      [thrustLabel, ''],
+      [`{cyan}${thrustDisplay}{end}`, switchModePrompt],
+      ['\xa0TOW/MTOW', ''],
+      [`{cyan}${towMtowDisplay}{end}`, '{amber}REJECT*{end}'],
       ['\xa0TO\xa0DATA', 'UPLINK\xa0'],
       ['<REQ', '{amber}INSERT*{end}'],
     ]);

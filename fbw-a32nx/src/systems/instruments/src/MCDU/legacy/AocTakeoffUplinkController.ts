@@ -10,6 +10,7 @@ import {
   TakeoffDataRunwayRequest,
   TakeoffDataUplinkMessage,
   TakeoffDataUplinkOption,
+  TakeoffUplinkThrustType,
   TakeoffUplinkValidationError,
   Units,
   validateTakeoffDataOption,
@@ -169,7 +170,7 @@ export class AocTakeoffUplinkController {
   }
 
   public hasPendingUplink(): boolean {
-    return this.pendingUplink !== null && this.pendingUplink.options.length > 0;
+    return this.pendingUplink !== null && this.pendingUplink.entries.length > 0;
   }
 
   private getAvailableRunways(plan: AocTakeoffFlightPlanLike): TakeoffRunwayLike[] {
@@ -726,7 +727,7 @@ export class AocTakeoffUplinkController {
         return false;
       }
 
-      if (uplink.options.length === 0) {
+      if (uplink.entries.length === 0) {
         this.host.addMessageToQueue(NXSystemMessages.invalidToDataUplk);
         this.host.refreshTakeoffUplinkPages();
         return false;
@@ -751,9 +752,14 @@ export class AocTakeoffUplinkController {
     this.host.removeMessageFromQueue(NXSystemMessages.toDataUplink.text);
   }
 
-  public tryInsertOption(forPlan: FlightPlanIndex, optionIndex: number): boolean {
+  public tryInsertOption(
+    forPlan: FlightPlanIndex,
+    entryIndex: number,
+    thrustType: TakeoffUplinkThrustType = 'MAX',
+  ): boolean {
     const uplink = this.pendingUplink;
-    const option = uplink?.options[optionIndex];
+    const entry = uplink?.entries[entryIndex];
+    const option = thrustType === 'FLEX' ? entry?.flex : entry?.max;
     const plan = this.host.getFlightPlan(forPlan);
     if (!uplink || !option || !plan) {
       this.host.setScratchpadMessage(NXSystemMessages.notAllowed);

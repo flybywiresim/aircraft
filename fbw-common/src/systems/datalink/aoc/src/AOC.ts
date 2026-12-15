@@ -195,7 +195,7 @@ export class Aoc {
     if (!this.poweredUp) return [AtsuStatusCodes.ComFailed, null];
     const response = await this.digitalOutputs.requestTakeoffData(request, sentCallback);
     const [status, uplink] = response;
-    if (status === AtsuStatusCodes.Ok && uplink && uplink.options.length > 0) {
+    if (status === AtsuStatusCodes.Ok && uplink && uplink.entries.length > 0) {
       const aocMessage = new TakeoffPerformanceMessage();
       aocMessage.Message = formatTakeoffDataUplinkSlip(uplink);
       this.insertMessages([aocMessage]);
