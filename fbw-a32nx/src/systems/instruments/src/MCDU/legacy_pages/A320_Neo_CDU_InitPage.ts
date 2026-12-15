@@ -405,8 +405,6 @@ export class CDUInitPage {
 
       CDUWindPage.ShowPage(mcdu, forPlan);
     };
-
-    mcdu.onUp = () => {};
   }
 
   static fuelPredConditionsMet(mcdu: LegacyFmsPageInterface, forPlan: FlightPlanIndex) {
