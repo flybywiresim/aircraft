@@ -23,6 +23,8 @@ import {
   EnvironmentData,
   FlightStateData,
   PositionReportData,
+  TakeoffDataRequestMessage,
+  TakeoffDataUplinkMessage,
   WindUplinkMessage,
   WindRequestMessage,
 } from '@datalink/common';
@@ -63,6 +65,11 @@ export class FmsClient implements Instrument {
 
   private windsResponseCallbacks: ((
     response: [AtsuStatusCodes, WindUplinkMessage | null],
+    requestId: number,
+  ) => boolean)[] = [];
+
+  private takeoffDataResponseCallbacks: ((
+    response: [AtsuStatusCodes, TakeoffDataUplinkMessage | null],
     requestId: number,
   ) => boolean)[] = [];
 
@@ -207,6 +214,15 @@ export class FmsClient implements Instrument {
       this.windsResponseCallbacks.every((callback, index) => {
         if (callback(response.data, response.requestId)) {
           this.windsResponseCallbacks.splice(index, 1);
+          return false;
+        }
+        return true;
+      });
+    });
+    this.subscriber.on('aocTakeoffDataResponse').handle((response) => {
+      this.takeoffDataResponseCallbacks.every((callback, index) => {
+        if (callback(response.data, response.requestId)) {
+          this.takeoffDataResponseCallbacks.splice(index, 1);
           return false;
         }
         return true;
@@ -366,6 +382,27 @@ export class FmsClient implements Instrument {
         if (id === requestId) resolve(response);
         return id === requestId;
       });
+    });
+  }
+
+  public receiveTakeoffDataUplink(
+    request: TakeoffDataRequestMessage,
+    sentCallback: () => void,
+  ): Promise<[AtsuStatusCodes, TakeoffDataUplinkMessage | null]> {
+    return new Promise<[AtsuStatusCodes, TakeoffDataUplinkMessage | null]>((resolve) => {
+      const requestId = this.requestId++;
+      this.publisher.pub('aocRequestTakeoffData', { ...request, requestId }, true, false);
+
+      this.requestSentToGroundCallbacks.push((id: number) => {
+        if (id === requestId) sentCallback();
+        return id === requestId;
+      });
+      this.takeoffDataResponseCallbacks.push(
+        (response: [AtsuStatusCodes, TakeoffDataUplinkMessage | null], id: number) => {
+          if (id === requestId) resolve(response);
+          return id === requestId;
+        },
+      );
     });
   }
 

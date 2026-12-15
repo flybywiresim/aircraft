@@ -31,6 +31,7 @@ import { FuelPredictions } from '@fmgc/flightplanning/fuel/FuelPredictions';
 import { WindEntry } from '@fmgc/flightplanning/data/wind';
 import { Accessible } from '@microsoft/msfs-sdk';
 import { FlightPlan } from '@fmgc/flightplanning/plans/FlightPlan';
+import { AocTakeoffUplinkController } from './AocTakeoffUplinkController';
 
 export type LskCallback = (
   /** The scratchpad content when the LSK was pressed. */
@@ -231,6 +232,7 @@ interface LegacyFmsPageFmsInterface extends FmsDataInterface, FmsDisplayInterfac
   isCostIndexModificationDisabled(plan: FlightPlan): boolean;
   confirmTakeoffData(): void;
   shouldShowConfirmTakeoffData(forPlan: FlightPlanIndex): boolean;
+  takeoffUplinkController: AocTakeoffUplinkController;
 
   flightPlanService: FlightPlanService;
   navigationDatabase: NavigationDatabase;

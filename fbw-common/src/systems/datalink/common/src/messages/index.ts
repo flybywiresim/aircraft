@@ -12,5 +12,6 @@ export * from './FreetextMessage';
 export * from './MetarMessage';
 export * from './OclMessage';
 export * from './TafMessage';
+export * from './TakeoffPerformanceMessage';
 export * from './WeatherMessage';
 export * from './WindUplinkMessage';

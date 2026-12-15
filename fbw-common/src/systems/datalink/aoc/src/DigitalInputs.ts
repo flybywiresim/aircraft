@@ -11,6 +11,8 @@ import {
   WindUplinkMessage,
   AtisType,
   WindRequestMessage,
+  TakeoffDataRequestMessage,
+  TakeoffDataUplinkMessage,
 } from '../../common/src/messages';
 import { AtsuStatusCodes } from '../../common/src/AtsuStatusCodes';
 import { AtcAocMessages } from '../../atc/src/databus/AtcAocBus';
@@ -37,6 +39,10 @@ export type AocDigitalInputCallbacks = {
     request: WindRequestMessage,
     sentCallback: () => void,
   ) => Promise<[AtsuStatusCodes, WindUplinkMessage | null]>;
+  requestTakeoffData: (
+    request: TakeoffDataRequestMessage,
+    sentCallback: () => void,
+  ) => Promise<[AtsuStatusCodes, TakeoffDataUplinkMessage | null]>;
 };
 
 export class DigitalInputs {
@@ -50,6 +56,7 @@ export class DigitalInputs {
     messageRead: null,
     removeMessage: null,
     requestWinds: null,
+    requestTakeoffData: null,
   };
 
   private subscriber: EventSubscriber<
@@ -173,6 +180,26 @@ export class DigitalInputs {
             this.logTroubleshootingError(`[AOC/WindUplink] Error during wind request: ${error}`);
             this.publisher.pub(
               'aocWindsResponse',
+              { requestId: request.requestId, data: [AtsuStatusCodes.ComFailed, null] },
+              true,
+              false,
+            );
+          });
+      }
+    });
+    this.subscriber.on('aocRequestTakeoffData').handle((request) => {
+      if (this.callbacks.requestTakeoffData !== null) {
+        this.callbacks
+          .requestTakeoffData(request, () =>
+            this.publisher.pub('aocRequestSentToGround', request.requestId, true, false),
+          )
+          .then((data) => {
+            this.publisher.pub('aocTakeoffDataResponse', { requestId: request.requestId, data }, true, false);
+          })
+          .catch((error) => {
+            this.logTroubleshootingError(`[AOC/TakeoffUplink] Error during takeoff data request: ${error}`);
+            this.publisher.pub(
+              'aocTakeoffDataResponse',
               { requestId: request.requestId, data: [AtsuStatusCodes.ComFailed, null] },
               true,
               false,

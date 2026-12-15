@@ -91,6 +91,9 @@ export class MessageStorage {
       .on('aocResynchronizeFreetextMessage')
       .handle((message) => this.resynchronizeAocMessage(Conversion.messageDataToMessage(message)));
     this.subscriber
+      .on('aocResynchronizeTakeoffPerformanceMessage')
+      .handle((message) => this.resynchronizeAocMessage(Conversion.messageDataToMessage(message)));
+    this.subscriber
       .on('atcResynchronizeCpdlcMessage')
       .handle((message) => this.resynchronizeAtcMessage(Conversion.messageDataToMessage(message) as CpdlcMessage));
     this.subscriber

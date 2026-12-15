@@ -8,6 +8,8 @@ import {
   DclMessage,
   FreetextMessage,
   OclMessage,
+  TakeoffDataRequestMessage,
+  TakeoffDataUplinkMessage,
   WeatherMessage,
   WindRequestMessage,
   WindUplinkMessage,
@@ -29,6 +31,8 @@ export interface AtcAocRouterMessages {
   routerReceivedWeather: { requestId: number; response: [AtsuStatusCodes, WeatherMessage] };
   routerRequestWinds: { requestId: number } & WindRequestMessage;
   routerReceivedWinds: { requestId: number; response: [AtsuStatusCodes, WindUplinkMessage | null] };
+  routerRequestTakeoffData: { requestId: number } & TakeoffDataRequestMessage;
+  routerReceivedTakeoffData: { requestId: number; response: [AtsuStatusCodes, TakeoffDataUplinkMessage | null] };
 }
 
 export interface RouterAtcAocMessages {

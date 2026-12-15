@@ -9,6 +9,7 @@ import { Router, VhfRadioInterface } from '@datalink/router';
 import { EventBus, EventSubscriber, Instrument, SimVarValueType } from '@microsoft/msfs-sdk';
 import { PowerSupplyBusTypes } from './powersupply';
 import { RegisteredSimVar } from '@flybywiresim/fbw-sdk';
+import { A320251NTakeoffPerformanceCalculator } from '@shared/performance/a32nx_takeoff';
 
 class A32nxVhfProvider implements VhfRadioInterface {
   private static readonly ComActiveFrequency3 = RegisteredSimVar.create<number>(
@@ -34,7 +35,13 @@ export class AtsuSystem implements Instrument {
 
   constructor(private readonly bus: EventBus) {
     this.simVarHandling = new SimVarHandling(this.bus);
-    this.router = new Router(this.bus, false, false, new A32nxVhfProvider());
+    this.router = new Router(
+      this.bus,
+      false,
+      false,
+      new A32nxVhfProvider(),
+      new A320251NTakeoffPerformanceCalculator(),
+    );
     this.atc = new Atc(this.bus, false, false);
     this.aoc = new Aoc(this.bus, false);
 
