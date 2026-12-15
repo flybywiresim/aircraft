@@ -70,7 +70,6 @@ export class A320_Neo_CDU_SelectWptPage {
     const hasPrevPage = page > 0;
     const hasNextPage = page < pageCount - 1;
 
-    mcdu.setArrows(false, false, hasPrevPage, hasNextPage);
     mcdu.setTemplate([['DUPLICATE NAMES', (page + 1).toFixed(0), pageCount.toFixed(0)], ...rows, ['']]);
     if (hasPrevPage) {
       mcdu.onPrevPage = () => {
