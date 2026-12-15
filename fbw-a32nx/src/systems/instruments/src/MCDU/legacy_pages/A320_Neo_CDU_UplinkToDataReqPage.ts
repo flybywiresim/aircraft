@@ -112,7 +112,7 @@ export class CDUUplinkToDataReqPage {
     const antiIceCell = hasRunwayOnPage ? `{${fieldColor}}${antiIceText}{end}` : '{white}---{end}';
 
     if (hasAirport) {
-      mcdu.onLeftInput[0] = (value, scratchpadCallback) => {
+      mcdu.onRightInput[0] = (value, scratchpadCallback) => {
         if (controller.trySetDraftRunway(value, pageIndex, forPlan)) {
           CDUUplinkToDataReqPage.ShowPage(mcdu, forPlan, pageIndex);
         } else {
@@ -122,8 +122,8 @@ export class CDUUplinkToDataReqPage {
     }
 
     if (hasRunwayOnPage) {
-      mcdu.onRightInput[0] = (value, scratchpadCallback) => {
-        if (controller.trySetDraftToShift(value, pageIndex, forPlan, usingMetric)) {
+      mcdu.onLeftInput[0] = (value, scratchpadCallback) => {
+        if (controller.trySetDraftTowCg(value, pageIndex, forPlan, usingMetric)) {
           CDUUplinkToDataReqPage.ShowPage(mcdu, forPlan, pageIndex);
         } else {
           scratchpadCallback();
@@ -131,16 +131,18 @@ export class CDUUplinkToDataReqPage {
       };
 
       mcdu.onLeftInput[1] = (value, scratchpadCallback) => {
-        if (controller.trySetDraftTowCg(value, usingMetric)) {
+        if (controller.trySetDraftQnh(value)) {
           CDUUplinkToDataReqPage.ShowPage(mcdu, forPlan, pageIndex);
         } else {
           scratchpadCallback();
         }
       };
 
-      mcdu.onRightInput[1] = () => {
-        if (controller.toggleDraftRunwayCondition(pageIndex, forPlan)) {
+      mcdu.onRightInput[1] = (value, scratchpadCallback) => {
+        if (controller.trySetDraftToShift(value, pageIndex, forPlan, usingMetric)) {
           CDUUplinkToDataReqPage.ShowPage(mcdu, forPlan, pageIndex);
+        } else {
+          scratchpadCallback();
         }
       };
 
@@ -152,16 +154,14 @@ export class CDUUplinkToDataReqPage {
         }
       };
 
-      mcdu.onRightInput[2] = (value, scratchpadCallback) => {
-        if (controller.trySetDraftOat(value)) {
+      mcdu.onRightInput[2] = () => {
+        if (controller.toggleDraftRunwayCondition(pageIndex, forPlan)) {
           CDUUplinkToDataReqPage.ShowPage(mcdu, forPlan, pageIndex);
-        } else {
-          scratchpadCallback();
         }
       };
 
       mcdu.onLeftInput[3] = (value, scratchpadCallback) => {
-        if (controller.trySetDraftQnh(value)) {
+        if (controller.trySetDraftOat(value, pageIndex, forPlan)) {
           CDUUplinkToDataReqPage.ShowPage(mcdu, forPlan, pageIndex);
         } else {
           scratchpadCallback();
@@ -220,14 +220,14 @@ export class CDUUplinkToDataReqPage {
 
     mcdu.setTemplate([
       ['UPLINK\xa0TO\xa0DATA\xa0REQ', `${pageIndex + 1}`, '2'],
-      ['\xa0RWY', 'TO\xa0SHIFT\xa0'],
-      [rwyCell, toShiftCell],
-      ['\xa0TOW/CG', 'RWY\xa0COND\xa0'],
-      [towCgCell, rwyCondCell],
-      ['\xa0WIND', 'OAT\xa0'],
-      [windCell, oatCell],
-      ['\xa0QNH', 'CONF\xa0'],
-      [qnhCell, confCell],
+      ['\xa0TOW/CG', 'RWY\xa0'],
+      [towCgCell, rwyCell],
+      ['\xa0QNH', 'TO\xa0SHIFT\xa0'],
+      [qnhCell, toShiftCell],
+      ['\xa0WIND', 'RWY\xa0COND\xa0'],
+      [windCell, rwyCondCell],
+      ['\xa0OAT', 'CONF\xa0'],
+      [oatCell, confCell],
       ['\xa0PACKS', 'ANTI\xa0ICE\xa0'],
       [packsCell, antiIceCell],
       [left6Label, right6Label],

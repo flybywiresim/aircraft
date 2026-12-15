@@ -98,13 +98,14 @@ describe('CDUUplinkToDataReqPage', () => {
     const tpl = mcdu.getLastTemplate();
 
     expect(tpl[0]).toEqual(['UPLINK\xa0TO\xa0DATA\xa0REQ', '1', '2']);
-    expect(tpl[2]).toEqual(['{white}---{end}', '{white}----{end}']);
-    expect(tpl[4]).toEqual(['{white}---.-/--.-{end}', '{white}---{end}']);
+    expect(tpl[2]).toEqual(['{white}---.-/--.-{end}', '{white}---{end}']);
+    expect(tpl[4]).toEqual(['{white}----{end}', '{white}----{end}']);
     expect(tpl[6]).toEqual(['{white}---/--{end}', '{white}---{end}']);
-    expect(tpl[8]).toEqual(['{white}----{end}', '{white}---{end}']);
+    expect(tpl[8]).toEqual(['{white}---{end}', '{white}---{end}']);
     expect(tpl[10]).toEqual(['{white}---{end}', '{white}---{end}']);
     expect(tpl[12][1]).toBe('{white}REQUEST\xa0{end}');
     expect(mcdu.onLeftInput[0]).toBeUndefined();
+    expect(mcdu.onRightInput[0]).toBeUndefined();
     expect(mcdu.onRightInput[5]).toBeUndefined();
 
     // Paging to 2/2 and back still works
@@ -134,14 +135,14 @@ describe('CDUUplinkToDataReqPage', () => {
     CDUUplinkToDataReqPage.ShowPage(mcdu, FlightPlanIndex.Active, 0);
     const tpl = mcdu.getLastTemplate();
 
-    expect(tpl[2]).toEqual(['{cyan}[\xa0\xa0\xa0]{end}', '{white}----{end}']);
-    expect(tpl[4]).toEqual(['{white}---.-/--.-{end}', '{white}---{end}']);
+    expect(tpl[2]).toEqual(['{white}---.-/--.-{end}', '{cyan}[\xa0\xa0\xa0]{end}']);
+    expect(tpl[4]).toEqual(['{white}----{end}', '{white}----{end}']);
     expect(tpl[6]).toEqual(['{white}---/--{end}', '{white}---{end}']);
-    expect(tpl[8]).toEqual(['{white}----{end}', '{white}---{end}']);
+    expect(tpl[8]).toEqual(['{white}---{end}', '{white}---{end}']);
     expect(tpl[10]).toEqual(['{white}---{end}', '{white}---{end}']);
     expect(tpl[12][1]).toBe('{white}REQUEST\xa0{end}');
-    expect(mcdu.onLeftInput[0]).toBeTypeOf('function');
-    expect(mcdu.onRightInput[0]).toBeUndefined();
+    expect(mcdu.onRightInput[0]).toBeTypeOf('function');
+    expect(mcdu.onLeftInput[0]).toBeUndefined();
     expect(mcdu.onRightInput[5]).toBeUndefined();
   });
 
@@ -157,11 +158,11 @@ describe('CDUUplinkToDataReqPage', () => {
 
     CDUUplinkToDataReqPage.ShowPage(mcdu, FlightPlanIndex.Active, 0);
     const tpl0 = mcdu.getLastTemplate();
-    expect(tpl0[2][0]).toBe('{green}EGLL/27R{end}');
-    expect(tpl0[4][1]).toBe('{cyan}DRY{end}');
+    expect(tpl0[2][1]).toBe('{green}EGLL/27R{end}');
+    expect(tpl0[4][0]).toBe('{cyan}{small}1013{end}{end}');
     expect(tpl0[6][0]).toBe('{cyan}{small}270/08{end}{end}');
-    expect(tpl0[6][1]).toBe('{cyan}{small}15°{end}{end}');
-    expect(tpl0[8][0]).toBe('{cyan}{small}1013{end}{end}');
+    expect(tpl0[6][1]).toBe('{cyan}DRY{end}');
+    expect(tpl0[8][0]).toBe('{cyan}{small}15°{end}{end}');
     expect(tpl0[8][1]).toBe('{cyan}OPT{end}');
     expect(tpl0[10]).toEqual(['{cyan}ON{end}', '{cyan}OFF{end}']);
     expect(tpl0[12][1]).toBe('{cyan}REQUEST*{end}');
@@ -170,8 +171,8 @@ describe('CDUUplinkToDataReqPage', () => {
     mcdu.onNextPage();
     const tpl1 = mcdu.getLastTemplate();
     expect(tpl1[0]).toEqual(['UPLINK\xa0TO\xa0DATA\xa0REQ', '2', '2']);
-    expect(tpl1[2]).toEqual(['{cyan}[\xa0\xa0\xa0]{end}', '{white}----{end}']);
-    expect(tpl1[4]).toEqual(['{white}---.-/--.-{end}', '{white}---{end}']);
+    expect(tpl1[2]).toEqual(['{white}---.-/--.-{end}', '{cyan}[\xa0\xa0\xa0]{end}']);
+    expect(tpl1[4]).toEqual(['{white}----{end}', '{white}----{end}']);
     expect(tpl1[12][1]).toBe('{cyan}REQUEST*{end}');
   });
 });

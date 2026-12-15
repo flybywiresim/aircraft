@@ -234,9 +234,9 @@ describe('AocTakeoffUplinkController', () => {
     const controller = new AocTakeoffUplinkController(host);
 
     expect(controller.trySetDraftToShift('400', 0, FlightPlanIndex.Active, true)).toBe(true);
-    expect(controller.trySetDraftTowCg('70.5/28.0', true)).toBe(true);
+    expect(controller.trySetDraftTowCg('70.5/28.0', 0, FlightPlanIndex.Active, true)).toBe(true);
     expect(controller.trySetDraftWind('250/15')).toBe(true);
-    expect(controller.trySetDraftOat('22')).toBe(true);
+    expect(controller.trySetDraftOat('22', 0, FlightPlanIndex.Active)).toBe(true);
     expect(controller.trySetDraftQnh('29.92')).toBe(true);
     expect(controller.trySetDraftFlaps('2', 0, FlightPlanIndex.Active)).toBe(true);
     expect(controller.toggleDraftRunwayCondition(0, FlightPlanIndex.Active)).toBe(true);
@@ -258,7 +258,7 @@ describe('AocTakeoffUplinkController', () => {
 
     const reqPromise = controller.sendRequest(FlightPlanIndex.Active);
     expect(controller.isRequestPending()).toBe(true);
-    expect(controller.trySetDraftOat('10')).toBe(false);
+    expect(controller.trySetDraftOat('10', 0, FlightPlanIndex.Active)).toBe(false);
     expect(host.setScratchpadMessage).toHaveBeenCalledWith(NXSystemMessages.notAllowed);
 
     resolveReq!([AtsuStatusCodes.ComFailed, null]);
@@ -311,5 +311,50 @@ describe('AocTakeoffUplinkController', () => {
     expect(populated.runwayIsPilotOverride).toBe(true);
     expect(populated.configuredRunwayCount).toBe(1);
     expect(await noRunwayCtrl.sendRequest(FlightPlanIndex.Active)).toBe(true);
+  });
+
+  it('fills Page 2 with default per-page values on runway entry while sharing QNH and wind with Page 1', () => {
+    const host = createMockHost();
+    const controller = new AocTakeoffUplinkController(host);
+
+    // Customize Page 1 fields (both per-page and shared QNH/wind)
+    expect(controller.trySetDraftTowCg('71.0/29.0', 0, FlightPlanIndex.Active, true)).toBe(true);
+    expect(controller.trySetDraftOat('24', 0, FlightPlanIndex.Active)).toBe(true);
+    expect(controller.trySetDraftToShift('250', 0, FlightPlanIndex.Active, true)).toBe(true);
+    expect(controller.toggleDraftRunwayCondition(0, FlightPlanIndex.Active)).toBe(true);
+    expect(controller.trySetDraftFlaps('2', 0, FlightPlanIndex.Active)).toBe(true);
+    expect(controller.toggleDraftPacks(0, FlightPlanIndex.Active)).toBe(true);
+    expect(controller.trySetDraftQnh('1021')).toBe(true);
+    expect(controller.trySetDraftWind('260/14')).toBe(true);
+
+    // Enter runway on Page 2 -> Page 2 gets default per-page values, common QNH and wind
+    expect(controller.trySetDraftRunway('27L', 1, FlightPlanIndex.Active)).toBe(true);
+    const page2 = controller.getResolvedRequestValues(FlightPlanIndex.Active, 1);
+    expect(page2.runwayIdent).toBe('27L');
+    expect(page2.towKg).toBe(68400);
+    expect(page2.towIsPilotEntered).toBe(false);
+    expect(page2.cgPercent).toBe(26.5);
+    expect(page2.oatC).toBe(15);
+    expect(page2.oatIsPilotEntered).toBe(false);
+    expect(page2.toShiftMeters).toBe(0);
+    expect(page2.runwayCondition).toBe(RunwayCondition.Dry);
+    expect(page2.flapsConfig).toBeNull();
+    expect(page2.packsOn).toBe(true);
+    expect(page2.antiIce).toBe(TakeoffAntiIceSetting.Off);
+    expect(page2.qnhHpa).toBe(1021);
+    expect(page2.qnhIsPilotEntered).toBe(true);
+    expect(page2.windDirection).toBe(260);
+    expect(page2.windSpeedKts).toBe(14);
+    expect(page2.windIsPilotEntered).toBe(true);
+
+    // Editing QNH/wind on Page 2 updates Page 1 as well, while Page 1 per-page overrides stay intact
+    expect(controller.trySetDraftQnh('1008')).toBe(true);
+    expect(controller.trySetDraftWind('280/11')).toBe(true);
+    const page1 = controller.getResolvedRequestValues(FlightPlanIndex.Active, 0);
+    expect(page1.qnhHpa).toBe(1008);
+    expect(page1.windDirection).toBe(280);
+    expect(page1.windSpeedKts).toBe(11);
+    expect(page1.towKg).toBe(71000);
+    expect(page1.oatC).toBe(24);
   });
 });

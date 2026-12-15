@@ -30,6 +30,14 @@ export interface TakeoffDataRunwayRequest {
   antiIce: TakeoffAntiIceSetting;
   /** Runway surface condition. */
   runwayCondition: RunwayCondition;
+  /** Optional per-runway takeoff weight in kg (defaults to request.towKg). */
+  towKg?: number;
+  /** Optional per-runway takeoff CG in % MAC (defaults to request.cgPercent). */
+  cgPercent?: number;
+  /** Optional per-runway forward CG flag (defaults to request.forwardCg). */
+  forwardCg?: boolean;
+  /** Optional per-runway OAT in °C (defaults to request.oatC). */
+  oatC?: number;
 }
 
 export interface TakeoffDataRequestMessage {
@@ -197,6 +205,9 @@ function buildOptionFromResult(
   }
 
   const confLabel = conf === 1 ? 'CONF 1+F' : `CONF ${conf}`;
+  const towKg = rwy.towKg ?? request.towKg;
+  const cgPercent = rwy.cgPercent !== undefined ? rwy.cgPercent : request.cgPercent;
+  const oatC = rwy.oatC ?? request.oatC;
 
   return {
     thrustType,
@@ -204,12 +215,9 @@ function buildOptionFromResult(
     airportIcao,
     runwayIdent: normalizeRunwayIdent(rwy.runwayIdent),
     toShiftMeters: rwy.toShiftMeters > 0 ? Math.round(rwy.toShiftMeters) : null,
-    towKg: Math.round(request.towKg),
+    towKg: Math.round(towKg),
     mtowKg: result.mtow !== undefined && Number.isFinite(result.mtow) ? Math.floor(result.mtow) : null,
-    cgPercent:
-      request.cgPercent !== undefined && Number.isFinite(request.cgPercent)
-        ? Number(request.cgPercent.toFixed(1))
-        : null,
+    cgPercent: cgPercent !== undefined && Number.isFinite(cgPercent) ? Number(cgPercent.toFixed(1)) : null,
     v1: Math.round(result.v1),
     vr: Math.round(result.vR),
     v2: Math.round(result.v2),
@@ -220,7 +228,7 @@ function buildOptionFromResult(
     packsOn: rwy.packsOn,
     antiIce: rwy.antiIce,
     runwayCondition: rwy.runwayCondition,
-    oatC: Math.round(request.oatC),
+    oatC: Math.round(oatC),
     qnhHpa: Math.round(request.qnhHpa),
     headwindKts: Math.round(headwindKts),
   };
@@ -240,9 +248,14 @@ function computeOptionsForRunway(
   let firstError: TakeoffPerfomanceError | undefined;
 
   const evaluateConf = (conf: 1 | 2 | 3, thrustType: TakeoffUplinkThrustType): TakeoffDataUplinkOption | null => {
+    const towKg = rwy.towKg ?? request.towKg;
+    const cgPercent = rwy.cgPercent !== undefined ? rwy.cgPercent : request.cgPercent;
+    const forwardCg = rwy.forwardCg ?? request.forwardCg;
+    const oatC = rwy.oatC ?? request.oatC;
+
     const res = calculator.calculateTakeoffPerformance(
-      request.towKg,
-      request.forwardCg,
+      towKg,
+      forwardCg,
       conf,
       tora,
       clampedSlope,
@@ -250,12 +263,12 @@ function computeOptionsForRunway(
       headwindKts,
       rwy.runwayElevationFt,
       request.qnhHpa,
-      request.oatC,
+      oatC,
       rwy.antiIce,
       rwy.packsOn,
       thrustType === 'MAX',
       rwy.runwayCondition,
-      request.cgPercent,
+      cgPercent,
       {},
     );
 
