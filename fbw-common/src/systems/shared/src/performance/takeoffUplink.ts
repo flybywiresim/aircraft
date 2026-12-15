@@ -82,16 +82,30 @@ export interface TakeoffUplinkValidationResult {
 export const DEFAULT_TAKEOFF_UPLINK_WEIGHT_DRIFT_KG = 1000;
 
 /**
- * Normalizes a runway identifier by stripping any leading "RW" / "RWY" prefix and trimming whitespace.
+ * Normalizes a runway identifier from FBW flight plan format ("EGLL27R"),
+ * RW/RWY-prefixed format ("RW27R", "RWY 09L"), or bare format ("27R", "9L")
+ * into a canonical runway string (e.g. "27R", "09L").
  */
 export function normalizeRunwayIdent(ident: string | null | undefined): string {
   if (!ident) {
     return '';
   }
-  return ident
-    .trim()
-    .toUpperCase()
-    .replace(/^RWY?\s*/, '');
+  const trimmed = ident.trim().toUpperCase();
+
+  // Handle "RW27R", "RWY 09L", or bare "27R" / "9L"
+  const rwStripped = trimmed.replace(/^RWY?\s*/, '');
+  const bareMatch = /^(\d{1,2})([LCRTABW])?$/.exec(rwStripped);
+  if (bareMatch) {
+    return `${bareMatch[1].padStart(2, '0')}${bareMatch[2] ?? ''}`;
+  }
+
+  // Handle FBW flight plan runway ident format: "<4-char ICAO><NN><DESIG?>" (e.g. "EGLL27R")
+  const fbwMatch = /^[A-Z0-9]{4}(\d{2})([LCRTABW])?$/.exec(trimmed);
+  if (fbwMatch) {
+    return `${fbwMatch[1]}${fbwMatch[2] ?? ''}`;
+  }
+
+  return rwStripped;
 }
 
 /**

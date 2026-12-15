@@ -76,9 +76,13 @@ function makeSampleCalcResult(overrides: Partial<TakeoffPerformanceResult> = {})
 
 describe('takeoffUplink', () => {
   describe('normalizeRunwayIdent', () => {
-    it('strips RW and RWY prefixes and normalizes case/whitespace', () => {
+    it('normalizes FBW ICAO-prefixed, RW/RWY-prefixed, and bare runway idents', () => {
+      expect(normalizeRunwayIdent('EGLL27R')).toBe('27R');
+      expect(normalizeRunwayIdent('KJFK04L')).toBe('04L');
+      expect(normalizeRunwayIdent('KLAX06')).toBe('06');
       expect(normalizeRunwayIdent('RW27R')).toBe('27R');
       expect(normalizeRunwayIdent('RWY 09L ')).toBe('09L');
+      expect(normalizeRunwayIdent('9l')).toBe('09L');
       expect(normalizeRunwayIdent('27r')).toBe('27R');
       expect(normalizeRunwayIdent(null)).toBe('');
       expect(normalizeRunwayIdent(undefined)).toBe('');
@@ -155,13 +159,22 @@ describe('takeoffUplink', () => {
   });
 
   describe('validateTakeoffPerformanceUplink', () => {
-    it('accepts a valid uplink matching origin airport and RW-prefixed runway', () => {
-      const res = validateTakeoffPerformanceUplink(makeSampleUplink(), {
-        isPreflightPhase: true,
-        originAirportIcao: 'EGLL',
-        originRunwayIdent: 'RW27R',
-      });
-      expect(res).toEqual({ valid: true });
+    it('accepts a valid uplink matching origin airport and FBW or RW-prefixed runway', () => {
+      expect(
+        validateTakeoffPerformanceUplink(makeSampleUplink(), {
+          isPreflightPhase: true,
+          originAirportIcao: 'EGLL',
+          originRunwayIdent: 'EGLL27R',
+        }),
+      ).toEqual({ valid: true });
+
+      expect(
+        validateTakeoffPerformanceUplink(makeSampleUplink(), {
+          isPreflightPhase: true,
+          originAirportIcao: 'EGLL',
+          originRunwayIdent: 'RW27R',
+        }),
+      ).toEqual({ valid: true });
     });
 
     it('accepts a valid uplink when origin runway is not yet selected', () => {
