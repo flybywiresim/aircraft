@@ -14,7 +14,8 @@ const sampleUplink: TakeoffDataUplinkMessage = {
   runwayIdents: ['27R'],
   options: [
     {
-      conditionLabel: 'CONF 1+F FLEX',
+      thrustType: 'MAX',
+      conditionLabel: 'CONF 1+F MAX',
       airportIcao: 'EGLL',
       runwayIdent: '27R',
       toShiftMeters: 0,
@@ -26,7 +27,7 @@ const sampleUplink: TakeoffDataUplinkMessage = {
       v2: 149,
       flapsConfig: 1,
       thsTrim: 0.4,
-      flexTempC: 58,
+      flexTempC: null,
       packsOn: true,
       antiIce: TakeoffAntiIceSetting.Off,
       runwayCondition: RunwayCondition.Dry,
@@ -35,6 +36,7 @@ const sampleUplink: TakeoffDataUplinkMessage = {
       headwindKts: 8,
     },
     {
+      thrustType: 'FLEX',
       conditionLabel: 'CONF 2 FLEX',
       airportIcao: 'EGLL',
       runwayIdent: '27R',
@@ -95,16 +97,16 @@ function createMockMcdu(uplink: TakeoffDataUplinkMessage | null, originRunwayIde
 }
 
 describe('CDUUplinkToDataPage', () => {
-  it('shows multi-option page counter and cycles between options', () => {
+  it('shows UPLINK MAX TO DATA and UPLINK FLEX TO DATA titles and cycles between pages', () => {
     const mcdu = createMockMcdu(sampleUplink);
     CDUUplinkToDataPage.ShowPage(mcdu, FlightPlanIndex.Active, 0);
 
-    expect(mcdu.getLastTemplate()[0]).toEqual(['UPLINK\xa0TO\xa0DATA', '1', '2']);
+    expect(mcdu.getLastTemplate()[0]).toEqual(['UPLINK\xa0MAX\xa0TO\xa0DATA\xa0\xa0', '1', '2']);
     expect(mcdu.getLastTemplate().flat().join(' ')).toContain('{green}EGLL/27R{end}');
-    expect(mcdu.getLastTemplate().flat().join(' ')).toContain('58°');
+    expect(mcdu.getLastTemplate().flat().join(' ')).toContain('TOGA');
 
     mcdu.onNextPage();
-    expect(mcdu.getLastTemplate()[0]).toEqual(['UPLINK\xa0TO\xa0DATA', '2', '2']);
+    expect(mcdu.getLastTemplate()[0]).toEqual(['UPLINK\xa0FLEX\xa0TO\xa0DATA\xa0\xa0', '2', '2']);
     expect(mcdu.getLastTemplate().flat().join(' ')).toContain('61°');
   });
 

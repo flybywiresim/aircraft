@@ -8,6 +8,7 @@ export type {
   TakeoffDataRunwayRequest,
   TakeoffDataUplinkMessage,
   TakeoffDataUplinkOption,
+  TakeoffUplinkThrustType,
 } from '../../../../shared/src/performance/takeoffUplink';
 
 /**

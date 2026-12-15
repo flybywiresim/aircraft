@@ -105,8 +105,8 @@ describe('AocTakeoffUplinkController', () => {
 
     const uplink = controller.getPendingUplink()!;
     expect(uplink.runwayIdents).toEqual(['27R']);
-    expect(uplink.options.length).toBeGreaterThanOrEqual(2);
-    expect(uplink.options.length).toBeLessThanOrEqual(4);
+    expect(uplink.options).toHaveLength(2);
+    expect(uplink.options.map((o) => o.thrustType)).toEqual(['MAX', 'FLEX']);
     expect(host.addMessageToQueue).toHaveBeenCalledWith(NXSystemMessages.toDataUplink, expect.any(Function));
 
     const chosen = uplink.options[1];
@@ -152,7 +152,12 @@ describe('AocTakeoffUplinkController', () => {
     expect(await controller.sendRequest(FlightPlanIndex.Active)).toBe(true);
     const uplink = controller.getPendingUplink()!;
     expect(uplink.runwayIdents).toEqual(['27R', '27L']);
-    expect(uplink.options.some((o) => o.runwayIdent === '27R')).toBe(true);
+    expect(uplink.options.map((o) => `${o.runwayIdent}:${o.thrustType}`)).toEqual([
+      '27R:MAX',
+      '27R:FLEX',
+      '27L:MAX',
+      '27L:FLEX',
+    ]);
     expect(uplink.options.some((o) => o.runwayIdent === '27L' && o.toShiftMeters === 400)).toBe(true);
 
     // Clearing page 2 runway reverts to 1-runway request
@@ -173,6 +178,7 @@ describe('AocTakeoffUplinkController', () => {
           runwayIdents: ['27R'],
           options: [
             {
+              thrustType: 'FLEX',
               conditionLabel: 'CONF 1+F FLEX',
               airportIcao: 'EGLL',
               runwayIdent: '27R',

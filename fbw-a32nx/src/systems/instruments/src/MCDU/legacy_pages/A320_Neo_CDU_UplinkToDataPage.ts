@@ -87,7 +87,13 @@ export class CDUUplinkToDataPage {
         : '--.-';
     const towMtowDisplay = `${towUser}/${mtowUser}`;
 
-    const flexDisplay = option.flexTempC !== null ? `${option.flexTempC.toFixed(0)}°` : 'TOGA';
+    const isFlex = option.thrustType ? option.thrustType === 'FLEX' : option.flexTempC !== null;
+    const pageTitle = isFlex ? 'UPLINK\xa0FLEX\xa0TO\xa0DATA\xa0\xa0' : 'UPLINK\xa0MAX\xa0TO\xa0DATA\xa0\xa0';
+    const headerRow = total > 1 ? [pageTitle, `${safeIndex + 1}`, `${total}`] : [pageTitle];
+    const confHeader = option.flapsConfig === 1 ? 'CONF\xa01+F' : `CONF\xa0${option.flapsConfig}`;
+
+    const thrustLabel = isFlex ? 'FLEX\xa0TO\xa0TEMP' : 'TO\xa0THRUST\xa0';
+    const thrustDisplay = isFlex && option.flexTempC !== null ? `${option.flexTempC.toFixed(0)}°` : 'TOGA';
 
     const antiIceShort =
       option.antiIce === TakeoffAntiIceSetting.EngineWing
@@ -111,15 +117,15 @@ export class CDUUplinkToDataPage {
     };
 
     mcdu.setTemplate([
-      ['UPLINK\xa0TO\xa0DATA', `${safeIndex + 1}`, `${total}`],
-      ['\xa0V1', 'RWY\xa0', option.conditionLabel.replace(/ /g, '\xa0')],
+      headerRow,
+      ['\xa0V1', 'RWY\xa0', confHeader],
       [`{cyan}${option.v1.toFixed(0).padEnd(3)}{end}`, `{${rwyColor}}${rwyDisplay}{end}`],
       ['\xa0VR', 'TO\xa0SHIFT\xa0'],
       [`{cyan}${option.vr.toFixed(0).padEnd(3)}{end}`, `{cyan}${toShiftDisplay}{end}`],
       ['\xa0V2', 'FLAPS/THS'],
       [`{cyan}${option.v2.toFixed(0).padEnd(3)}{end}`, `{cyan}${flapsThsDisplay}{end}`],
-      ['\xa0TOW/MTOW', 'FLEX\xa0TO\xa0TEMP'],
-      [`{cyan}${towMtowDisplay}{end}`, `{cyan}${flexDisplay}{end}`],
+      ['\xa0TOW/MTOW', thrustLabel],
+      [`{cyan}${towMtowDisplay}{end}`, `{cyan}${thrustDisplay}{end}`],
       ['\xa0PACKS/A.ICE', ''],
       [`{cyan}${packsAntiIceDisplay}{end}`, '{amber}REJECT*{end}'],
       ['\xa0TO\xa0DATA', 'UPLINK\xa0'],

@@ -56,6 +56,7 @@ function makeRequest(overrides: Partial<TakeoffDataRequestMessage> = {}): Takeof
 
 function makeSampleOption(overrides: Partial<TakeoffDataUplinkOption> = {}): TakeoffDataUplinkOption {
   return {
+    thrustType: 'FLEX',
     conditionLabel: 'CONF 1+F FLEX',
     airportIcao: 'EGLL',
     runwayIdent: '27R',
@@ -184,30 +185,34 @@ describe('takeoffUplink', () => {
   });
 
   describe('computeTakeoffDataOptions', () => {
-    it('returns up to 4 sorted options for a single-runway OPT request', () => {
+    it('returns MAX TO DATA and FLEX TO DATA for a single-runway OPT request', () => {
       const msg = computeTakeoffDataOptions(makeFakeCalculator(), makeRequest(), 'id-1', 1000);
       expect(msg.error).toBeUndefined();
       expect(msg.runwayIdents).toEqual(['27R']);
-      expect(msg.options).toHaveLength(4);
-      expect(msg.options[0].flapsConfig).toBe(2);
-      expect(msg.options[0].flexTempC).toBe(61);
-      expect(msg.options[3].flexTempC).toBeNull();
+      expect(msg.options).toHaveLength(2);
+      expect(msg.options[0].thrustType).toBe('MAX');
+      expect(msg.options[0].flexTempC).toBeNull();
+      expect(msg.options[1].thrustType).toBe('FLEX');
+      expect(msg.options[1].flapsConfig).toBe(2);
+      expect(msg.options[1].flexTempC).toBe(61);
     });
 
-    it('returns FLEX, TOGA, PACKS OFF, and alternate CONF for specific flap requests', () => {
+    it('returns MAX TO DATA and FLEX TO DATA for a specific flap request', () => {
       const msg = computeTakeoffDataOptions(
         makeFakeCalculator(),
         makeRequest({ runways: [makeRunwayRequest({ flapsConfig: 1, packsOn: true })] }),
         'id-2',
       );
-      expect(msg.options).toHaveLength(4);
-      expect(msg.options[0].conditionLabel).toBe('CONF 1+F FLEX');
-      expect(msg.options[1].conditionLabel).toBe('CONF 1+F TOGA');
-      expect(msg.options[2].conditionLabel).toBe('CONF 1+F FLEX PK OFF');
-      expect(msg.options[3].conditionLabel).toBe('CONF 2 FLEX');
+      expect(msg.options).toHaveLength(2);
+      expect(msg.options[0].thrustType).toBe('MAX');
+      expect(msg.options[0].conditionLabel).toBe('CONF 1+F MAX');
+      expect(msg.options[0].flexTempC).toBeNull();
+      expect(msg.options[1].thrustType).toBe('FLEX');
+      expect(msg.options[1].conditionLabel).toBe('CONF 1+F FLEX');
+      expect(msg.options[1].flexTempC).toBe(58);
     });
 
-    it('returns up to 2 options per runway (4 total) when 2 runways are requested', () => {
+    it('returns MAX TO DATA and FLEX TO DATA for each of 2 requested runways (4 pages total)', () => {
       const msg = computeTakeoffDataOptions(
         makeFakeCalculator(),
         makeRequest({
@@ -220,9 +225,28 @@ describe('takeoffUplink', () => {
       );
       expect(msg.runwayIdents).toEqual(['27R', '27L']);
       expect(msg.options).toHaveLength(4);
-      expect(msg.options.filter((o) => o.runwayIdent === '27R')).toHaveLength(2);
-      expect(msg.options.filter((o) => o.runwayIdent === '27L')).toHaveLength(2);
+      expect(msg.options.map((o) => `${o.runwayIdent}:${o.thrustType}`)).toEqual([
+        '27R:MAX',
+        '27R:FLEX',
+        '27L:MAX',
+        '27L:FLEX',
+      ]);
       expect(msg.options[2].toShiftMeters).toBe(300);
+      expect(msg.options[3].toShiftMeters).toBe(300);
+    });
+
+    it('omits FLEX TO DATA when no valid FLEX temperature exists for the runway', () => {
+      const noFlexCalc = makeFakeCalculator();
+      const origCalc = noFlexCalc.calculateTakeoffPerformance;
+      noFlexCalc.calculateTakeoffPerformance = (...args) => ({
+        ...origCalc(...args),
+        flex: undefined,
+      });
+
+      const msg = computeTakeoffDataOptions(noFlexCalc, makeRequest(), 'id-toga-only');
+      expect(msg.options).toHaveLength(1);
+      expect(msg.options[0].thrustType).toBe('MAX');
+      expect(msg.options[0].flexTempC).toBeNull();
     });
 
     it('returns empty options with calculator error when no solution exists', () => {
@@ -293,8 +317,10 @@ describe('takeoffUplink', () => {
       const slip = formatTakeoffDataUplinkSlip(msg);
       expect(slip).toContain('TO PERF UPLINK');
       expect(slip).toContain('EGLL RWY 27R/27L');
-      expect(slip).toContain('OPT1 27R C2 FLX61 UP0.4');
-      expect(slip).toContain('OPT3 27L S300M C2 FLX61 UP0.4');
+      expect(slip).toContain('MAX 27R C1 TOGA UP0.4');
+      expect(slip).toContain('FLX 27R C2 FLX61 UP0.4');
+      expect(slip).toContain('MAX 27L S300M C1 TOGA UP0.4');
+      expect(slip).toContain('FLX 27L S300M C2 FLX61 UP0.4');
     });
   });
 });
