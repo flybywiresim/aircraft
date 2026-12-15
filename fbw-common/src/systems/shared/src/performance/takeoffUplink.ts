@@ -85,6 +85,10 @@ export interface TakeoffDataUplinkOption {
   runwayCondition: RunwayCondition;
   oatC: number;
   qnhHpa: number;
+  /** Magnetic wind direction in degrees (undefined when entered as direct HD/TL component). */
+  windDirection?: number;
+  /** Wind speed in knots (or signed headwind/tailwind component when windDirection is undefined). */
+  windSpeedKts?: number;
   headwindKts: number;
 }
 
@@ -248,6 +252,8 @@ function buildOptionFromResult(
     runwayCondition: rwy.runwayCondition,
     oatC: Math.round(oatC),
     qnhHpa: Math.round(request.qnhHpa),
+    windDirection: request.windDirection !== undefined ? Math.round(request.windDirection) : undefined,
+    windSpeedKts: Math.round(request.windSpeedKts),
     headwindKts: Math.round(headwindKts),
   };
 }

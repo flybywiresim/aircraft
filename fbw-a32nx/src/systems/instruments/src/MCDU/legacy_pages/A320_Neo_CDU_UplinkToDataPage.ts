@@ -1,7 +1,14 @@
 // Copyright (c) 2026 FlyByWire Simulations
 // SPDX-License-Identifier: GPL-3.0
 
-import { formatThsTrim, normalizeRunwayIdent, TakeoffUplinkThrustType, Units } from '@flybywiresim/fbw-sdk';
+import {
+  formatThsTrim,
+  normalizeRunwayIdent,
+  RunwayCondition,
+  TakeoffAntiIceSetting,
+  TakeoffUplinkThrustType,
+  Units,
+} from '@flybywiresim/fbw-sdk';
 import { FlightPlanIndex } from '../../../../fmgc/src/flightplanning/FlightPlanManager';
 import { LegacyFmsPageInterface } from '../legacy/LegacyFmsPageInterface';
 import { CDUPerformancePage } from './A320_Neo_CDU_PerformancePage';
@@ -82,6 +89,33 @@ export class CDUUplinkToDataPage {
 
     const rwyDisplay = option.airportIcao ? `${option.airportIcao}/${option.runwayIdent}` : option.runwayIdent;
 
+    const towUser = ((usingMetric ? option.towKg : Units.kilogramToPound(option.towKg)) / 1000).toFixed(1);
+    const cgStr = option.cgPercent !== null ? option.cgPercent.toFixed(1) : '--.-';
+    const towCgDisplay = `${towUser}/${cgStr}`;
+
+    const qnhDisplay = `${Math.round(option.qnhHpa)}`;
+
+    const windSpeed = option.windSpeedKts ?? option.headwindKts;
+    let windDisplay: string;
+    if (option.windDirection !== undefined) {
+      windDisplay = `${Math.round(option.windDirection).toString().padStart(3, '0')}/${Math.round(windSpeed).toString().padStart(2, '0')}`;
+    } else if (windSpeed === 0) {
+      windDisplay = '0';
+    } else {
+      windDisplay = `${windSpeed > 0 ? 'HD' : 'TL'}${Math.abs(Math.round(windSpeed)).toString().padStart(2, '0')}`;
+    }
+
+    const oatDisplay = `${Math.round(option.oatC)}°`;
+
+    const antiIceShort =
+      option.antiIce === TakeoffAntiIceSetting.EngineWing
+        ? 'E+W'
+        : option.antiIce === TakeoffAntiIceSetting.Engine
+          ? 'ENG'
+          : 'OFF';
+    const packsAntiIceDisplay = `${option.packsOn ? 'ON' : 'OFF'}/${antiIceShort}`;
+    const rwyCondDisplay = option.runwayCondition === RunwayCondition.Dry ? 'DRY' : 'WET';
+
     const shiftUnit = usingMetric ? '[M]' : '[FT]';
     const shiftMeters = option.toShiftMeters ?? 0;
     const shiftVal = Math.round(usingMetric ? shiftMeters : Units.metreToFoot(shiftMeters));
@@ -90,20 +124,12 @@ export class CDUUplinkToDataPage {
     const thsDisplay = formatThsTrim(option.thsTrim) ?? '---';
     const flapsThsDisplay = `${option.flapsConfig}/${thsDisplay}`;
 
-    const towUser = ((usingMetric ? option.towKg : Units.kilogramToPound(option.towKg)) / 1000).toFixed(1);
-    const mtowUser =
-      option.mtowKg !== null
-        ? ((usingMetric ? option.mtowKg : Units.kilogramToPound(option.mtowKg)) / 1000).toFixed(1)
-        : '--.-';
-    const towMtowDisplay = `${towUser}/${mtowUser}`;
-
     const isFlex = effectiveMode === 'FLEX';
     const pageTitle = isFlex ? 'UPLINK\xa0FLX\xa0TO\xa0DATA\xa0\xa0' : 'UPLINK\xa0MAX\xa0TO\xa0DATA\xa0\xa0';
     const headerRow = total > 1 ? [pageTitle, `${safeIndex + 1}`, `${total}`] : [pageTitle];
-    const confHeader = option.flapsConfig === 1 ? 'CONF\xa01+F' : `CONF\xa0${option.flapsConfig}`;
 
-    const thrustLabel = isFlex ? '\xa0FLX\xa0TO\xa0TEMP' : '\xa0TO\xa0THRUST';
-    const thrustDisplay = isFlex && option.flexTempC !== null ? `${option.flexTempC.toFixed(0)}°` : 'TOGA';
+    const center4Label = isFlex ? 'FLX' : 'THRUST';
+    const center4Value = isFlex && option.flexTempC !== null ? `${option.flexTempC.toFixed(0)}°` : 'TOGA';
 
     // [4R] switches between UPLINK MAX TO DATA and UPLINK FLX TO DATA for the current runway/intersection
     let switchModePrompt = '';
@@ -136,16 +162,16 @@ export class CDUUplinkToDataPage {
 
     mcdu.setTemplate([
       headerRow,
-      ['\xa0V1', 'RWY\xa0', confHeader],
-      [`{cyan}${option.v1.toFixed(0).padEnd(3)}{end}`, `{${rwyColor}}${rwyDisplay}{end}`],
-      ['\xa0VR', 'TO\xa0SHIFT\xa0'],
-      [`{cyan}${option.vr.toFixed(0).padEnd(3)}{end}`, `{cyan}${toShiftDisplay}{end}`],
-      ['\xa0V2', 'FLAPS/THS'],
-      [`{cyan}${option.v2.toFixed(0).padEnd(3)}{end}`, `{cyan}${flapsThsDisplay}{end}`],
-      [thrustLabel, ''],
-      [`{cyan}${thrustDisplay}{end}`, switchModePrompt],
-      ['\xa0TOW/MTOW', ''],
-      [`{cyan}${towMtowDisplay}{end}`, '{amber}REJECT*{end}'],
+      ['\xa0TOW/CG', 'RWY\xa0', 'V1'],
+      [`{green}${towCgDisplay}{end}`, `{${rwyColor}}${rwyDisplay}{end}`, `{green}${option.v1.toFixed(0)}{end}`],
+      ['\xa0QNH', 'TO\xa0SHIFT\xa0', 'VR'],
+      [`{green}${qnhDisplay}{end}`, `{green}${toShiftDisplay}{end}`, `{green}${option.vr.toFixed(0)}{end}`],
+      ['\xa0WIND', 'FLAPS/THS', 'V2'],
+      [`{green}${windDisplay}{end}`, `{green}${flapsThsDisplay}{end}`, `{green}${option.v2.toFixed(0)}{end}`],
+      ['\xa0OAT', '', center4Label],
+      [`{green}${oatDisplay}{end}`, switchModePrompt, `{green}${center4Value}{end}`],
+      ['\xa0PK/AI', '', 'COND'],
+      [`{green}${packsAntiIceDisplay}{end}`, '{amber}REJECT*{end}', `{green}${rwyCondDisplay}{end}`],
       ['\xa0TO\xa0DATA', 'UPLINK\xa0'],
       ['<REQ', '{amber}INSERT*{end}'],
     ]);
