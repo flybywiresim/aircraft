@@ -66,20 +66,21 @@ export class A320_Neo_CDU_SelectWptPage {
         };
       }
     }
-    mcdu.setTemplate([
-      ['DUPLICATE NAMES', (page + 1).toFixed(0), Math.ceil(orderedWaypoints.length / 5).toFixed(0)],
-      ...rows,
-      [''],
-    ]);
-    mcdu.onPrevPage = () => {
-      if (page > 0) {
+    const pageCount = Math.ceil(orderedWaypoints.length / 5);
+    const hasPrevPage = page > 0;
+    const hasNextPage = page < pageCount - 1;
+
+    mcdu.setArrows(false, false, hasPrevPage, hasNextPage);
+    mcdu.setTemplate([['DUPLICATE NAMES', (page + 1).toFixed(0), pageCount.toFixed(0)], ...rows, ['']]);
+    if (hasPrevPage) {
+      mcdu.onPrevPage = () => {
         A320_Neo_CDU_SelectWptPage.ShowPage(mcdu, orderedWaypoints, callback, page - 1);
-      }
-    };
-    mcdu.onNextPage = () => {
-      if (page < Math.floor(fixes.length / 5)) {
+      };
+    }
+    if (hasNextPage) {
+      mcdu.onNextPage = () => {
         A320_Neo_CDU_SelectWptPage.ShowPage(mcdu, orderedWaypoints, callback, page + 1);
-      }
-    };
+      };
+    }
   }
 }
