@@ -366,8 +366,7 @@ export class CDUPerformancePage {
       eoClrText = '';
     }
 
-    const canUseTakeoffUplink =
-      isActivePlan && hasOrigin && hasRunway && mcdu.flightPhaseManager.phase < FmgcFlightPhase.Takeoff;
+    const canUseTakeoffUplink = isActivePlan && mcdu.flightPhaseManager.phase < FmgcFlightPhase.Takeoff;
     const hasPendingTakeoffUplink = isActivePlan && mcdu.takeoffUplinkController.hasPendingUplink();
 
     let uplinkLabel = '\xa0UPLINK[color]inop';

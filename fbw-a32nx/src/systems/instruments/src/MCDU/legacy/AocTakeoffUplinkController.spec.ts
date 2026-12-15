@@ -42,21 +42,28 @@ function createMockHost(
   ) => Promise<[AtsuStatusCodes, TakeoffDataUplinkMessage | null]>,
   options?: {
     isPreflightPhase?: boolean;
-    originAirportIdent?: string;
-    originRunwayIdent?: string;
+    originAirportIdent?: string | null;
+    originRunwayIdent?: string | null;
     towKg?: number | null;
     cgPercent?: number | null;
   },
 ) {
   const realCalculator = new A320251NTakeoffPerformanceCalculator();
+  const hasOriginAirport = !(options && 'originAirportIdent' in options && options.originAirportIdent === null);
   const originRwy =
-    sampleRunways.find((r) => r.ident === (options?.originRunwayIdent ?? 'EGLL27R')) ?? sampleRunways[0];
+    options && 'originRunwayIdent' in options
+      ? options.originRunwayIdent === null
+        ? undefined
+        : sampleRunways.find((r) => r.ident === options.originRunwayIdent)
+      : sampleRunways[0];
 
   const host: AocTakeoffUplinkHost = {
     getFlightPlan: vi.fn(() => ({
-      originAirport: { ident: options?.originAirportIdent ?? 'EGLL', location: { alt: 83 } },
-      originRunway: originRwy,
-      availableOriginRunways: sampleRunways,
+      originAirport: hasOriginAirport
+        ? { ident: options?.originAirportIdent ?? 'EGLL', location: { alt: 83 } }
+        : undefined,
+      originRunway: hasOriginAirport ? originRwy : undefined,
+      availableOriginRunways: hasOriginAirport ? sampleRunways : [],
     })),
     isPreflightPhase: vi.fn(() => options?.isPreflightPhase ?? true),
     getTakeoffWeightKg: vi.fn(() => (options && 'towKg' in options ? options.towKg ?? null : 68400)),
@@ -270,5 +277,33 @@ describe('AocTakeoffUplinkController', () => {
     vi.mocked(host.addMessageToQueue).mockClear();
     controller.onTakeoffWeightChanged(72000);
     expect(host.addMessageToQueue).not.toHaveBeenCalled();
+  });
+
+  it('resolves empty state when no airport or runway is selected and allows selecting a runway on page 1', async () => {
+    const noAirportHost = createMockHost(undefined, { originAirportIdent: null, originRunwayIdent: null });
+    const noAirportCtrl = new AocTakeoffUplinkController(noAirportHost);
+    const noAirportVals = noAirportCtrl.getResolvedRequestValues(FlightPlanIndex.Active, 0);
+    expect(noAirportVals.airportIcao).toBeNull();
+    expect(noAirportVals.runwayIdent).toBeNull();
+    expect(noAirportVals.configuredRunwayCount).toBe(0);
+    expect(await noAirportCtrl.sendRequest(FlightPlanIndex.Active)).toBe(false);
+    expect(noAirportHost.setScratchpadMessage).toHaveBeenCalledWith(NXSystemMessages.notAllowed);
+
+    const noRunwayHost = createMockHost(undefined, { originAirportIdent: 'EGLL', originRunwayIdent: null });
+    const noRunwayCtrl = new AocTakeoffUplinkController(noRunwayHost);
+    const noRunwayVals = noRunwayCtrl.getResolvedRequestValues(FlightPlanIndex.Active, 0);
+    expect(noRunwayVals.airportIcao).toBe('EGLL');
+    expect(noRunwayVals.runwayIdent).toBeNull();
+    expect(noRunwayVals.configuredRunwayCount).toBe(0);
+
+    expect(await noRunwayCtrl.sendRequest(FlightPlanIndex.Active)).toBe(false);
+    expect(noRunwayHost.setScratchpadMessage).toHaveBeenCalledWith(NXSystemMessages.mandatoryFields);
+
+    expect(noRunwayCtrl.trySetDraftRunway('27R', 0, FlightPlanIndex.Active)).toBe(true);
+    const populated = noRunwayCtrl.getResolvedRequestValues(FlightPlanIndex.Active, 0);
+    expect(populated.runwayIdent).toBe('27R');
+    expect(populated.runwayIsPilotOverride).toBe(true);
+    expect(populated.configuredRunwayCount).toBe(1);
+    expect(await noRunwayCtrl.sendRequest(FlightPlanIndex.Active)).toBe(true);
   });
 });

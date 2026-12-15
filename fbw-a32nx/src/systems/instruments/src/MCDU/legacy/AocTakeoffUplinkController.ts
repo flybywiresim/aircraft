@@ -57,7 +57,7 @@ export interface AocTakeoffFlightPlanLike {
 
 export interface ResolvedTakeoffRequestPageValues {
   pageIndex: TakeoffRequestPageIndex;
-  airportIcao: string;
+  airportIcao: string | null;
   runwayIdent: string | null;
   runwayIsPilotOverride: boolean;
   runwayLengthMeters: number | null;
@@ -210,19 +210,13 @@ export class AocTakeoffUplinkController {
   public getResolvedRequestValues(
     forPlan: FlightPlanIndex,
     pageIndex: TakeoffRequestPageIndex = 0,
-  ): ResolvedTakeoffRequestPageValues | null {
+  ): ResolvedTakeoffRequestPageValues {
     const plan = this.host.getFlightPlan(forPlan);
-    if (!plan?.originAirport) {
-      return null;
-    }
+    const airportIcao = plan?.originAirport?.ident?.trim().toUpperCase() ?? null;
 
-    const rwy0 = this.resolveRunwayForPage(plan, 0);
-    const rwy1 = this.resolveRunwayForPage(plan, 1);
+    const rwy0 = plan ? this.resolveRunwayForPage(plan, 0) : { runway: undefined, isOverride: false };
+    const rwy1 = plan ? this.resolveRunwayForPage(plan, 1) : { runway: undefined, isOverride: false };
     const configuredRunwayCount = (rwy0.runway ? 1 : 0) + (rwy1.runway ? 1 : 0);
-
-    if (pageIndex === 0 && !rwy0.runway && this.getAvailableRunways(plan).length === 0) {
-      return null;
-    }
 
     const resolved = pageIndex === 0 ? rwy0 : rwy1;
     const draft = this.runwayDrafts[pageIndex];
@@ -242,7 +236,7 @@ export class AocTakeoffUplinkController {
 
     return {
       pageIndex,
-      airportIcao: plan.originAirport.ident.trim().toUpperCase(),
+      airportIcao,
       runwayIdent: resolved.runway ? normalizeRunwayIdent(resolved.runway.ident) : null,
       runwayIsPilotOverride: resolved.isOverride,
       runwayLengthMeters: resolved.runway ? resolved.runway.length : null,
@@ -627,7 +621,7 @@ export class AocTakeoffUplinkController {
     }
 
     const values0 = this.getResolvedRequestValues(forPlan, 0);
-    if (!values0 || values0.towKg === null || !Number.isFinite(values0.towKg)) {
+    if (!values0.airportIcao || values0.towKg === null || !Number.isFinite(values0.towKg)) {
       this.host.setScratchpadMessage(NXSystemMessages.initializeWeightOrCg);
       return false;
     }
