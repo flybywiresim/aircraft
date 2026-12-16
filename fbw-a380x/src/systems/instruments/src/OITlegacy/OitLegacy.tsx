@@ -118,7 +118,6 @@ export const OitEfbWrapper: React.FC<OitEfbWrapperProps> = ({ eventBus }) => {
             wheelChocks: false,
             cabinLighting: true,
             oansPerformanceMode: true,
-            extPwrAlwaysAvailable: false,
           },
           throttle: {
             numberOfAircraftThrottles: 4,

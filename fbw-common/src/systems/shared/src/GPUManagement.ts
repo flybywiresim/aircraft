@@ -13,6 +13,7 @@ import {
   Wait,
 } from '@microsoft/msfs-sdk';
 import { GroundSupportEvents, MsfsElectricsEvents, MsfsFlightModelEvents, MsfsMiscEvents } from '@flybywiresim/fbw-sdk';
+import { NXDataStore } from './persistence';
 
 export class GPUManagement implements Instrument {
   private readonly sub = this.bus.getSubscriber<
@@ -47,8 +48,6 @@ export class GPUManagement implements Instrument {
     private readonly bus: EventBus,
     private readonly gpuDoorIndex: number,
     private readonly numberOfGPUs: number,
-    /** Whether external power can be connected immediately, even at stands without MSFS ground power */
-    private readonly isExtPowerAlwaysAvailable: () => boolean = () => false,
   ) {
     for (let index = 1; index <= numberOfGPUs; index++) {
       const element = ConsumerSubject.create(this.sub.on(`msfs_external_power_available_${index}`), false);
@@ -88,8 +87,7 @@ export class GPUManagement implements Instrument {
 
   private toggleGPU(): void {
     if (!this.anyGPUAvail()) {
-      if (this.anyMSFSGPUAvail() || this.isExtPowerAlwaysAvailable()) {
-        // msfs ground power avail means a powered stand; the always-available option treats every stand as powered
+      if (this.anyMSFSGPUAvail() || NXDataStore.getSetting('CONFIG_EXT_PWR_ALWAYS_AVAILABLE').get()) {
         this.setEXTpower(true);
       } else {
         this.toggleMSFSGpu(); // if msfs ground power is not avail we call for gpu cart

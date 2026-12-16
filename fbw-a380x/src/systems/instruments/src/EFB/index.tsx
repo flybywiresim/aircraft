@@ -59,7 +59,6 @@ render(
           wheelChocks: false,
           cabinLighting: true,
           oansPerformanceMode: true,
-          extPwrAlwaysAvailable: false,
         },
         throttle: {
           numberOfAircraftThrottles: 4,

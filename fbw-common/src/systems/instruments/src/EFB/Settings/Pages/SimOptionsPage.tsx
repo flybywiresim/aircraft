@@ -211,11 +211,9 @@ export const SimOptionsPage = () => {
             </SettingItem>
           )}
 
-          {aircraftContext.settingsPages.sim.extPwrAlwaysAvailable && (
-            <SettingItem name={t('Settings.SimOptions.ExtPwrAlwaysAvailable')}>
-              <Toggle value={!!extPwrAlwaysAvailable} onToggle={(value) => setExtPwrAlwaysAvailable(value)} />
-            </SettingItem>
-          )}
+          <SettingItem name={t('Settings.SimOptions.ExtPwrAlwaysAvailable')}>
+            <Toggle value={extPwrAlwaysAvailable} onToggle={setExtPwrAlwaysAvailable} />
+          </SettingItem>
 
           <SettingItem name={t('Settings.SimOptions.ThrottleDetents')}>
             <button

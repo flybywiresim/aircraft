@@ -55,7 +55,6 @@ interface SimOptions {
   wheelChocks: boolean;
   cabinLighting: boolean;
   oansPerformanceMode: boolean;
-  extPwrAlwaysAvailable: boolean;
 }
 
 interface ThrottleOptions {
@@ -112,7 +111,6 @@ export const AircraftContext = createContext<AircraftEfbContext>({
       wheelChocks: false,
       cabinLighting: false,
       oansPerformanceMode: false,
-      extPwrAlwaysAvailable: false,
     },
     throttle: {
       numberOfAircraftThrottles: 0,

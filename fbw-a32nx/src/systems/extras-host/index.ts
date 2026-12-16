@@ -18,7 +18,6 @@ import {
   MsfsMiscPublisher,
   MsfsVersionPopupMonitor,
   NotificationManager,
-  NXDataStore,
   PilotSeatManager,
   PilotSeatPublisher,
   TelexCheck,
@@ -97,9 +96,7 @@ class ExtrasHost extends BaseInstrument {
   private readonly telexCheck = new TelexCheck();
 
   /**interactionpoint 8 is GPU connection and 1 GPU in total */
-  private readonly gpuManagement = new GPUManagement(this.bus, 8, 1, () =>
-    NXDataStore.getSetting('CONFIG_EXT_PWR_ALWAYS_AVAILABLE').get(),
-  );
+  private readonly gpuManagement = new GPUManagement(this.bus, 8, 1);
 
   private readonly lightSync: LightSync = new LightSync(this.bus);
 
