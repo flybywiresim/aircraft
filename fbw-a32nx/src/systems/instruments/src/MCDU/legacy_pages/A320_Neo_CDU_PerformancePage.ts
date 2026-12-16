@@ -5,6 +5,8 @@
 import { ApproachUtils, NXUnits, RunwayUtils, ApproachType } from '@flybywiresim/fbw-sdk';
 import { FmgcFlightPhase } from '@shared/flightphase';
 import { CDUStepAltsPage } from './A320_Neo_CDU_StepAltsPage';
+import { CDUUplinkToDataPage } from './A320_Neo_CDU_UplinkToDataPage';
+import { CDUUplinkToDataReqPage } from './A320_Neo_CDU_UplinkToDataReqPage';
 import { NXFictionalMessages, NXSystemMessages } from '../messages/NXSystemMessages';
 import { Keypad } from '../legacy/A320_Neo_CDU_Keypad';
 import { LegacyFmsPageInterface } from '../legacy/LegacyFmsPageInterface';
@@ -364,6 +366,27 @@ export class CDUPerformancePage {
       eoClrText = '';
     }
 
+    const canUseTakeoffUplink = isActivePlan && mcdu.flightPhaseManager.phase < FmgcFlightPhase.Takeoff;
+    const hasPendingTakeoffUplink = isActivePlan && mcdu.takeoffUplinkController.hasPendingUplink();
+
+    let uplinkLabel = '\xa0UPLINK[color]inop';
+    let uplinkCell = '<TO DATA[color]inop';
+    if (hasPendingTakeoffUplink) {
+      uplinkLabel = '\xa0RECEIVED[color]cyan';
+      uplinkCell = '<TO DATA[color]cyan';
+      mcdu.leftInputDelay[5] = () => mcdu.getDelaySwitchPage();
+      mcdu.onLeftInput[5] = () => {
+        CDUUplinkToDataPage.ShowPage(mcdu, forPlan, 0);
+      };
+    } else if (canUseTakeoffUplink) {
+      uplinkLabel = '\xa0UPLINK';
+      uplinkCell = '<TO DATA[color]cyan';
+      mcdu.leftInputDelay[5] = () => mcdu.getDelaySwitchPage();
+      mcdu.onLeftInput[5] = () => {
+        CDUUplinkToDataReqPage.ShowPage(mcdu, forPlan);
+      };
+    }
+
     const titleCell = `${titlePrefix}TAKE\xa0OFF\xa0RWY\xa0{green}${runway.padStart(3, '\xa0')}{end}\xa0\xa0\xa0\xa0[color]${titleColor}`;
 
     mcdu.setTemplate([
@@ -378,8 +401,8 @@ export class CDUPerformancePage {
       [`{cyan}${transAltCell}{end}`, flexTakeOffTempCell],
       ['THR\xa0RED/ACC', 'ENG\xa0OUT\xa0ACC'],
       [`{${altitudeColour}}${thrRedAcc}{end}`, `{${altitudeColour}}${engOutAcc}{end}`],
-      ['\xa0UPLINK[color]inop', next],
-      ['<TO DATA[color]inop', nextPhase],
+      [uplinkLabel, next],
+      [uplinkCell, nextPhase],
     ]);
   }
   static ShowCLBPage(mcdu: LegacyFmsPageInterface, forPlan: FlightPlanIndex, confirmAppr = false) {

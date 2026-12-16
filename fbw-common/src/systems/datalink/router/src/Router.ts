@@ -2,8 +2,15 @@
 //  Copyright (c) 2021, 2023 FlyByWire Simulations
 //  SPDX-License-Identifier: GPL-3.0
 
-import { ConfigWeatherMap, NXDataStore } from '@flybywiresim/fbw-sdk';
+import {
+  computeTakeoffDataOptions,
+  ConfigWeatherMap,
+  formatTakeoffDataUplinkSlip,
+  NXDataStore,
+  TakeoffPerformanceCalculator,
+} from '@flybywiresim/fbw-sdk';
 import { ClockEvents, EventBus } from '@microsoft/msfs-sdk';
+import { v4 as uuidv4 } from 'uuid';
 import {
   DatalinkModeCode,
   DatalinkStatusCode,
@@ -17,6 +24,9 @@ import {
   TafMessage,
   WeatherMessage,
   FreetextMessage,
+  TakeoffDataRequestMessage,
+  TakeoffDataUplinkMessage,
+  TakeoffPerformanceMessage,
   WindUplinkMessage,
   WindRequestMessage,
 } from '../../common/src';
@@ -115,6 +125,7 @@ export class Router {
     synchronizedAtc: boolean,
     synchronizedAoc: boolean,
     vhfRadios: VhfRadioInterface,
+    private readonly takeoffCalculator?: TakeoffPerformanceCalculator,
   ) {
     AcarsConnector.activateAcars();
 
@@ -147,6 +158,9 @@ export class Router {
     );
     this.digitalInputs.addDataCallback('requestWinds', (request, requestSent) =>
       this.receiveWinds(request, requestSent),
+    );
+    this.digitalInputs.addDataCallback('requestTakeoffData', (request, requestSent) =>
+      this.receiveTakeoffData(request, requestSent),
     );
   }
 
@@ -419,5 +433,65 @@ export class Router {
     requestSent();
 
     return SimBriefConnector.receiveSimBriefWinds(this.bus, request);
+  }
+
+  private async receiveTakeoffData(
+    request: TakeoffDataRequestMessage,
+    requestSent: () => void,
+  ): Promise<[AtsuStatusCodes, TakeoffDataUplinkMessage | null]> {
+    if (this.communicationInterface === ActiveCommunicationInterface.None || !this.poweredUp) {
+      return [AtsuStatusCodes.ComFailed, null];
+    }
+
+    if (!this.takeoffCalculator) {
+      return [AtsuStatusCodes.UnknownMessage, null];
+    }
+
+    const uplink = computeTakeoffDataOptions(this.takeoffCalculator, request, uuidv4());
+    const slipMessage = new TakeoffPerformanceMessage();
+    slipMessage.Message = formatTakeoffDataUplinkSlip(uplink);
+
+    return new Promise((resolve) => {
+      const requestTimeout = this.vdl.enqueueOutboundPacket();
+      let timeout = window.setTimeout(() => {
+        this.vdl.dequeueOutboundMessage(requestTimeout);
+        this.removeTransmissionTimeout(timeout);
+
+        if (!this.poweredUp) {
+          resolve([AtsuStatusCodes.ComFailed, null]);
+          return;
+        }
+
+        requestSent();
+
+        const processingTimeout = 400 + Math.floor(Math.random() * 600);
+        timeout = window.setTimeout(() => {
+          this.removeTransmissionTimeout(timeout);
+
+          if (!this.poweredUp) {
+            resolve([AtsuStatusCodes.ComFailed, null]);
+            return;
+          }
+
+          const responseTimeout = this.vdl.enqueueInboundMessage(slipMessage);
+          timeout = window.setTimeout(() => {
+            this.vdl.dequeueInboundMessage(responseTimeout);
+            this.removeTransmissionTimeout(timeout);
+
+            if (this.poweredUp) {
+              resolve([AtsuStatusCodes.Ok, uplink]);
+            } else {
+              resolve([AtsuStatusCodes.ComFailed, null]);
+            }
+          }, responseTimeout);
+
+          this.transmissionSimulationTimeouts.push(timeout);
+        }, processingTimeout);
+
+        this.transmissionSimulationTimeouts.push(timeout);
+      }, requestTimeout);
+
+      this.transmissionSimulationTimeouts.push(timeout);
+    });
   }
 }

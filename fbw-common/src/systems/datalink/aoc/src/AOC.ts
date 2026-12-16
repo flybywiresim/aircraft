@@ -3,6 +3,7 @@
 //  SPDX-License-Identifier: GPL-3.0
 
 import { EventBus } from '@microsoft/msfs-sdk';
+import { formatTakeoffDataUplinkSlip } from '@flybywiresim/fbw-sdk';
 import {
   AtsuStatusCodes,
   AtsuMessageDirection,
@@ -10,6 +11,9 @@ import {
   WeatherMessage,
   AtisType,
   AtsuTimestamp,
+  TakeoffDataRequestMessage,
+  TakeoffDataUplinkMessage,
+  TakeoffPerformanceMessage,
   WindUplinkMessage,
   WindRequestMessage,
 } from '../../common/src';
@@ -62,6 +66,9 @@ export class Aoc {
     });
     this.digitalInputs.addDataCallback('requestWinds', (request, sentCallback) =>
       this.requestWinds(request, sentCallback),
+    );
+    this.digitalInputs.addDataCallback('requestTakeoffData', (request, sentCallback) =>
+      this.requestTakeoffData(request, sentCallback),
     );
   }
 
@@ -179,5 +186,20 @@ export class Aoc {
   ): Promise<[AtsuStatusCodes, WindUplinkMessage | null]> {
     if (!this.poweredUp) return [AtsuStatusCodes.ComFailed, null];
     return this.digitalOutputs.requestWinds(request, sentCallback);
+  }
+
+  private async requestTakeoffData(
+    request: TakeoffDataRequestMessage,
+    sentCallback: () => void,
+  ): Promise<[AtsuStatusCodes, TakeoffDataUplinkMessage | null]> {
+    if (!this.poweredUp) return [AtsuStatusCodes.ComFailed, null];
+    const response = await this.digitalOutputs.requestTakeoffData(request, sentCallback);
+    const [status, uplink] = response;
+    if (status === AtsuStatusCodes.Ok && uplink && uplink.entries.length > 0) {
+      const aocMessage = new TakeoffPerformanceMessage();
+      aocMessage.Message = formatTakeoffDataUplinkSlip(uplink);
+      this.insertMessages([aocMessage]);
+    }
+    return response;
   }
 }

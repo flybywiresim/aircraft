@@ -46,6 +46,8 @@ import { NXSpeedsApp, NXSpeedsUtils } from './NXSpeeds';
 import { CDUIdentPage } from '../legacy_pages/A320_Neo_CDU_IdentPage';
 import { CDUNewWaypoint } from '../legacy_pages/A320_Neo_CDU_NewWaypoint';
 import { CDUPerformancePage } from '../legacy_pages/A320_Neo_CDU_PerformancePage';
+import { CDUUplinkToDataPage } from '../legacy_pages/A320_Neo_CDU_UplinkToDataPage';
+import { CDUUplinkToDataReqPage } from '../legacy_pages/A320_Neo_CDU_UplinkToDataReqPage';
 import { CDUProgressPage } from '../legacy_pages/A320_Neo_CDU_ProgressPage';
 import { A320_Neo_CDU_SelectWptPage } from '../legacy_pages/A320_Neo_CDU_SelectWptPage';
 import { McduMessage, NXFictionalMessages, NXSystemMessages, TypeIIMessage } from '../messages/NXSystemMessages';
@@ -55,6 +57,7 @@ import { CompanyRoute } from '@simbridge/index';
 import { Keypad } from './A320_Neo_CDU_Keypad';
 import { FmsClient } from '@atsu/fmsclient';
 import { AtsuStatusCodes } from '@datalink/common';
+import { AocTakeoffUplinkController } from './AocTakeoffUplinkController';
 import { A320_Neo_CDU_MainDisplay } from './A320_Neo_CDU_MainDisplay';
 import { FmsDisplayInterface } from '@fmgc/flightplanning/interface/FmsDisplayInterface';
 import { FmsError, FmsErrorType } from '@fmgc/FmsError';
@@ -252,6 +255,80 @@ export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInte
 
   // ATSU data
   public atsu?: FmsClient;
+  public readonly takeoffUplinkController = new AocTakeoffUplinkController({
+    getFlightPlan: (forPlan) => (this.flightPlanService.has(forPlan) ? this.flightPlanService.get(forPlan) : null),
+    isPreflightPhase: () => this.flightPhaseManager.phase < FmgcFlightPhase.Takeoff,
+    getTakeoffWeightKg: (forPlan) => {
+      const plan = this.flightPlanService.has(forPlan) ? this.flightPlanService.get(forPlan) : null;
+      if (!plan) {
+        return null;
+      }
+      const zfw = plan.performanceData.zeroFuelWeight.get();
+      const fob = this.getFOB(forPlan) ?? this.getUnconfirmedBlockFuel(forPlan);
+      const taxiFuel = plan.performanceData.taxiFuel.get();
+      if (zfw !== null && Number.isFinite(zfw) && fob !== undefined && fob !== null && Number.isFinite(fob)) {
+        return Math.round((zfw + fob - taxiFuel) * 1000);
+      }
+      return null;
+    },
+    getTakeoffCgPercent: (forPlan) => {
+      const plan = this.flightPlanService.has(forPlan) ? this.flightPlanService.get(forPlan) : null;
+      const cg = plan?.performanceData.zeroFuelWeightCenterOfGravity.get() ?? null;
+      return cg !== null && Number.isFinite(cg) ? cg : null;
+    },
+    getAmbientOatC: () => Math.round(SimVar.GetSimVarValue('AMBIENT TEMPERATURE', 'celsius')),
+    getAmbientQnhHpa: () => Math.round(SimVar.GetSimVarValue('SEA LEVEL PRESSURE', 'millibars')),
+    getAmbientWind: () => {
+      const plan = this.flightPlanService.hasActive ? this.flightPlanService.active : null;
+      const magVar = plan?.originRunway?.magVar ?? 0;
+      const windDirTrue = SimVar.GetSimVarValue('AMBIENT WIND DIRECTION', 'degrees');
+      const windSpeed = SimVar.GetSimVarValue('AMBIENT WIND VELOCITY', 'knots');
+      return {
+        directionMag: Math.round(MathUtils.normalise360(windDirTrue - magVar)),
+        speedKts: Math.round(windSpeed),
+      };
+    },
+    requestTakeoffData: (request, sentCallback) => {
+      if (!this.atsu) {
+        return Promise.resolve([AtsuStatusCodes.ComFailed, null]);
+      }
+      return this.atsu.receiveTakeoffDataUplink(request, sentCallback);
+    },
+    setV1Speed: (speed, forPlan) => this.setV1Speed(speed, forPlan),
+    setVrSpeed: (speed, forPlan) => this.setVrSpeed(speed, forPlan),
+    setV2Speed: (speed, forPlan) => this.setV2Speed(speed, forPlan),
+    clearUnconfirmedTakeoffSpeeds: () => {
+      this.unconfirmedV1Speed = undefined;
+      this.unconfirmedVRSpeed = undefined;
+      this.unconfirmedV2Speed = undefined;
+    },
+    setTakeoffFlaps: (flaps, forPlan) => this.setTakeoffFlaps(flaps, forPlan),
+    setTakeoffTrim: (ths, forPlan) => this.setTakeoffTrim(ths, forPlan),
+    setFlexTakeoffTemperature: (flex, forPlan) =>
+      this.flightPlanService.setPerformanceData('flexTakeoffTemperature', flex, forPlan),
+    markFlexChecked: () => {
+      this._toFlexChecked = true;
+    },
+    setScratchpadMessage: (message) => this.setScratchpadMessage(message),
+    addMessageToQueue: (message, isResolvedOverride) => this.addMessageToQueue(message, isResolvedOverride),
+    removeMessageFromQueue: (text) => this.removeMessageFromQueue(text),
+    refreshTakeoffUplinkPages: () => {
+      if (!this.mcdu?.page) {
+        return;
+      }
+      if (this.mcdu.page.Current === this.mcdu.page.PerformancePageTakeoff) {
+        CDUPerformancePage.ShowTAKEOFFPage(this.mcdu, FlightPlanIndex.Active);
+      } else if (this.mcdu.page.Current === this.mcdu.page.PerformancePageTakeoffUplinkReq) {
+        CDUUplinkToDataReqPage.ShowPage(
+          this.mcdu,
+          FlightPlanIndex.Active,
+          this.takeoffUplinkController.getActiveReqPageIndex(),
+        );
+      } else if (this.mcdu.page.Current === this.mcdu.page.PerformancePageTakeoffUplink) {
+        CDUUplinkToDataPage.ShowPage(this.mcdu, FlightPlanIndex.Active, 0);
+      }
+    },
+  });
   public holdSpeedTarget = undefined;
   public holdIndex = 0;
   public holdDecelReached = false;
@@ -715,6 +792,7 @@ export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInte
     this.toSpeedsNotInserted = false;
     this.toSpeedsTooLow = false;
     this.vSpeedDisagree = false;
+    this.takeoffUplinkController.reset();
     this.setManagedSpeedMessageActive = false;
     this.perfClbPredToAltitudePilot = undefined;
     this.perfDesPredToAltitudePilot = undefined;
@@ -2720,6 +2798,7 @@ export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInte
     }
 
     plan.setPerformanceData('v1', v);
+    this.takeoffUplinkController.onManualTakeoffDataEdited(forPlan);
     return true;
   }
 
@@ -2745,6 +2824,7 @@ export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInte
     }
 
     plan.setPerformanceData('vr', v);
+    this.takeoffUplinkController.onManualTakeoffDataEdited(forPlan);
     return true;
   }
 
@@ -2771,6 +2851,7 @@ export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInte
     }
 
     plan.setPerformanceData('v2', v);
+    this.takeoffUplinkController.onManualTakeoffDataEdited(forPlan);
     return true;
   }
 
@@ -3115,6 +3196,7 @@ export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInte
 
     if (s === Keypad.clrValue) {
       this.flightPlanService.setPerformanceData('flexTakeoffTemperature', null, forPlan);
+      this.takeoffUplinkController.onManualTakeoffDataEdited(forPlan);
       return true;
     }
     let value = parseInt(s);
@@ -3133,6 +3215,7 @@ export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInte
       value = 0.1;
     }
     this.flightPlanService.setPerformanceData('flexTakeoffTemperature', value, forPlan);
+    this.takeoffUplinkController.onManualTakeoffDataEdited(forPlan);
     return true;
   }
 
@@ -3991,6 +4074,7 @@ export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInte
     if (s === Keypad.clrValue) {
       this.setTakeoffFlaps(null, forPlan);
       this.setTakeoffTrim(null, forPlan);
+      this.takeoffUplinkController.onManualTakeoffDataEdited(forPlan);
 
       this.tryCheckToData();
       return true;
@@ -4060,6 +4144,9 @@ export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInte
         this.tryCheckToData();
       }
       this.setTakeoffTrim(newThs, forPlan);
+    }
+    if (newFlaps !== null || newThs !== null) {
+      this.takeoffUplinkController.onManualTakeoffDataEdited(forPlan);
     }
     return true;
   }
@@ -4153,6 +4240,7 @@ export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInte
       if (toRunway === this.toRunway) {
         return;
       }
+      this.takeoffUplinkController.onRunwayChanged(toRunway, !!this.toRunway);
       if (this.toRunway) {
         this.toRunway = toRunway;
         this._toFlexChecked = !Number.isFinite(activePlan.performanceData.flexTakeoffTemperature.get());
@@ -5392,6 +5480,19 @@ export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInte
           ),
         true,
       ),
+    );
+    const checkUplinkWeightStaleness = () => {
+      const zfw = activePlan.performanceData.zeroFuelWeight.get();
+      const fob = this.getFOB(FlightPlanIndex.Active) ?? this.getUnconfirmedBlockFuel(FlightPlanIndex.Active);
+      const taxiFuel = activePlan.performanceData.taxiFuel.get();
+      if (zfw !== null && Number.isFinite(zfw) && fob !== undefined && fob !== null && Number.isFinite(fob)) {
+        this.takeoffUplinkController.onTakeoffWeightChanged((zfw + fob - taxiFuel) * 1000);
+      }
+    };
+    this.activeFlightPlanPerformanceDataSubscriptions.push(
+      activePlan.performanceData.zeroFuelWeight.sub(checkUplinkWeightStaleness),
+      activePlan.performanceData.blockFuel.sub(checkUplinkWeightStaleness),
+      activePlan.performanceData.taxiFuel.sub(checkUplinkWeightStaleness),
     );
   }
 

@@ -24,6 +24,7 @@ export enum AtsuMessageType {
   DCL = 6,
   OCL = 7,
   ATC = 8,
+  TakeoffPerformance = 9,
 }
 
 export enum AtsuMessageComStatus {

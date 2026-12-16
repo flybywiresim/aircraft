@@ -10,6 +10,7 @@ import { FreetextMessage } from './FreetextMessage';
 import { MetarMessage } from './MetarMessage';
 import { OclMessage } from './OclMessage';
 import { TafMessage } from './TafMessage';
+import { TakeoffPerformanceMessage } from './TakeoffPerformanceMessage';
 
 export class Conversion {
   public static messageDataToMessage(data: AtsuMessage | Record<string, unknown>): AtsuMessage {
@@ -28,6 +29,8 @@ export class Conversion {
         return OclMessage.deserialize(data as OclMessage);
       case AtsuMessageType.TAF:
         return TafMessage.deserialize(data as TafMessage);
+      case AtsuMessageType.TakeoffPerformance:
+        return TakeoffPerformanceMessage.deserialize(data as TakeoffPerformanceMessage);
       default:
         return null;
     }

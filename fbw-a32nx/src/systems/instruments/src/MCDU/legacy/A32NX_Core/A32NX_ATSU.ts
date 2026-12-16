@@ -21,6 +21,8 @@ export function translateAtsuMessageType(type: AtsuMessageType) {
       return 'TAF';
     case AtsuMessageType.ATIS:
       return 'ATIS';
+    case AtsuMessageType.TakeoffPerformance:
+      return 'TO PERF';
     default:
       return 'UNKNOWN';
   }

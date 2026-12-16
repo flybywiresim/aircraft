@@ -15,6 +15,8 @@ import {
   WeatherMessage,
   RmpDataBusTypes,
   Conversion,
+  TakeoffDataRequestMessage,
+  TakeoffDataUplinkMessage,
   WindUplinkMessage,
   WindRequestMessage,
 } from '../../common/src';
@@ -41,6 +43,10 @@ export type RouterDigitalInputCallbacks = {
     request: WindRequestMessage,
     sentCallback: () => void,
   ) => Promise<[AtsuStatusCodes, WindUplinkMessage | null]>;
+  requestTakeoffData: (
+    request: TakeoffDataRequestMessage,
+    sentCallback: () => void,
+  ) => Promise<[AtsuStatusCodes, TakeoffDataUplinkMessage | null]>;
 };
 
 export class DigitalInputs {
@@ -62,6 +68,7 @@ export class DigitalInputs {
     disconnect: null,
     stationAvailable: null,
     requestWinds: null,
+    requestTakeoffData: null,
   };
 
   public FlightPhase: AtsuFlightPhase = AtsuFlightPhase.Preflight;
@@ -323,6 +330,39 @@ export class DigitalInputs {
           'routerReceivedWinds',
           { requestId: request.requestId, response: [AtsuStatusCodes.ComFailed, null] },
           this.synchronizedAtc,
+          false,
+        );
+      }
+    });
+    this.subscriber.on('routerRequestTakeoffData').handle(async (request) => {
+      const synchronized = this.synchronizedAoc || this.synchronizedAtc;
+      if (this.callbacks.requestTakeoffData !== null) {
+        this.callbacks
+          .requestTakeoffData(request, () =>
+            this.publisher.pub('routerRequestSent', request.requestId, synchronized, false),
+          )
+          .then((response) => {
+            this.publisher.pub(
+              'routerReceivedTakeoffData',
+              { requestId: request.requestId, response },
+              synchronized,
+              false,
+            );
+          })
+          .catch((error) => {
+            this.logError(`[Router/TakeoffUplink] Error during takeoff data request: ${error}`);
+            this.publisher.pub(
+              'routerReceivedTakeoffData',
+              { requestId: request.requestId, response: [AtsuStatusCodes.ComFailed, null] },
+              synchronized,
+              false,
+            );
+          });
+      } else {
+        this.publisher.pub(
+          'routerReceivedTakeoffData',
+          { requestId: request.requestId, response: [AtsuStatusCodes.ComFailed, null] },
+          synchronized,
           false,
         );
       }

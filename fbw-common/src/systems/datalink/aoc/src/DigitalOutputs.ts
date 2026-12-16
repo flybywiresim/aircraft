@@ -12,6 +12,9 @@ import {
   AtsuStatusCodes,
   FreetextMessage,
   SimVarSources,
+  TakeoffDataRequestMessage,
+  TakeoffDataUplinkMessage,
+  TakeoffPerformanceMessage,
   WeatherMessage,
   WindRequestMessage,
   WindUplinkMessage,
@@ -35,6 +38,11 @@ export class DigitalOutputs {
   private windRequestCallbacks: ((
     requestId: number,
     response: [AtsuStatusCodes, WindUplinkMessage | null],
+  ) => boolean)[] = [];
+
+  private takeoffDataRequestCallbacks: ((
+    requestId: number,
+    response: [AtsuStatusCodes, TakeoffDataUplinkMessage | null],
   ) => boolean)[] = [];
 
   constructor(
@@ -78,6 +86,16 @@ export class DigitalOutputs {
       this.windRequestCallbacks.every((callback, index) => {
         if (callback(response.requestId, response.response)) {
           this.windRequestCallbacks.splice(index, 1);
+          return false;
+        }
+        return true;
+      });
+    });
+
+    this.subscriber.on('routerReceivedTakeoffData').handle((response) => {
+      this.takeoffDataRequestCallbacks.every((callback, index) => {
+        if (callback(response.requestId, response.response)) {
+          this.takeoffDataRequestCallbacks.splice(index, 1);
           return false;
         }
         return true;
@@ -165,6 +183,13 @@ export class DigitalOutputs {
   public resynchronizeAocMessage(message: AtsuMessage): void {
     if (message.Type === AtsuMessageType.Freetext) {
       this.publisher.pub('aocResynchronizeFreetextMessage', message as FreetextMessage, true, false);
+    } else if (message.Type === AtsuMessageType.TakeoffPerformance) {
+      this.publisher.pub(
+        'aocResynchronizeTakeoffPerformanceMessage',
+        message as TakeoffPerformanceMessage,
+        true,
+        false,
+      );
     } else {
       this.publisher.pub('aocResynchronizeWeatherMessage', message as WeatherMessage, true, false);
     }
@@ -186,6 +211,24 @@ export class DigitalOutputs {
         return id === requestId;
       });
       this.windRequestCallbacks.push((id, response) => {
+        if (id === requestId) resolve(response);
+        return requestId === id;
+      });
+    });
+  }
+
+  public requestTakeoffData(
+    request: TakeoffDataRequestMessage,
+    sentCallback: () => void,
+  ): Promise<[AtsuStatusCodes, TakeoffDataUplinkMessage | null]> {
+    return new Promise<[AtsuStatusCodes, TakeoffDataUplinkMessage | null]>((resolve) => {
+      const requestId = this.requestId++;
+      this.publisher.pub('routerRequestTakeoffData', { ...request, requestId }, this.synchronizedRouter, false);
+      this.requestSentCallbacks.push((id: number) => {
+        if (id === requestId) sentCallback();
+        return id === requestId;
+      });
+      this.takeoffDataRequestCallbacks.push((id, response) => {
         if (id === requestId) resolve(response);
         return requestId === id;
       });
