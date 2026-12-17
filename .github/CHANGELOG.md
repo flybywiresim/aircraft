@@ -129,6 +129,8 @@ Always start an item with "1."; GitHub will number the rendered list automatical
 1. [FG] Enable selection of the LOC only mode when all RAs are failed - @lukecologne (luke)
 1. [A380X/FCTL] Add the Backup Control Module - @lukecologne (luke)
 1. [A380X/FMS] Fixed cruise preselected speed not updating during climb phase - @BravoMike99 (bruno_pt99)
+1. [A380X/KCCU] Improve KCCU cursor appearance and navigation behaviour - @CameronCarlyon (YouBaconMeCrazy)
+1. [A380X/KCCU] Add the CCD scroll wheel and validation pushbutton, implement KBD and CCD switches and power supply logic - @CameronCarlyon (YouBaconMeCrazy)
 
 ## 2024.1.0
 
