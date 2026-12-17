@@ -1583,6 +1583,16 @@ The PRIMs perform the flight guidance and flight envelope functions.
   - ArincWord852<>
   - Second CAN bus of the CDS on the first officer's side
 
+- A32NX_CDS_KCCU_KBD_{side}_AVAIL
+  - Bool
+  - Indicates if the KCCU keyboard is switched on and powered
+  - {side} = L or R
+
+- A32NX_CDS_KCCU_CCD_{side}_AVAIL
+  - Bool
+  - Indicates if the KCCU cursor control device is switched on and powered
+  - {side} = L or R
+
 ## ECAM Control Panel ATA 31
 
 - A32NX_BTN_{button_name}
