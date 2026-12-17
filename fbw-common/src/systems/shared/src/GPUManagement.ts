@@ -1,5 +1,5 @@
 // @ts-strict-ignore
-// Copyright (c) 2024 FlyByWire Simulations
+// Copyright (c) 2024-2026 FlyByWire Simulations
 // SPDX-License-Identifier: GPL-3.0
 
 import {
@@ -13,6 +13,7 @@ import {
   Wait,
 } from '@microsoft/msfs-sdk';
 import { GroundSupportEvents, MsfsElectricsEvents, MsfsFlightModelEvents, MsfsMiscEvents } from '@flybywiresim/fbw-sdk';
+import { NXDataStore } from './persistence';
 
 export class GPUManagement implements Instrument {
   private readonly sub = this.bus.getSubscriber<
@@ -86,7 +87,7 @@ export class GPUManagement implements Instrument {
 
   private toggleGPU(): void {
     if (!this.anyGPUAvail()) {
-      if (this.anyMSFSGPUAvail()) {
+      if (this.anyMSFSGPUAvail() || NXDataStore.getSetting('CONFIG_EXT_PWR_ALWAYS_AVAILABLE').get()) {
         // if msfs ground power is avail we are at a powered stand
         this.setEXTpower(true);
       } else {
