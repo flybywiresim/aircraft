@@ -88,6 +88,7 @@ export class GPUManagement implements Instrument {
   private toggleGPU(): void {
     if (!this.anyGPUAvail()) {
       if (this.anyMSFSGPUAvail() || NXDataStore.getSetting('CONFIG_EXT_PWR_ALWAYS_AVAILABLE').get()) {
+        // if msfs ground power is avail we are at a powered stand
         this.setEXTpower(true);
       } else {
         this.toggleMSFSGpu(); // if msfs ground power is not avail we call for gpu cart
