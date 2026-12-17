@@ -5,7 +5,6 @@
 import { ApproachUtils, NXUnits, RunwayUtils, ApproachType, Units } from '@flybywiresim/fbw-sdk';
 import { FmgcFlightPhase } from '@shared/flightphase';
 import { CDUStepAltsPage } from './A320_Neo_CDU_StepAltsPage';
-import { formatTakeoffShiftCell } from '../legacy/TakeoffShiftUtils';
 import { NXFictionalMessages, NXSystemMessages } from '../messages/NXSystemMessages';
 import { Keypad } from '../legacy/A320_Neo_CDU_Keypad';
 import { LegacyFmsPageInterface } from '../legacy/LegacyFmsPageInterface';
@@ -271,11 +270,15 @@ export class CDUPerformancePage {
     // takeoff shift
     let toShiftCell = '{inop}----{end}\xa0';
     if (hasOrigin && hasRunway) {
-      toShiftCell = formatTakeoffShiftCell(
-        targetPlan.performanceData.takeoffShift.get(),
-        Units.usingMetric,
-        phaseDependantFieldsColor,
-      );
+      const usingMetric = Units.usingMetric;
+      const unitTag = usingMetric ? '[M]' : '[FT]';
+      const shiftMeters = targetPlan.performanceData.takeoffShift.get();
+      if (shiftMeters !== null && Number.isFinite(shiftMeters)) {
+        const displayed = Math.round(usingMetric ? shiftMeters : Units.metreToFoot(shiftMeters));
+        toShiftCell = `{small}{white}${unitTag}{end}{end}{${phaseDependantFieldsColor}}${displayed.toFixed(0).padStart(5, '\xa0')}{end}`;
+      } else {
+        toShiftCell = `{small}{white}${unitTag}{end}{end}{cyan}[\xa0\xa0]*{end}`;
+      }
       mcdu.onRightInput[1] = (value, scratchpadCallback) => {
         if (mcdu.trySetTakeoffShift(value, forPlan)) {
           CDUPerformancePage.ShowTAKEOFFPage(mcdu, forPlan);

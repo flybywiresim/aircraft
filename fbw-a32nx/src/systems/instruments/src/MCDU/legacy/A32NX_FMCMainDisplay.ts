@@ -53,7 +53,6 @@ import { Navigation, SelectedNavaid } from '@fmgc/navigation/Navigation';
 import { FmgcFlightPhase } from '@shared/flightphase';
 import { CompanyRoute } from '@simbridge/index';
 import { Keypad } from './A320_Neo_CDU_Keypad';
-import { parseTakeoffShiftInput } from './TakeoffShiftUtils';
 import { FmsClient } from '@atsu/fmsclient';
 import { AtsuStatusCodes } from '@datalink/common';
 import { A320_Neo_CDU_MainDisplay } from './A320_Neo_CDU_MainDisplay';
@@ -5749,15 +5748,33 @@ export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInte
       return true;
     }
 
-    const parsed = parseTakeoffShiftInput(s, plan?.originRunway?.length, Units.usingMetric);
-    if (!parsed.ok) {
-      this.setScratchpadMessage(
-        parsed.error === 'FORMAT_ERROR' ? NXSystemMessages.formatError : NXSystemMessages.entryOutOfRange,
-      );
+    const usingMetric = Units.usingMetric;
+    const digitRegex = usingMetric ? /^\d{1,4}$/ : /^\d{1,5}$/;
+    if (!digitRegex.test(s)) {
+      this.setScratchpadMessage(NXSystemMessages.formatError);
       return false;
     }
 
-    plan.setPerformanceData('takeoffShift', parsed.valueMeters);
+    const numericUser = parseInt(s, 10);
+    if (!Number.isFinite(numericUser)) {
+      this.setScratchpadMessage(NXSystemMessages.formatError);
+      return false;
+    }
+
+    const runwayLengthMeters = plan?.originRunway?.length;
+    const maxMeters =
+      runwayLengthMeters !== null && runwayLengthMeters !== undefined && Number.isFinite(runwayLengthMeters)
+        ? runwayLengthMeters
+        : 9999;
+    const maxUser = Math.floor(usingMetric ? maxMeters : Units.metreToFoot(maxMeters));
+
+    if (numericUser < 1 || numericUser >= maxUser) {
+      this.setScratchpadMessage(NXSystemMessages.entryOutOfRange);
+      return false;
+    }
+
+    const valueMeters = usingMetric ? numericUser : Units.footToMetre(numericUser);
+    plan.setPerformanceData('takeoffShift', valueMeters);
     return true;
   }
 
