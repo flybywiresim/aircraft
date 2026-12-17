@@ -1,4 +1,4 @@
-//  Copyright (c) 2024-2025 FlyByWire Simulations
+//  Copyright (c) 2024-2026 FlyByWire Simulations
 //  SPDX-License-Identifier: GPL-3.0
 
 import './pages/common/style.scss';
@@ -19,6 +19,7 @@ import {
   VNode,
 } from '@microsoft/msfs-sdk';
 import { DatabaseItem, EfisSide, logTroubleshootingError, Waypoint } from '@flybywiresim/fbw-sdk';
+import { destroyTree } from '@flybywiresim/msfs-avionics-common';
 
 import { MouseCursor } from '../MsfsAvionicsCommon/UiWidgets/MouseCursor';
 
@@ -310,10 +311,7 @@ export class MfdComponent
         this.activeHeaderRef.instance.removeChild(this.activeHeaderRef.instance.firstChild);
       }
     }
-
-    if (this.activeHeader && this.activeHeader.instance instanceof DisplayComponent) {
-      this.activeHeader.instance.destroy();
-    }
+    destroyTree(this.activeHeader);
 
     // Remove and destroy old MFD page
     if (this.activePageRef.getOrDefault()) {
@@ -321,9 +319,7 @@ export class MfdComponent
         this.activePageRef.instance.removeChild(this.activePageRef.instance.firstChild);
       }
     }
-    if (this.activePage && this.activePage.instance instanceof DisplayComponent) {
-      this.activePage.instance.destroy();
-    }
+    destroyTree(this.activePage);
 
     // Different systems use different navigation bars
     this.activeHeader = headerForSystem(
@@ -379,12 +375,8 @@ export class MfdComponent
     this.mouseCursorRef.instance.destroy();
     this.duplicateNamesRef.instance.destroy();
 
-    if (this.activeHeader && this.activeHeader.instance instanceof DisplayComponent) {
-      this.activeHeader.instance.destroy();
-    }
-    if (this.activePage && this.activePage.instance instanceof DisplayComponent) {
-      this.activePage.instance.destroy();
-    }
+    destroyTree(this.activeHeader);
+    destroyTree(this.activePage);
 
     super.destroy();
   }

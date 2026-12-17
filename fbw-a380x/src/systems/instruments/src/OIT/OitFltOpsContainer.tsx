@@ -1,4 +1,4 @@
-//  Copyright (c) 2025 FlyByWire Simulations
+//  Copyright (c) 2025-2026 FlyByWire Simulations
 //  SPDX-License-Identifier: GPL-3.0
 
 import {
@@ -15,6 +15,7 @@ import {
   Subscription,
   VNode,
 } from '@microsoft/msfs-sdk';
+import { destroyTree } from '@flybywiresim/msfs-avionics-common';
 import { OisDomain } from './OIT';
 import { OitUiService, OitUriInformation } from './OitUiService';
 import { getDisplayIndex, OitDisplayUnit } from './OitDisplayUnit';
@@ -140,9 +141,7 @@ export abstract class OitFltOpsContainer extends DisplayComponent<OitFltOpsConta
         this.activePageRef.instance.removeChild(this.activePageRef.instance.firstChild);
       }
     }
-    if (this.activePage && this.activePage.instance instanceof DisplayComponent) {
-      this.activePage.instance.destroy();
-    }
+    destroyTree(this.activePage);
 
     // Mapping from URL to page component
     if (uri.page) {

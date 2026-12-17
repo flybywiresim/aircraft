@@ -34,6 +34,17 @@ export abstract class DestroyableComponent<T> extends DisplayComponent<T> {
   }
 }
 
+export function destroyTree(root: VNode | null): void {
+  if (root) {
+    FSComponent.visitNodes(root, (node) => {
+      if (node.instance instanceof DisplayComponent) {
+        node.instance.destroy();
+      }
+      return false;
+    });
+  }
+}
+
 export function isSubscription(object: any): object is Subscription {
   return (
     object !== undefined &&
