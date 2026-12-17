@@ -177,6 +177,7 @@ interface LegacyFmsPageFmsInterface extends FmsDataInterface, FmsDisplayInterfac
   trySetThrustReductionAccelerationAltitudeGoaround(s: string, forPlan: FlightPlanIndex): Promise<boolean>;
   trySetEngineOutAccelerationAltitudeGoaround(s: string, forPlan: FlightPlanIndex): Promise<boolean>;
   trySetFlapsTHS(s: string, forPlan: FlightPlanIndex): boolean;
+  trySetTakeoffShift(s: string, forPlan: FlightPlanIndex): boolean;
   setPerfTOFlexTemp(s: string, forPlan: FlightPlanIndex): boolean;
   getOriginTransitionAltitude(): number | undefined;
   getDestinationTransitionLevel(): number | undefined;

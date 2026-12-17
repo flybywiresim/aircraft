@@ -5736,6 +5736,48 @@ export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInte
     );
   }
 
+  public trySetTakeoffShift(s: string, forPlan: FlightPlanIndex): boolean {
+    const plan = this.flightPlanService.has(forPlan) ? this.flightPlanService.get(forPlan) : null;
+    if (this.isTakeoffFieldUpdateNotAllowed(plan, plan?.performanceData.takeoffShift.get())) {
+      this.setScratchpadMessage(NXSystemMessages.notAllowed);
+      return false;
+    }
+
+    if (s === Keypad.clrValue) {
+      plan.setPerformanceData('takeoffShift', null);
+      return true;
+    }
+
+    const usingMetric = Units.usingMetric;
+    const digitRegex = usingMetric ? /^\d{1,4}$/ : /^\d{1,5}$/;
+    if (!digitRegex.test(s)) {
+      this.setScratchpadMessage(NXSystemMessages.formatError);
+      return false;
+    }
+
+    const numericUser = parseInt(s, 10);
+    if (!Number.isFinite(numericUser)) {
+      this.setScratchpadMessage(NXSystemMessages.formatError);
+      return false;
+    }
+
+    const runwayLengthMeters = plan?.originRunway?.length;
+    const maxMeters =
+      runwayLengthMeters !== null && runwayLengthMeters !== undefined && Number.isFinite(runwayLengthMeters)
+        ? runwayLengthMeters
+        : 9999;
+    const maxUser = Math.floor(usingMetric ? maxMeters : Units.metreToFoot(maxMeters));
+
+    if (numericUser < 1 || numericUser >= maxUser) {
+      this.setScratchpadMessage(NXSystemMessages.entryOutOfRange);
+      return false;
+    }
+
+    const valueMeters = usingMetric ? numericUser : Units.footToMetre(numericUser);
+    plan.setPerformanceData('takeoffShift', valueMeters);
+    return true;
+  }
+
   private isVspeedUpdateNotAllowed(flightplan: FlightPlan, currentValue: number | null, input: string) {
     return input === Keypad.clrValue || this.isTakeoffFieldUpdateNotAllowed(flightplan, currentValue);
   }
