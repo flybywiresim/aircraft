@@ -39,6 +39,46 @@
         </UseTemplate>
     </Template>
 
+    <Template Name="FBW_A380_KCCU_Wheel">
+        <Parameters Type="Default">
+            <PLANE_NAME>A32NX</PLANE_NAME>
+            <!-- TODO: set NODE_ID to the KCCU_#SIDE#_WHEEL interaction node once model updates. -->
+            <NODE_ID>PUSH_KCCU#SIDE#_WHEEL</NODE_ID>
+            <INPUT_EVENT_ID_SOURCE>A380X_PED_KCCU_#SIDE#</INPUT_EVENT_ID_SOURCE>
+            <IE_NAME>WHEEL</IE_NAME>
+        </Parameters>
+
+        <Component ID="#NODE_ID#" Node="#NODE_ID#">
+            <UseTemplate Name="ASOBO_Interaction_Base_Template">
+                <USE_INPUT_EVENT_ID>#INPUT_EVENT_ID_SOURCE#</USE_INPUT_EVENT_ID>
+                <INTERACTION_TYPE>Knob</INTERACTION_TYPE>
+                <IS_INFINITE>True</IS_INFINITE>
+                <CREATE_COMPONENT>False</CREATE_COMPONENT>
+                <SWITCH_DIRECTION>Vertical</SWITCH_DIRECTION>
+                <CLOCKWISE_CODE>1 (&gt;B:#INPUT_EVENT_ID_SOURCE#_#IE_NAME#_Dec)</CLOCKWISE_CODE>
+                <ANTICLOCKWISE_CODE>1 (&gt;B:#INPUT_EVENT_ID_SOURCE#_#IE_NAME#_Inc)</ANTICLOCKWISE_CODE>
+                <SET_STATE_EXTERNAL>
+                    p0 0 &gt; if{
+                        (O:_WheelAnimVar) 10 + dnor (&gt;O:_WheelAnimVar) (&gt;H:#PLANE_NAME#_KCCU_#SIDE#_WHEEL_UP)
+                    }
+                    p0 0 &lt; if{
+                        (O:_WheelAnimVar) 10 - dnor (&gt;O:_WheelAnimVar) (&gt;H:#PLANE_NAME#_KCCU_#SIDE#_WHEEL_DOWN)
+                    }
+                </SET_STATE_EXTERNAL>
+            </UseTemplate>
+            <Condition Valid="NO_WHEEL_ANIM">
+                <False>
+                    <UseTemplate Name="ASOBO_GT_Anim_Code">
+                        <!-- TODO set ANIM_NAME to KCCU_#SIDE#_WHEEL_ANIM once model updates. -->
+                        <ANIM_NAME>PUSH_KCCU#SIDE#_WHEEL_ANIM</ANIM_NAME>
+                        <ANIM_CODE>(O:_WheelAnimVar) 3.6 /</ANIM_CODE>
+                        <ANIM_WRAP>True</ANIM_WRAP>
+                    </UseTemplate>
+                </False>
+            </Condition>
+        </Component>
+    </Template>
+
     <Template Name="FBW_A380X_KCCU_Template">
         <Component ID="KCCU_#SIDE#">
             <!-- KBD_ON_OFF -->
@@ -414,6 +454,10 @@
                 <TOOLTIPID>MOVE CURSOR TO THE DISPLAY ON THE RIGHT</TOOLTIPID>
             </UseTemplate>
 
+            <!-- WHEEL -->
+            <UseTemplate Name="FBW_A380_KCCU_Wheel">
+            </UseTemplate>
+
             <!-- PUSH_ENT -->
             <UseTemplate Name="FBW_A380_KCCU_Generic_Button">
                 <KEY>ENT</KEY>
@@ -453,6 +497,8 @@
         </UseTemplate>
         <UseTemplate Name="FBW_A380X_KCCU_Template">
             <SIDE>R</SIDE>
+            <!-- TODO remove this and the NO_WHEEL_ANIM condition once the model has KCCU_R_WHEEL_ANIM. -->
+            <NO_WHEEL_ANIM/>
         </UseTemplate>
     </Template>
 </ModelBehaviors>

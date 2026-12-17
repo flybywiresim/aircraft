@@ -1447,6 +1447,7 @@ export class MfdFmsFplnVertRev extends FmsFlightPlanPage<MfdFmsFplnVertRevProps>
                   <div style="display: flex; flex-direction: row; justify-content: center; align-items: center;">
                     <IconButton
                       icon={'double-down'}
+                      pageScroll="down"
                       containerStyle="padding: 10px; margin-right: 5px;"
                       disabled={this.stepAltsScrollDownDisabled}
                       onClick={() =>
@@ -1457,6 +1458,7 @@ export class MfdFmsFplnVertRev extends FmsFlightPlanPage<MfdFmsFplnVertRevProps>
                     />
                     <IconButton
                       icon={'double-up'}
+                      pageScroll="up"
                       containerStyle="padding: 10px"
                       disabled={this.stepAltsScrollUpDisabled}
                       onClick={() =>

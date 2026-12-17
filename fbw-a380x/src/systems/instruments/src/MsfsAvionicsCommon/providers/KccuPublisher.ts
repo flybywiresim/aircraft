@@ -15,6 +15,8 @@ const CCD_KEYS: Partial<Record<string, string>> = {
   KBD: Key.Kbd,
   REWIND: Key.Rewind,
   FORWARD: Key.Forward,
+  WHEEL_UP: Key.WheelUp,
+  WHEEL_DOWN: Key.WheelDown,
 };
 
 export class KccuPublisher extends SimVarPublisher<KccuEvents> {
