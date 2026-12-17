@@ -1,4 +1,4 @@
-//  Copyright (c) 2024-2025 FlyByWire Simulations
+//  Copyright (c) 2024-2026 FlyByWire Simulations
 //  SPDX-License-Identifier: GPL-3.0
 
 import {
@@ -27,6 +27,8 @@ import { FcuEfisCpBusPublisher } from '@shared/publishers/EfisCpBusPublisher';
 import { PrimFctlBusPublisher } from '@shared/publishers/PrimFctlPublisher';
 import { PrimFgBusPublisher } from '@shared/publishers/PrimFgPublisher';
 import { PrimChoiceProvider } from '@shared/publishers/PrimChoiceProvider';
+import { KccuPublisher } from '../MsfsAvionicsCommon/providers/KccuPublisher';
+import { PcKeyboardPublisher } from '../MsfsAvionicsCommon/providers/PcKeyboardPublisher';
 
 class MfdInstrument implements FsInstrument {
   private readonly bus = new EventBus();
@@ -71,6 +73,8 @@ class MfdInstrument implements FsInstrument {
 
   private readonly primChoiceProvider = new PrimChoiceProvider(this.bus);
 
+  private readonly pcKeyboardPublisher = new PcKeyboardPublisher(this.bus);
+
   constructor(public readonly instrument: BaseInstrument) {
     this.backplane.addPublisher('mfd', this.simVarPublisher);
     this.backplane.addPublisher('hEvent', this.hEventPublisher);
@@ -84,6 +88,8 @@ class MfdInstrument implements FsInstrument {
     this.backplane.addPublisher('fcu', this.fcuEfisBusPublisher);
     this.backplane.addPublisher('primFg', this.primFgPublisher);
     this.backplane.addPublisher('primFctl', this.primFctlPublisher);
+    this.backplane.addPublisher('kccuL', new KccuPublisher(this.bus, 'L'), true);
+    this.backplane.addPublisher('kccuR', new KccuPublisher(this.bus, 'R'), true);
 
     this.fmcService = new FmcService(
       this.bus,

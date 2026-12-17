@@ -1,4 +1,4 @@
-//  Copyright (c) 2025 FlyByWire Simulations
+//  Copyright (c) 2025-2026 FlyByWire Simulations
 //  SPDX-License-Identifier: GPL-3.0
 
 import { Subject } from '@microsoft/msfs-sdk';
@@ -62,9 +62,6 @@ export class OitUiService {
       console.info('Navigate to same URL, ignored.');
       return;
     }
-
-    // Before navigating, make sure that all input fields are un-focused
-    Coherent.trigger('UNFOCUS_INPUT_FIELD');
 
     if (uri === 'back') {
       if (this.navigationStack.length < 2) {

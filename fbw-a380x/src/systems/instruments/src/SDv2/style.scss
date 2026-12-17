@@ -4,6 +4,8 @@
 @import "../MsfsAvionicsCommon/definitions.scss";
 @import "../MFD/pages/common/widget-style.scss"; // Re-use MFD widget style
 
+@include IconButtonHover;
+
 @font-face {
   font-family: "Ecam";
   //noinspection CssUnknownTarget

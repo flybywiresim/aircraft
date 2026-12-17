@@ -163,7 +163,7 @@ export class MfdFmsFplnDirectTo extends FmsFlightPlanPage<MfdFmsFplnDirectToProp
             <div class="fc">
               <div class="mfd-fms-direct-to-wpt-row">
                 <span class="mfd-label">DIRECT TO</span>
-                <div class="mfd-fms-direct-to-dropdown-div">
+                <div class="mfd-fms-direct-to-dropdown-div" data-cursor-initial-focus>
                   <DropdownMenu
                     ref={this.dropdownMenuRef}
                     idPrefix={`${this.props.mfd.uiService.captOrFo}_MFD_directToDropdown`}

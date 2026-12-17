@@ -96,6 +96,7 @@ export class IconButton extends DisplayComponent<IconButtonProps> {
       <span
         ref={this.spanRef}
         class={{ 'mfd-icon-button': true, disabled: this.props.disabled ?? false }}
+        data-cursor-target
         style={`${this.props.containerStyle}`}
       >
         {this.props.icon === 'single-up' && (

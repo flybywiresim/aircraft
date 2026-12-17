@@ -61,6 +61,11 @@ export abstract class FmsPage<T extends AbstractMfdPageProps = AbstractMfdPagePr
     super.destroy();
   }
 
+  /** Lets a page (e.g. F-PLN) claim the KCCU arrow keys and wheel; true prevents the KCCU's own move or scroll. */
+  public onKccuNavigation(_key: string): boolean {
+    return false;
+  }
+
   render(): VNode {
     return (
       <ActivePageTitleBar

@@ -94,7 +94,7 @@
   border: 2px inset $display-light-grey;
 }
 
-.mfd-button:hover {
+.mfd-button.has-cursor {
   border-color: $display-cyan;
 }
 
@@ -107,17 +107,13 @@
   border: 2px inset $display-light-grey;
 }
 
-.mfd-button.selected:hover {
+.mfd-button.selected.has-cursor {
   border-color: $display-cyan;
 }
 
 .mfd-button.highlighted {
   color: $display-mfd-darker-grey;
   background-color: $display-white;
-}
-
-.mfd-button.disabled:hover {
-  border-color: $display-light-grey;
 }
 
 .mfd-icon-button {
@@ -130,12 +126,19 @@
   align-items: center;
 }
 
-.mfd-icon-button:hover {
+.mfd-icon-button.has-cursor {
   border: 2px outset $display-cyan;
 }
 
-.mfd-icon-button.disabled:hover {
-  border-color: $display-light-grey;
+// Applies the cursor highlight on hover for icon buttons the cursor cannot reach.
+@mixin IconButtonHover {
+  .mfd-icon-button:hover {
+    border: 2px outset $display-cyan;
+  }
+
+  .mfd-icon-button.disabled:hover {
+    border-color: $display-light-grey;
+  }
 }
 
 .mfd-dropdown-container {
@@ -155,12 +158,8 @@
   border: 2px outset transparent !important;
 }
 
-.mfd-dropdown-outer:hover {
+.mfd-dropdown-outer.has-cursor {
   border-color: $display-cyan;
-}
-
-.mfd-dropdown-outer.disabled:hover {
-  border-color: $display-light-grey;
 }
 
 .mfd-dropdown-inner {
@@ -218,7 +217,7 @@
   padding: 5px 16px;
 }
 
-.mfd-dropdown-menu-element:hover {
+.mfd-dropdown-menu-element.highlighted {
   border: 3px solid $display-cyan;
 }
 
@@ -253,7 +252,7 @@
   border-right: 2px solid rgba(211, 211, 211, 0.432);
 }
 
-.mfd-page-selector-outer:hover {
+.mfd-page-selector-outer.has-cursor {
   border-color: $display-cyan;
 }
 
@@ -343,7 +342,7 @@
   background-color: $display-background;
 }
 
-.mfd-top-tab-navigator-bar-element-label:hover {
+.mfd-top-tab-navigator-bar-element-label.has-cursor {
   border: 2px outset $display-cyan;
 }
 
@@ -461,7 +460,7 @@
   color: $display-dark-grey !important;
 }
 
-.mfd-radio-button:hover {
+.mfd-radio-button.has-cursor {
   border: 2px outset $display-cyan;
 }
 
@@ -533,11 +532,7 @@
   background-color: $display-mfd-darker-grey;
 }
 
-.mfd-input-field-container.disabled:hover {
-  border: 2px inset $display-light-grey;
-}
-
-.mfd-input-field-container:hover {
+.mfd-input-field-container.has-cursor {
   border: 2px inset $display-cyan;
 }
 
@@ -639,10 +634,17 @@ div.yellow-when-disabled > div > div > .mfd-input-field-text-input.disabled {
 
 .mfd-mouse-cursor {
   pointer-events: none;
-  width: 80px;
-  height: 80px;
   position: absolute;
   z-index: 999;
+}
+
+.mfd-ccd-off-overlay {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1000;
 }
 
 .mfd-dialog {
@@ -705,6 +707,11 @@ div.yellow-when-disabled > div > div > .mfd-input-field-text-input.disabled {
   border: none;
 }
 
+.mfd-surv-button.has-cursor,
+.mfd-adsc-button.has-cursor {
+  border-color: $display-cyan;
+}
+
 .mfd-surv-label {
   font-size: 20px;
   color: $display-white;
@@ -725,7 +732,7 @@ div.yellow-when-disabled > div > div > .mfd-input-field-text-input.disabled {
   border: 2px solid $display-light-grey;
 }
 
-.mfd-surv-status-button:hover {
+.mfd-surv-status-button.has-cursor {
   border-color: $display-cyan;
 }
 

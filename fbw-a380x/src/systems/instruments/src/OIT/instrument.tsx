@@ -17,6 +17,7 @@ import { OisLaptop } from './OisLaptop';
 import { AircraftNetworkServerUnit } from './System/AircraftNetworkServerUnit';
 import { AnsuOps } from './System/AnsuOps';
 import { ResetPanelSimvarPublisher } from '../MsfsAvionicsCommon/providers/ResetPanelPublisher';
+import { PcKeyboardPublisher } from '../MsfsAvionicsCommon/providers/PcKeyboardPublisher';
 import { FqmsBusPublisher } from '@shared/publishers/FqmsBusPublisher';
 
 class OitInstrument implements FsInstrument {
@@ -37,6 +38,8 @@ class OitInstrument implements FsInstrument {
   private readonly resetPanelPublisher = new ResetPanelSimvarPublisher(this.bus);
 
   private readonly hEventPublisher = new HEventPublisher(this.bus);
+
+  private readonly pcKeyboardPublisher = new PcKeyboardPublisher(this.bus);
 
   private readonly failuresConsumer = new FailuresConsumer();
 

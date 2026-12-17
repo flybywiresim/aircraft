@@ -1,4 +1,4 @@
-//  Copyright (c) 2025 FlyByWire Simulations
+//  Copyright (c) 2025-2026 FlyByWire Simulations
 //  SPDX-License-Identifier: GPL-3.0
 
 import {
@@ -21,6 +21,7 @@ import { OitUiService } from './OitUiService';
 import { OitAvncsContainer } from './OitAvncsContainer';
 import { OitSimvars } from './OitSimvarPublisher';
 import { AnsuOps } from './System/AnsuOps';
+import { OitKeyboard } from './OitKeyboard';
 
 export interface AbstractOitFltOpsPageProps extends ComponentProps {
   bus: EventBus;
@@ -50,6 +51,8 @@ export class OIT extends DisplayComponent<OitProps> {
 
   private readonly sub = this.props.bus.getSubscriber<OitSimvars>();
 
+  private readonly side = this.props.captOrFo === 'CAPT' ? 'L' : 'R';
+
   /** True: NSS AVNCS, False: FLT OPS */
   private readonly oisDomainSwitch = ConsumerSubject.create(
     this.sub.on(this.props.captOrFo === 'CAPT' ? 'oisDomainSwitchCapt' : 'oisDomainSwitchFo'),
@@ -62,8 +65,19 @@ export class OIT extends DisplayComponent<OitProps> {
 
   private readonly displayUnitRef = FSComponent.createRef<OitDisplayUnit>();
 
+  private readonly contentRef = FSComponent.createRef<HTMLDivElement>();
+
+  private keyboard?: OitKeyboard;
+
   public onAfterRender(node: VNode): void {
     super.onAfterRender(node);
+
+    this.keyboard = new OitKeyboard(
+      this.props.bus,
+      this.side,
+      this.contentRef.instance,
+      this.displayUnitRef.instance.interactionMode,
+    );
 
     this.subscriptions.push(this.oisDomainSwitch, this.avncsOrFltOps);
   }
@@ -72,6 +86,7 @@ export class OIT extends DisplayComponent<OitProps> {
     for (const s of this.subscriptions) {
       s.destroy();
     }
+    this.keyboard?.destroy();
 
     super.destroy();
   }
@@ -85,20 +100,24 @@ export class OIT extends DisplayComponent<OitProps> {
         failuresConsumer={this.props.failuresConsumer}
         avncsOrFltOps={this.avncsOrFltOps}
       >
-        <OitFltOpsContainer
-          bus={this.props.bus}
-          laptop={this.props.laptop}
-          displayUnitRef={this.displayUnitRef}
-          captOrFo={this.props.captOrFo}
-          avncsOrFltOps={this.avncsOrFltOps}
-        />
-        <OitAvncsContainer
-          bus={this.props.bus}
-          ansu={this.props.avncsAnsu}
-          displayUnitRef={this.displayUnitRef}
-          captOrFo={this.props.captOrFo}
-          avncsOrFltOps={this.avncsOrFltOps}
-        />
+        <div ref={this.contentRef}>
+          <OitFltOpsContainer
+            bus={this.props.bus}
+            laptop={this.props.laptop}
+            displayUnitRef={this.displayUnitRef}
+            captOrFo={this.props.captOrFo}
+            side={this.side}
+            avncsOrFltOps={this.avncsOrFltOps}
+          />
+          <OitAvncsContainer
+            bus={this.props.bus}
+            ansu={this.props.avncsAnsu}
+            displayUnitRef={this.displayUnitRef}
+            captOrFo={this.props.captOrFo}
+            side={this.side}
+            avncsOrFltOps={this.avncsOrFltOps}
+          />
+        </div>
       </OitDisplayUnit>
     );
   }
