@@ -356,6 +356,9 @@ export class InputField<
 
   private onFocusHandler = this.onFocus.bind(this);
 
+  // A blur must not turn a computed value into a pilot entry.
+  private onBlurHandler = () => this.onBlur(this.modifiedFieldValue.get() !== null);
+
   public async onBlur(validateAndUpdate: boolean = true) {
     if (!this.disabled.get() && !this.inactive.get() && this.isFocused.get()) {
       if (this.props.interactionMode.get() === InteractionMode.Touchscreen) {
@@ -561,7 +564,7 @@ export class InputField<
 
     if (!this.props.handleFocusBlurExternally) {
       this.textInputRef.instance.addEventListener('focus', this.onFocusHandler);
-      this.textInputRef.instance.addEventListener('blur', this.onBlur.bind(this, true));
+      this.textInputRef.instance.addEventListener('blur', this.onBlurHandler);
       this.spanningDivRef.instance.addEventListener('click', this.onFocusTextInputHandler);
       this.leadingUnitRef.instance.addEventListener('click', this.onFocusTextInputHandler);
       this.trailingUnitRef.instance.addEventListener('click', this.onFocusTextInputHandler);
@@ -647,7 +650,7 @@ export class InputField<
 
     if (!this.props.handleFocusBlurExternally) {
       this.textInputRef.getOrDefault()?.removeEventListener('focus', this.onFocusHandler);
-      this.textInputRef.getOrDefault()?.removeEventListener('blur', this.onBlur.bind(this, true));
+      this.textInputRef.getOrDefault()?.removeEventListener('blur', this.onBlurHandler);
       this.spanningDivRef.getOrDefault()?.removeEventListener('click', this.onFocusTextInputHandler);
       this.leadingUnitRef.getOrDefault()?.removeEventListener('click', this.onFocusTextInputHandler);
       this.trailingUnitRef.getOrDefault()?.removeEventListener('click', this.onFocusTextInputHandler);
