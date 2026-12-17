@@ -90,6 +90,8 @@ export class MfdFmsFplnDirectTo extends FmsFlightPlanPage<MfdFmsFplnDirectToProp
         // No predictions for temporary fpln atm, so only distance is displayed
         this.distToWpt.set(this.loadedFlightPlan?.activeLeg?.calculated?.cumulativeDistance?.toFixed(0) ?? '---');
       }
+    } else {
+      this.selectedWaypointIndex.set(null);
     }
   }
 
