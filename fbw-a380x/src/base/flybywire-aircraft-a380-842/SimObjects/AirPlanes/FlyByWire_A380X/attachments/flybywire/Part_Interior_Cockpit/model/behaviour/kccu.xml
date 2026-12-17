@@ -79,6 +79,24 @@
         </Component>
     </Template>
 
+    <Template Name="FBW_A380_KCCU_Validation_Pb">
+        <Parameters Type="Default">
+            <PLANE_NAME>A32NX</PLANE_NAME>
+            <NODE_ID>PUSH_KCCU#SIDE#_LBUTTON</NODE_ID>
+            <INPUT_EVENT_ID_SOURCE>A380X_PED_KCCU_#SIDE#</INPUT_EVENT_ID_SOURCE>
+            <IE_NAME>VALIDATION_PB</IE_NAME>
+        </Parameters>
+
+        <UseTemplate Name="ASOBO_Interaction_Base_Template">
+            <USE_INPUT_EVENT_ID>#INPUT_EVENT_ID_SOURCE#</USE_INPUT_EVENT_ID>
+            <INTERACTION_TYPE>Push</INTERACTION_TYPE>
+            <!-- TODO: Add ANIM, then set WWISE_EVENT_1 and WWISE_EVENT_2. -->
+            <NO_PUSH_ANIMATION>True</NO_PUSH_ANIMATION>
+            <TOOLTIPID>VALIDATION PUSHBUTTON</TOOLTIPID>
+            <SET_STATE_EXTERNAL>if{ (&gt;H:#PLANE_NAME#_KCCU_#SIDE#_VALIDATION) }</SET_STATE_EXTERNAL>
+        </UseTemplate>
+    </Template>
+
     <Template Name="FBW_A380X_KCCU_Template">
         <Component ID="KCCU_#SIDE#">
             <!-- KBD_ON_OFF -->
@@ -456,6 +474,10 @@
 
             <!-- WHEEL -->
             <UseTemplate Name="FBW_A380_KCCU_Wheel">
+            </UseTemplate>
+
+            <!-- VALIDATION_PB -->
+            <UseTemplate Name="FBW_A380_KCCU_Validation_Pb">
             </UseTemplate>
 
             <!-- PUSH_ENT -->

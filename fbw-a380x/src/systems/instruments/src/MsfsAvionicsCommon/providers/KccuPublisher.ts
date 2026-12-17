@@ -12,6 +12,7 @@ export type KccuEvents = Record<`kccu_${'kbd' | 'ccd'}_key_pressed_${EfisSide}`,
 const KEY_NAMES: Partial<Record<string, string>> = { SP: ' ', SLASH: '/', DOT: '.' };
 const CCD_KEYS: Partial<Record<string, string>> = {
   ESC2: Key.Esc,
+  VALIDATION: Key.Ent,
   KBD: Key.Kbd,
   REWIND: Key.Rewind,
   FORWARD: Key.Forward,

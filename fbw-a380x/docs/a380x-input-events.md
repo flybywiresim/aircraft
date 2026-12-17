@@ -448,6 +448,15 @@ Please keep all IEs under the correct ATA chapter where they relate to aircraft 
 
 ### KCCU Input Events
 
+- `B:A380X_PED_KCCU_{side}_VALIDATION_PB`
+    - This represents the validation pushbutton of the KCCU cursor control device, which acts as the ENT key.
+    - Value: meaningless
+    - Bindings:
+        - `B:A380X_PED_KCCU_{side}_VALIDATION_PB_Inc`: meaningless
+        - `B:A380X_PED_KCCU_{side}_VALIDATION_PB_Dec`: meaningless
+        - `B:A380X_PED_KCCU_{side}_VALIDATION_PB_Push`: pushes the button
+        - `B:A380X_PED_KCCU_{side}_VALIDATION_PB_Set`: meaningless
+
 - `B:A380X_PED_KCCU_{side}_WHEEL`
     - This represents the wheel of the KCCU cursor control device, which turns without end stops.
     - Value: meaningless
