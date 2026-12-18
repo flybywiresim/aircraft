@@ -1,8 +1,8 @@
-//  Copyright (c) 2025 FlyByWire Simulations
+//  Copyright (c) 2025-2026 FlyByWire Simulations
 //  SPDX-License-Identifier: GPL-3.0
 
-import { DisplayComponent, FSComponent, VNode } from '@microsoft/msfs-sdk';
-import { DestroyableComponent } from '@flybywiresim/msfs-avionics-common';
+import { FSComponent, VNode } from '@microsoft/msfs-sdk';
+import { DestroyableComponent, destroyTree } from '@flybywiresim/msfs-avionics-common';
 import { AbstractOitAvncsPageProps } from '../../../OIT';
 import { OitAvncsSubHeader } from '../OitAvncsSubHeader';
 import { OitAvncsCompanyComMenu } from './OitAvncsCompanyComMenu';
@@ -30,9 +30,7 @@ export class OitAvncsCompanyCom extends DestroyableComponent<OitAvncsCompanyComP
         this.activePageRef.instance.removeChild(this.activePageRef.instance.firstChild);
       }
     }
-    if (this.activePage && this.activePage.instance instanceof DisplayComponent) {
-      this.activePage.instance.destroy();
-    }
+    destroyTree(this.activePage);
 
     // Mapping from URL to page component
     if (uri.page && uri.extra) {
@@ -69,6 +67,12 @@ export class OitAvncsCompanyCom extends DestroyableComponent<OitAvncsCompanyComP
         this.activeUriChanged(uri);
       }),
     );
+  }
+
+  destroy(): void {
+    destroyTree(this.activePage);
+
+    super.destroy();
   }
 
   render(): VNode {

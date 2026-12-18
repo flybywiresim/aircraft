@@ -1,4 +1,4 @@
-//  Copyright (c) 2025 FlyByWire Simulations
+//  Copyright (c) 2025-2026 FlyByWire Simulations
 //  SPDX-License-Identifier: GPL-3.0
 
 import {
@@ -13,13 +13,16 @@ import {
   Subscription,
   VNode,
 } from '@microsoft/msfs-sdk';
+import { EfisSide } from '@flybywiresim/fbw-sdk';
+import { destroyTree } from '@flybywiresim/msfs-avionics-common';
 import { OisDomain } from './OIT';
 import { OitUiService, OitUriInformation } from './OitUiService';
 import { OitDisplayUnit } from './OitDisplayUnit';
 import { avncsPageForUrl } from './OitPageDirectory';
 import { OitNotFound } from './Pages/OitNotFound';
-import { InternalKbdKeyEvent, OitSimvars } from './OitSimvarPublisher';
-import { InteractionMode } from '../MsfsAvionicsCommon/UiWidgets/InputField';
+import { OitSimvars } from './OitSimvarPublisher';
+import { keyEvents } from '../MsfsAvionicsCommon/KeyEvents';
+import { InteractionMode, discardWithin } from '../MsfsAvionicsCommon/DisplayFocus';
 import { OitAvncsHeader } from './Pages/NssAvncs/OitAvncsHeader';
 import { OitAvncsFooter } from './Pages/NssAvncs/OitAvncsFooter';
 import { OitAvncsLoadingScreen } from './Pages/NssAvncs/OitAvncsLoadingScreen';
@@ -30,6 +33,7 @@ interface OitAvncsContainerProps {
   readonly bus: EventBus;
   readonly displayUnitRef: NodeReference<OitDisplayUnit>;
   readonly captOrFo: 'CAPT' | 'FO';
+  readonly side: EfisSide;
   readonly avncsOrFltOps: Subscribable<OisDomain>;
   readonly ansu: AnsuOps;
 }
@@ -50,8 +54,11 @@ export abstract class OitAvncsContainer extends DisplayComponent<OitAvncsContain
     return this.props.ansu;
   }
 
-  public readonly hEventConsumer = this.props.bus.getSubscriber<InternalKbdKeyEvent>().on('kbdKeyEvent');
-  public readonly interactionMode = Subject.create<InteractionMode>(InteractionMode.Touchscreen);
+  public readonly hEventConsumer = keyEvents(this.props.bus, this.props.side);
+
+  public get interactionMode(): Subscribable<InteractionMode> {
+    return this.props.displayUnitRef.instance.interactionMode;
+  }
 
   private readonly topRef = FSComponent.createRef<HTMLDivElement>();
 
@@ -92,6 +99,8 @@ export abstract class OitAvncsContainer extends DisplayComponent<OitAvncsContain
   }
 
   private activeUriChanged(uri: OitUriInformation) {
+    discardWithin(this.props.bus, this.props.side, this.topRef.instance);
+
     if (
       (uri.uri.match(/nss-avncs\/company-com\/\S*/gm) &&
         this.renderedUri.get()?.uri.match(/nss-avncs\/company-com/gm)) ||
@@ -108,9 +117,7 @@ export abstract class OitAvncsContainer extends DisplayComponent<OitAvncsContain
         this.activePageRef.instance.removeChild(this.activePageRef.instance.firstChild);
       }
     }
-    if (this.activePage && this.activePage.instance instanceof DisplayComponent) {
-      this.activePage.instance.destroy();
-    }
+    destroyTree(this.activePage);
 
     // Mapping from URL to page component
     if (uri.page) {

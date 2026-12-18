@@ -1,4 +1,4 @@
-// Copyright (c) 2021-2024 FlyByWire Simulations
+// Copyright (c) 2021-2026 FlyByWire Simulations
 //
 // SPDX-License-Identifier: GPL-3.0
 
@@ -8,7 +8,6 @@ import {
   FsBaseInstrument,
   FSComponent,
   FsInstrument,
-  HEvent,
   HEventPublisher,
   InstrumentBackplane,
   MappedSubject,
@@ -35,7 +34,7 @@ import { NDComponent } from '@flybywiresim/navigation-display';
 import { a380EfisZoomRangeSettings, A380EfisZoomRangeValue, Oanc } from '@flybywiresim/oanc';
 
 import { ContextMenu, ContextMenuElement } from '../MsfsAvionicsCommon/UiWidgets/ContextMenu';
-import { MouseCursor, MouseCursorColor } from '../MsfsAvionicsCommon/UiWidgets/MouseCursor';
+import { CcdOffOverlay, MouseCursor, MouseCursorColor } from '../MsfsAvionicsCommon/UiWidgets/MouseCursor';
 import { EraseSymbolsDialog, OansControlPanel } from './OansControlPanel';
 import { FmsSymbolsPublisher } from './FmsSymbolsPublisher';
 import { NDSimvarPublisher, NDSimvars } from './NDSimvarPublisher';
@@ -59,7 +58,10 @@ import { NDFMMessageTypes } from '@shared/FmMessages';
 import './style.scss';
 import './oans-style.scss';
 import { VerticalDisplay } from './VerticalDisplay/VerticalDisplay';
-import { InternalKccuKeyEvent } from '../MFD/shared/MFDSimvarPublisher';
+import { KccuCursor } from '../MsfsAvionicsCommon/KccuCursor';
+import { Key } from '../MsfsAvionicsCommon/KeyEvents';
+import { KccuPublisher } from '../MsfsAvionicsCommon/providers/KccuPublisher';
+import { PcKeyboardPublisher } from '../MsfsAvionicsCommon/providers/PcKeyboardPublisher';
 
 declare type MousePosition = {
   x: number;
@@ -149,17 +151,21 @@ class NDInstrument implements FsInstrument {
 
   private topRef = FSComponent.createRef<HTMLDivElement>();
 
+  private readonly displayUnitOn = Subject.create(false);
+
   private efisNdMode = EfisNdMode.ARC;
 
   private efisCpRange: A380EfisNdRangeValue = 10;
 
   private oansRef = FSComponent.createRef<Oanc<A380EfisZoomRangeValue>>();
 
-  private cursorVisible = Subject.create<boolean>(true);
-
   private readonly oansNotAvailable = ConsumerSubject.create(null, true);
 
   private readonly oansShown = Subject.create(false);
+
+  private readonly pcKeyboardPublisher: PcKeyboardPublisher;
+
+  private readonly kccuCursor: KccuCursor;
 
   constructor() {
     const side: EfisSide = getDisplayIndex() === 1 ? 'L' : 'R';
@@ -190,6 +196,12 @@ class NDInstrument implements FsInstrument {
 
     this.adirsValueProvider = new AdirsValueProvider(this.bus, this.simVarPublisher, side);
     this.simplaneValueProvider = new SimplaneValueProvider(this.bus);
+    this.pcKeyboardPublisher = new PcKeyboardPublisher(this.bus);
+    this.kccuCursor = new KccuCursor(this.bus, side, 'ND', this.topRef, this.mouseCursorRef, {
+      displayUnitOn: this.displayUnitOn,
+      pageKeys: new Set([Key.Nd]),
+      panning: () => this.oansRef.getOrDefault()?.isPanning ?? false,
+    });
 
     this.clock = new Clock(this.bus);
 
@@ -212,6 +224,7 @@ class NDInstrument implements FsInstrument {
     this.backplane.addPublisher('resetPanel', this.resetPanelPublisher);
     this.backplane.addPublisher('aesu', this.aesuPublisher);
     this.backplane.addPublisher('fcuEfisCp', this.fcuEfisCpBusPublisher);
+    this.backplane.addPublisher('kccu', new KccuPublisher(this.bus, side));
 
     this.backplane.addInstrument('Simplane', this.simplaneValueProvider);
     this.backplane.addInstrument('clock', this.clock);
@@ -225,13 +238,14 @@ class NDInstrument implements FsInstrument {
     this.adirsValueProvider.start();
 
     FSComponent.render(
-      <div ref={this.topRef}>
-        <CdsDisplayUnit
-          bus={this.bus}
-          displayUnitId={getDisplayIndex() === 1 ? DisplayUnitID.CaptNd : DisplayUnitID.FoNd}
-          test={Subject.create(-1)}
-          failed={Subject.create(false)}
-        >
+      <CdsDisplayUnit
+        bus={this.bus}
+        displayUnitId={getDisplayIndex() === 1 ? DisplayUnitID.CaptNd : DisplayUnitID.FoNd}
+        test={Subject.create(-1)}
+        failed={Subject.create(false)}
+        isOn={this.displayUnitOn}
+      >
+        <div ref={this.topRef} style="width: 768px; height: 1024px;">
           <div
             class="oanc-container"
             style={{
@@ -319,29 +333,20 @@ class NDInstrument implements FsInstrument {
               togglePanel={() => this.controlPanelVisible.set(!this.controlPanelVisible.get())}
             />
           </div>
+          <CcdOffOverlay mouseUsable={this.kccuCursor.ccdOn} />
           <MouseCursor
             ref={this.mouseCursorRef}
             side={Subject.create(this.efisSide === 'L' ? 'CAPT' : 'FO')}
-            visible={this.cursorVisible}
             color={this.oansShown.map((it) => (it ? MouseCursorColor.Magenta : MouseCursorColor.Yellow))}
           />
           <VerticalDisplay bus={this.bus} side={this.efisSide} />
-        </CdsDisplayUnit>
-      </div>,
+        </div>
+      </CdsDisplayUnit>,
       document.getElementById('ND_CONTENT'),
     );
 
     // Remove "instrument didn't load" text
     document.getElementById('ND_CONTENT')?.querySelector(':scope > h1')?.remove();
-
-    this.topRef.instance.addEventListener('mousemove', (ev) => {
-      if (this.oansRef.getOrDefault() && this.oansRef.instance.isPanning) {
-        this.cursorVisible.set(false);
-      } else {
-        this.mouseCursorRef.instance.updatePosition(ev.clientX, ev.clientY);
-        this.cursorVisible.set(true);
-      }
-    });
 
     if (this.oansRef?.instance?.labelContainerRef?.instance) {
       this.oansRef.instance.labelContainerRef.instance.addEventListener('dblclick', (e) => {
@@ -357,7 +362,7 @@ class NDInstrument implements FsInstrument {
       });
     }
 
-    const sub = this.bus.getSubscriber<FcuSimVars & OansControlEvents & ResetPanelSimvars & HEvent>();
+    const sub = this.bus.getSubscriber<FcuSimVars & OansControlEvents & ResetPanelSimvars>();
 
     this.oansNotAvailable.setConsumer(sub.on('oans_not_avail'));
 
@@ -385,13 +390,7 @@ class NDInstrument implements FsInstrument {
       }
     });
 
-    sub.on('hEvent').handle((eventName) => {
-      if (eventName.startsWith(this.efisSide === 'L' ? 'A32NX_KCCU_L' : 'A32NX_KCCU_R')) {
-        const key = eventName.substring(13);
-
-        this.bus.getPublisher<InternalKccuKeyEvent>().pub('kccuKeyEvent', [this.efisSide, key]);
-      }
-    });
+    this.kccuCursor.init();
   }
 
   private updateNdOansVisibility() {

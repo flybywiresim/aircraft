@@ -1,4 +1,4 @@
-<!-- Copyright (c) 2023-2024 FlyByWire Simulations -->
+<!-- Copyright (c) 2023-2026 FlyByWire Simulations -->
 <!-- SPDX-License-Identifier: GPL-3.0 -->
 
 <ModelBehaviors>
@@ -39,6 +39,64 @@
         </UseTemplate>
     </Template>
 
+    <Template Name="FBW_A380_KCCU_Wheel">
+        <Parameters Type="Default">
+            <PLANE_NAME>A32NX</PLANE_NAME>
+            <!-- TODO: set NODE_ID to the KCCU_#SIDE#_WHEEL interaction node once model updates. -->
+            <NODE_ID>PUSH_KCCU#SIDE#_WHEEL</NODE_ID>
+            <INPUT_EVENT_ID_SOURCE>A380X_PED_KCCU_#SIDE#</INPUT_EVENT_ID_SOURCE>
+            <IE_NAME>WHEEL</IE_NAME>
+        </Parameters>
+
+        <Component ID="#NODE_ID#" Node="#NODE_ID#">
+            <UseTemplate Name="ASOBO_Interaction_Base_Template">
+                <USE_INPUT_EVENT_ID>#INPUT_EVENT_ID_SOURCE#</USE_INPUT_EVENT_ID>
+                <INTERACTION_TYPE>Knob</INTERACTION_TYPE>
+                <IS_INFINITE>True</IS_INFINITE>
+                <CREATE_COMPONENT>False</CREATE_COMPONENT>
+                <SWITCH_DIRECTION>Vertical</SWITCH_DIRECTION>
+                <CLOCKWISE_CODE>1 (&gt;B:#INPUT_EVENT_ID_SOURCE#_#IE_NAME#_Dec)</CLOCKWISE_CODE>
+                <ANTICLOCKWISE_CODE>1 (&gt;B:#INPUT_EVENT_ID_SOURCE#_#IE_NAME#_Inc)</ANTICLOCKWISE_CODE>
+                <SET_STATE_EXTERNAL>
+                    p0 0 &gt; if{
+                        (O:_WheelAnimVar) 10 + dnor (&gt;O:_WheelAnimVar) (&gt;H:#PLANE_NAME#_KCCU_#SIDE#_WHEEL_UP)
+                    }
+                    p0 0 &lt; if{
+                        (O:_WheelAnimVar) 10 - dnor (&gt;O:_WheelAnimVar) (&gt;H:#PLANE_NAME#_KCCU_#SIDE#_WHEEL_DOWN)
+                    }
+                </SET_STATE_EXTERNAL>
+            </UseTemplate>
+            <Condition Valid="NO_WHEEL_ANIM">
+                <False>
+                    <UseTemplate Name="ASOBO_GT_Anim_Code">
+                        <!-- TODO set ANIM_NAME to KCCU_#SIDE#_WHEEL_ANIM once model updates. -->
+                        <ANIM_NAME>PUSH_KCCU#SIDE#_WHEEL_ANIM</ANIM_NAME>
+                        <ANIM_CODE>(O:_WheelAnimVar) 3.6 /</ANIM_CODE>
+                        <ANIM_WRAP>True</ANIM_WRAP>
+                    </UseTemplate>
+                </False>
+            </Condition>
+        </Component>
+    </Template>
+
+    <Template Name="FBW_A380_KCCU_Validation_Pb">
+        <Parameters Type="Default">
+            <PLANE_NAME>A32NX</PLANE_NAME>
+            <NODE_ID>PUSH_KCCU#SIDE#_LBUTTON</NODE_ID>
+            <INPUT_EVENT_ID_SOURCE>A380X_PED_KCCU_#SIDE#</INPUT_EVENT_ID_SOURCE>
+            <IE_NAME>VALIDATION_PB</IE_NAME>
+        </Parameters>
+
+        <UseTemplate Name="ASOBO_Interaction_Base_Template">
+            <USE_INPUT_EVENT_ID>#INPUT_EVENT_ID_SOURCE#</USE_INPUT_EVENT_ID>
+            <INTERACTION_TYPE>Push</INTERACTION_TYPE>
+            <!-- TODO: Add ANIM, then set WWISE_EVENT_1 and WWISE_EVENT_2. -->
+            <NO_PUSH_ANIMATION>True</NO_PUSH_ANIMATION>
+            <TOOLTIPID>VALIDATION PUSHBUTTON</TOOLTIPID>
+            <SET_STATE_EXTERNAL>if{ (&gt;H:#PLANE_NAME#_KCCU_#SIDE#_VALIDATION) }</SET_STATE_EXTERNAL>
+        </UseTemplate>
+    </Template>
+
     <Template Name="FBW_A380X_KCCU_Template">
         <Component ID="KCCU_#SIDE#">
             <!-- KBD_ON_OFF -->
@@ -48,12 +106,17 @@
                 <ANIMTIP_1>DISABLES THE KEYBOARD</ANIMTIP_1>
             </UseTemplate>
 
-            <!-- KBD_ON_OFF -->
+            <!-- CCD_ON_OFF -->
             <UseTemplate Name="FBW_A380_KCCU_Generic_Switch">
                 <COMPONENT>CCD</COMPONENT>
                 <ANIMTIP_0>ENABLES THE CURSOR CONTROL DEVICE</ANIMTIP_0>
                 <ANIMTIP_1>DISABLES THE CURSOR CONTROL DEVICE</ANIMTIP_1>
             </UseTemplate>
+
+            <Update Once="True">
+                1 (&gt;L:A32NX_KCCU_#SIDE#_KBD_ON_OFF)
+                1 (&gt;L:A32NX_KCCU_#SIDE#_CCD_ON_OFF)
+            </Update>
 
             <!-- PUSH_0 -->
             <UseTemplate Name="FBW_A380_KCCU_Generic_Button">
@@ -340,7 +403,7 @@
             <!-- PUSH_MAILBOX -->
             <UseTemplate Name="FBW_A380_KCCU_Generic_Button">
                 <KEY>MAILBOX</KEY>
-                <TOOLTIPID>SHOW MAILBOX PAGE ON MFD</TOOLTIPID>
+                <TOOLTIPID>MOVE CURSOR TO MAILBOX</TOOLTIPID>
             </UseTemplate>
 
             <!-- PUSH_FPLN -->
@@ -376,7 +439,7 @@
             <!-- PUSH_ND -->
             <UseTemplate Name="FBW_A380_KCCU_Generic_Button">
                 <KEY>ND</KEY>
-                <TOOLTIPID>MOVE CURSOR TO ND (inop)</TOOLTIPID>
+                <TOOLTIPID>MOVE CURSOR TO ND</TOOLTIPID>
             </UseTemplate>
 
             <!-- PUSH_SLASH -->
@@ -400,13 +463,21 @@
             <!-- PUSH_REWIND -->
             <UseTemplate Name="FBW_A380_KCCU_Generic_Button">
                 <KEY>REWIND</KEY>
-                <TOOLTIPID>MOVE THE MOUSE CURSOR TO THE LEFT. (INOP)</TOOLTIPID>
+                <TOOLTIPID>MOVE CURSOR TO THE DISPLAY ON THE LEFT</TOOLTIPID>
             </UseTemplate>
 
             <!-- PUSH_FORWARD -->
             <UseTemplate Name="FBW_A380_KCCU_Generic_Button">
                 <KEY>FORWARD</KEY>
-                <TOOLTIPID>MOVE THE MOUSE CURSOR TO THE RIGHT. (INOP)</TOOLTIPID>
+                <TOOLTIPID>MOVE CURSOR TO THE DISPLAY ON THE RIGHT</TOOLTIPID>
+            </UseTemplate>
+
+            <!-- WHEEL -->
+            <UseTemplate Name="FBW_A380_KCCU_Wheel">
+            </UseTemplate>
+
+            <!-- VALIDATION_PB -->
+            <UseTemplate Name="FBW_A380_KCCU_Validation_Pb">
             </UseTemplate>
 
             <!-- PUSH_ENT -->
@@ -448,6 +519,8 @@
         </UseTemplate>
         <UseTemplate Name="FBW_A380X_KCCU_Template">
             <SIDE>R</SIDE>
+            <!-- TODO remove this and the NO_WHEEL_ANIM condition once the model has KCCU_R_WHEEL_ANIM. -->
+            <NO_WHEEL_ANIM/>
         </UseTemplate>
     </Template>
 </ModelBehaviors>

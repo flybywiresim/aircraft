@@ -130,7 +130,7 @@ export class MfdFmsFplnDuplicateNames extends DisplayComponent<MfdFmsFplnDuplica
         const fix = this.duplicateOptions.get()[i];
         const latLonString = `${Math.round(Math.abs(fix.location.lat)).toFixed(0).padStart(2, '0')}${fix.location.lat > 0 ? 'N' : 'S'}/${Math.round(Math.abs(fix.location.long)).toFixed(0).padStart(3, '0')}${fix.location.long > 0 ? 'E' : 'W'}`;
         const node: VNode = (
-          <div class="mfd-fms-fpln-duplicate-table-row" id={`mfd-fms-dupl-${i}`}>
+          <div class="mfd-fms-fpln-duplicate-table-row" data-cursor-target data-cursor-button id={`mfd-fms-dupl-${i}`}>
             <div style="width: 20%">
               <span class="mfd-value bigger">{fix.ident ?? '\u00A0'}</span>
             </div>
@@ -194,7 +194,7 @@ export class MfdFmsFplnDuplicateNames extends DisplayComponent<MfdFmsFplnDuplica
   render(): VNode {
     return (
       <div ref={this.topRef} class="mfd-fms-fpln-dialog-outer">
-        <div class="mfd-fms-fpln-dialog-inner">
+        <div class="mfd-fms-fpln-dialog-inner" data-cursor-dialog>
           <ActivePageTitleBar
             activePage={Subject.create('DUPLICATE NAMES')}
             offset={Subject.create('')}
@@ -225,12 +225,14 @@ export class MfdFmsFplnDuplicateNames extends DisplayComponent<MfdFmsFplnDuplica
           <div style="display: flex; flex-direction: row; justify-content: center">
             <IconButton
               icon="double-down"
+              pageScroll="down"
               onClick={() => this.displayFromWaypointIndex.set(this.displayFromWaypointIndex.get() + 1)}
               disabled={this.disabledScrollDown}
               containerStyle="width: 60px; height: 60px; margin-right: 20px;"
             />
             <IconButton
               icon="double-up"
+              pageScroll="up"
               onClick={() => this.displayFromWaypointIndex.set(this.displayFromWaypointIndex.get() - 1)}
               disabled={this.disabledScrollUp}
               containerStyle="width: 60px; height: 60px;"

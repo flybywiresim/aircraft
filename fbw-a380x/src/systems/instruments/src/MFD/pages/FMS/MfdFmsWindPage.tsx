@@ -1157,6 +1157,7 @@ export class MfdFmsWindPage extends FmsFlightPlanPage<MfdFmsWindProps> {
                   <div class="mfd-fms-wind-page-buttons-container">
                     <IconButton
                       icon="double-down"
+                      pageScroll="down"
                       disabled={this.selectNextDisabled}
                       onClick={() => {
                         const selectedIndex = this.dropdownMenuSelectedWaypointIndex.get();
@@ -1172,6 +1173,7 @@ export class MfdFmsWindPage extends FmsFlightPlanPage<MfdFmsWindProps> {
                     />
                     <IconButton
                       icon="double-up"
+                      pageScroll="up"
                       disabled={this.selectPreviousDisabled}
                       onClick={() => {
                         const selectedIndex = this.dropdownMenuSelectedWaypointIndex.get();

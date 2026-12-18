@@ -1,4 +1,4 @@
-//  Copyright (c) 2024-2025 FlyByWire Simulations
+//  Copyright (c) 2024-2026 FlyByWire Simulations
 //  SPDX-License-Identifier: GPL-3.0
 
 import {
@@ -10,6 +10,7 @@ import {
   Subscription,
   VNode,
 } from '@microsoft/msfs-sdk';
+import { DropdownListNavigation } from '../DropdownListNavigation';
 
 export interface ContextMenuElement {
   name: string;
@@ -32,21 +33,16 @@ export class ContextMenu extends DisplayComponent<ContextMenuProps> {
 
   private readonly contextMenuRef = FSComponent.createRef<HTMLDivElement>();
 
-  private renderedMenuItems: ContextMenuElement[] = [];
-
-  private openedAt: number = 0;
+  private listNavigation?: DropdownListNavigation;
 
   public display(x: number, y: number) {
-    this.props.opened.set(true);
-    this.openedAt = Date.now();
-    this.contextMenuRef.instance.style.display = 'block';
     this.contextMenuRef.instance.style.left = `${x}px`;
     this.contextMenuRef.instance.style.top = `${y}px`;
+    this.props.opened.set(true);
   }
 
   public hideMenu() {
     this.props.opened.set(false);
-    this.contextMenuRef.instance.style.display = 'none';
   }
 
   onAfterRender(node: VNode): void {
@@ -56,23 +52,19 @@ export class ContextMenu extends DisplayComponent<ContextMenuProps> {
       console.error('ContextMenu: No idPrefix set.');
     }
 
-    this.contextMenuRef.instance.style.display = 'none';
+    // Subscribed before DropdownListNavigation, which needs the menu to be visible.
+    this.subs.push(
+      this.props.opened.sub((opened) => {
+        this.contextMenuRef.instance.style.display = opened ? 'block' : 'none';
+      }, true),
+    );
 
     this.subs.push(
       this.props.values.sub((items) => {
-        // Delete click handler, delete contextMenuRef children, render contextMenuRef children,
-        this.renderedMenuItems?.forEach((val, i) => {
-          document
-            .getElementById(`${this.props.idPrefix}_${i}`)
-            ?.removeEventListener('click', this.onItemClick.bind(this, val));
-        });
-
         // Delete contextMenuRef's children
         while (this.contextMenuRef.instance.firstChild) {
           this.contextMenuRef.instance.removeChild(this.contextMenuRef.instance.firstChild);
         }
-
-        this.renderedMenuItems = items;
 
         // Render contextMenuRef's children
         const itemNodes: VNode = (
@@ -91,34 +83,17 @@ export class ContextMenu extends DisplayComponent<ContextMenuProps> {
           </div>
         );
         FSComponent.render(itemNodes, this.contextMenuRef.instance);
-
-        // Add click event listener
-        items?.forEach((val, i) => {
-          document
-            .getElementById(`${this.props.idPrefix}_${i}`)
-            ?.addEventListener('click', this.onItemClick.bind(this, val));
-        });
       }, true),
     );
 
-    // Close dropdown menu if clicked outside
-    document.getElementById('MFD_CONTENT')?.addEventListener('click', this.onCloseHandler);
+    this.listNavigation = new DropdownListNavigation(
+      this.props.opened,
+      this.contextMenuRef.instance,
+      this.contextMenuRef.instance,
+      (index) => this.props.values.get()[index].onPressed(),
+      { takesFocus: true, optionClass: 'mfd-context-menu-element' },
+    );
   }
-
-  private onItemClick(val: ContextMenuElement) {
-    if (!val.disabled) {
-      this.hideMenu();
-      val.onPressed();
-    }
-  }
-
-  private onClose() {
-    if (Date.now() - this.openedAt > 100 && this.props.opened.get() === true) {
-      this.hideMenu();
-    }
-  }
-
-  private onCloseHandler = this.onClose.bind(this);
 
   render(): VNode {
     return <div ref={this.contextMenuRef} class="mfd-context-menu" />;
@@ -128,12 +103,7 @@ export class ContextMenu extends DisplayComponent<ContextMenuProps> {
     for (const s of this.subs) {
       s.destroy();
     }
-
-    this.renderedMenuItems?.forEach((val, i) => {
-      document
-        .getElementById(`${this.props.idPrefix}_${i}`)
-        ?.removeEventListener('click', this.onItemClick.bind(this, val));
-    });
+    this.listNavigation?.destroy();
 
     super.destroy();
   }

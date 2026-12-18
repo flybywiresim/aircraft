@@ -33,6 +33,7 @@ interface IconButtonProps extends ComponentProps {
     | null;
   disabled?: Subscribable<boolean>;
   onClick?: () => void;
+  pageScroll?: 'up' | 'down';
 }
 
 /*
@@ -96,7 +97,9 @@ export class IconButton extends DisplayComponent<IconButtonProps> {
       <span
         ref={this.spanRef}
         class={{ 'mfd-icon-button': true, disabled: this.props.disabled ?? false }}
+        data-cursor-target
         style={`${this.props.containerStyle}`}
+        {...(this.props.pageScroll ? { 'data-page-scroll': this.props.pageScroll } : {})}
       >
         {this.props.icon === 'single-up' && (
           <svg width="35" viewBox="0 0 15 15" xmlns="http://www.w3.org/2000/svg">

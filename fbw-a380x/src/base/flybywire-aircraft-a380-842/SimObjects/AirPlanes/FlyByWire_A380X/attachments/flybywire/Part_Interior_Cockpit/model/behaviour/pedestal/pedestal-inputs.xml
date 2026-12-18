@@ -1,4 +1,4 @@
-<!-- Copyright (c) 2024-2025 FlyByWire Simulations -->
+<!-- Copyright (c) 2024-2026 FlyByWire Simulations -->
 <!-- SPDX-License-Identifier: GPL-3.0 -->
 
 <ModelBehaviors>
@@ -19,6 +19,26 @@
             <Extend Target="ASOBO_GIE_Anim_Handling">
                 <Parameters Type="Default">
                     <INPUT_EVENT_ID_SOURCE>A380X_PED_RMP_2</INPUT_EVENT_ID_SOURCE>
+                </Parameters>
+            </Extend>
+        </Presets>
+    </InputEvent>
+
+    <InputEvent ID="A380X_PED_KCCU_L">
+        <Presets>
+            <Extend Target="ASOBO_GIE_Anim_Handling">
+                <Parameters Type="Default">
+                    <INPUT_EVENT_ID_SOURCE>A380X_PED_KCCU_L</INPUT_EVENT_ID_SOURCE>
+                </Parameters>
+            </Extend>
+        </Presets>
+    </InputEvent>
+
+    <InputEvent ID="A380X_PED_KCCU_R">
+        <Presets>
+            <Extend Target="ASOBO_GIE_Anim_Handling">
+                <Parameters Type="Default">
+                    <INPUT_EVENT_ID_SOURCE>A380X_PED_KCCU_R</INPUT_EVENT_ID_SOURCE>
                 </Parameters>
             </Extend>
         </Presets>

@@ -1,4 +1,4 @@
-//  Copyright (c) 2025 FlyByWire Simulations
+//  Copyright (c) 2025-2026 FlyByWire Simulations
 //  SPDX-License-Identifier: GPL-3.0
 
 import {
@@ -10,11 +10,12 @@ import {
   MappedSubscribable,
   NodeReference,
   SimVarValueType,
-  Subject,
   Subscribable,
   Subscription,
   VNode,
 } from '@microsoft/msfs-sdk';
+import { EfisSide } from '@flybywiresim/fbw-sdk';
+import { destroyTree } from '@flybywiresim/msfs-avionics-common';
 import { OisDomain } from './OIT';
 import { OitUiService, OitUriInformation } from './OitUiService';
 import { getDisplayIndex, OitDisplayUnit } from './OitDisplayUnit';
@@ -23,8 +24,9 @@ import { OitFltOpsHeader } from './Pages/FltOps/OitFltOpsHeader';
 import { OitNotFound } from './Pages/OitNotFound';
 import { OitFltOpsFooter } from './Pages/FltOps/OitFltOpsFooter';
 import { OisLaptop } from './OisLaptop';
-import { InternalKbdKeyEvent, OitSimvars } from './OitSimvarPublisher';
-import { InteractionMode } from '../MsfsAvionicsCommon/UiWidgets/InputField';
+import { OitSimvars } from './OitSimvarPublisher';
+import { keyEvents } from '../MsfsAvionicsCommon/KeyEvents';
+import { InteractionMode, discardWithin } from '../MsfsAvionicsCommon/DisplayFocus';
 import { OitFltOpsLoadingScreen } from './Pages/FltOps/OitFltOpsLoadingScreen';
 import { OitFltOpsLogin } from './Pages/FltOps/OitFltOpsLogin';
 
@@ -33,6 +35,7 @@ interface OitFltOpsContainerProps {
   readonly laptop: OisLaptop;
   readonly displayUnitRef: NodeReference<OitDisplayUnit>;
   readonly captOrFo: 'CAPT' | 'FO';
+  readonly side: EfisSide;
   readonly avncsOrFltOps: Subscribable<OisDomain>;
 }
 
@@ -56,8 +59,11 @@ export abstract class OitFltOpsContainer extends DisplayComponent<OitFltOpsConta
     return this.props.laptop.data;
   }
 
-  public readonly hEventConsumer = this.props.bus.getSubscriber<InternalKbdKeyEvent>().on('kbdKeyEvent');
-  public readonly interactionMode = Subject.create<InteractionMode>(InteractionMode.Touchscreen);
+  public readonly hEventConsumer = keyEvents(this.props.bus, this.props.side);
+
+  public get interactionMode(): Subscribable<InteractionMode> {
+    return this.props.displayUnitRef.instance.interactionMode;
+  }
 
   private readonly topRef = FSComponent.createRef<HTMLDivElement>();
 
@@ -134,15 +140,15 @@ export abstract class OitFltOpsContainer extends DisplayComponent<OitFltOpsConta
   }
 
   private activeUriChanged(uri: OitUriInformation) {
+    discardWithin(this.props.bus, this.props.side, this.topRef.instance);
+
     // Remove and destroy old OIT page
     if (this.activePageRef.getOrDefault()) {
       while (this.activePageRef.instance.firstChild) {
         this.activePageRef.instance.removeChild(this.activePageRef.instance.firstChild);
       }
     }
-    if (this.activePage && this.activePage.instance instanceof DisplayComponent) {
-      this.activePage.instance.destroy();
-    }
+    destroyTree(this.activePage);
 
     // Mapping from URL to page component
     if (uri.page) {

@@ -3,6 +3,8 @@
 @import "../MsfsAvionicsCommon/gauges";
 @import "../MFD/pages/common/widget-style.scss"; // Re-use MFD widget style
 
+@include IconButtonHover;
+
 @mixin Blink10SecondsFill($color) {
     @keyframes pulsing {
         100% {

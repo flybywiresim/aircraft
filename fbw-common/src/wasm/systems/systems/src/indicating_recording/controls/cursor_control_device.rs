@@ -7,13 +7,14 @@ use crate::{
     },
     simulation::{
         InitContext, Read, SimulationElement, SimulationElementVisitor, SimulatorReader,
-        VariableIdentifier,
+        SimulatorWriter, VariableIdentifier, Write,
     },
 };
 
 pub struct CursorControlDevice {
     power_supply: ElectricalBusType,
     is_powered: bool,
+    available_id: VariableIdentifier,
     keys: [Button; 4],
     switch_ccd_id: VariableIdentifier,
     switch_ccd_value: f64,
@@ -30,6 +31,7 @@ impl CursorControlDevice {
         CursorControlDevice {
             power_supply: primary_power_supply,
             is_powered: false,
+            available_id: context.get_identifier(format!("CDS_KCCU_CCD_{}_AVAIL", side)),
             keys: [
                 Button::new(context, side, "ESC2", 0x001b),
                 Button::new(context, side, "KBD", 0x007c),
@@ -47,7 +49,7 @@ impl CursorControlDevice {
         can_buses[0].received_message(self.function_id);
         can_buses[1].received_message(self.function_id);
 
-        if self.switch_ccd_value > 0.0 && self.is_powered {
+        if self.is_available() {
             self.keys.iter().for_each(|key| {
                 if key.button_pressed() {
                     let code = key.keycode() & 0x00ff;
@@ -88,6 +90,10 @@ impl CursorControlDevice {
             });
         }
     }
+
+    fn is_available(&self) -> bool {
+        self.switch_ccd_value > 0.0 && self.is_powered
+    }
 }
 
 impl SimulationElement for CursorControlDevice {
@@ -102,5 +108,9 @@ impl SimulationElement for CursorControlDevice {
 
     fn receive_power(&mut self, buses: &impl ElectricalBuses) {
         self.is_powered = buses.is_powered(self.power_supply);
+    }
+
+    fn write(&self, writer: &mut SimulatorWriter) {
+        writer.write(&self.available_id, self.is_available());
     }
 }

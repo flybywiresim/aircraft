@@ -1,4 +1,5 @@
 import {
+  ComponentProps,
   ConsumerSubject,
   DisplayComponent,
   EventBus,
@@ -14,7 +15,7 @@ import { FmcServiceInterface } from '../../FMC/FmcServiceInterface';
 import { MfdSimvars } from '../../shared/MFDSimvarPublisher';
 import { MfdSystem } from '../common/MfdUiService';
 
-interface MfdFmsPageNotAvailProps {
+interface MfdFmsPageNotAvailProps extends ComponentProps {
   bus: EventBus;
   fmcService: FmcServiceInterface;
   captOrFo: 'CAPT' | 'FO';
@@ -30,14 +31,18 @@ export class MfdFmsPageNotAvail extends DisplayComponent<MfdFmsPageNotAvailProps
     false,
   );
 
-  private readonly warningDisplay = MappedSubject.create(
-    ([failed, sys]) => (failed && sys === MfdSystem.Fms ? 'inherit' : 'none'),
+  public readonly shown = MappedSubject.create(
+    ([failed, sys]) => failed && sys === MfdSystem.Fms,
     this.fmsFailed,
     this.props.requestedSystem,
   );
 
+  private readonly warningDisplay = this.shown.map((shown) => (shown ? 'inherit' : 'none'));
+
   public onAfterRender(node: VNode): void {
     super.onAfterRender(node);
+
+    this.subs.push(this.fmsFailed, this.shown, this.warningDisplay);
   }
 
   public destroy(): void {

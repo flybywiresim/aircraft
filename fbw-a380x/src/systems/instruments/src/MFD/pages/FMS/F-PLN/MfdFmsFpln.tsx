@@ -29,6 +29,7 @@ import { Footer } from '../../common/Footer';
 
 import { Button, ButtonMenuItem } from '../../../../MsfsAvionicsCommon/UiWidgets/Button';
 import { IconButton } from '../../../../MsfsAvionicsCommon/UiWidgets/IconButton';
+import { listStep } from '../../../../MsfsAvionicsCommon/KeyEvents';
 import { ContextMenu, ContextMenuElement } from '../../../../MsfsAvionicsCommon/UiWidgets/ContextMenu';
 import { FplnRevisionsMenuType, getRevisionsMenu } from './FplnRevisionsMenu';
 import { DestinationWindow } from './DestinationWindow';
@@ -50,7 +51,6 @@ import {
 } from '@flybywiresim/fbw-sdk';
 import { MfdFmsFplnVertRev } from './MfdFmsFplnVertRev';
 import { ConditionalComponent } from '../../../../MsfsAvionicsCommon/UiWidgets/ConditionalComponent';
-import { InternalKccuKeyEvent } from '../../../shared/MFDSimvarPublisher';
 import { FlightPlanIndex } from '@fmgc/flightplanning/FlightPlanManager';
 import {
   formatWindPredictionDirection,
@@ -798,7 +798,7 @@ export class MfdFmsFpln extends FmsFlightPlanPage<MfdFmsFplnProps> {
       this.scrollToDest();
     }
 
-    const sub = this.props.bus.getSubscriber<ClockEvents & InternalKccuKeyEvent>();
+    const sub = this.props.bus.getSubscriber<ClockEvents>();
     this.subs.push(
       sub
         .on('realTime')
@@ -806,16 +806,6 @@ export class MfdFmsFpln extends FmsFlightPlanPage<MfdFmsFplnProps> {
         .handle(() => {
           this.onNewData();
         }),
-    );
-
-    this.subs.push(
-      sub.on('kccuKeyEvent').handle((k) => {
-        if (k[0] === this.props.mfd.side && k[1] === 'UP') {
-          this.displayFplnFromLineIndex.set(this.displayFplnFromLineIndex.get() - 1);
-        } else if (k[0] === this.props.mfd.side && k[1] === 'DOWN') {
-          this.displayFplnFromLineIndex.set(Math.min(this.displayFplnFromLineIndex.get() + 1, this.lineData.length));
-        }
-      }),
     );
 
     this.subs.push(
@@ -983,6 +973,14 @@ export class MfdFmsFpln extends FmsFlightPlanPage<MfdFmsFplnProps> {
         this.displayFplnFromLineIndex.set(whichLineIndex - (this.tmpyActive.get() ? 8 : 9));
       }
     }
+  }
+
+  public onKccuNavigation(key: string): boolean {
+    const step = listStep(key);
+    if (step !== undefined) {
+      this.displayFplnFromLineIndex.set(Math.min(this.displayFplnFromLineIndex.get() + step, this.lineData.length));
+    }
+    return step !== undefined;
   }
 
   private scrollPage(up: boolean) {
