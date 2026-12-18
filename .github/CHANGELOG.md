@@ -128,6 +128,7 @@ Always start an item with "1."; GitHub will number the rendered list automatical
 1. [FG] Enable selection of the LOC only mode when all RAs are failed - @lukecologne (luke)
 1. [A380X/FCTL] Add the Backup Control Module - @lukecologne (luke)
 1. [A380X/FMS] Fixed cruise preselected speed not updating during climb phase - @BravoMike99 (bruno_pt99)
+1. [A32NX/FLIGHT MODEL] Fix flap induced drag and gear length, and incorporate CFD into the flight model - @donstim (donbikes)
 
 ## 2024.1.0
 
