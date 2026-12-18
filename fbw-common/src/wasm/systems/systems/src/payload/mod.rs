@@ -667,12 +667,16 @@ pub struct BoardingSounds {
     pax_complete_id: VariableIdentifier,
     pax_ambience_id: VariableIdentifier,
     pax_welcome_id: VariableIdentifier,
+    announcements_enabled_id: VariableIdentifier,
+    announcements_active_id: VariableIdentifier,
 
     pax_boarding: bool,
     pax_deboarding: bool,
     pax_complete: bool,
     pax_ambience: bool,
     pax_welcome: bool,
+    announcements_enabled: bool,
+    announcements_active: bool,
 
     welcome_pending: bool,
     welcome_delay: DelayedTrueLogicGate,
@@ -688,11 +692,17 @@ impl BoardingSounds {
             pax_complete_id: context.get_identifier("SOUND_BOARDING_COMPLETE".to_owned()),
             pax_ambience_id: context.get_identifier("SOUND_PAX_AMBIENCE".to_owned()),
             pax_welcome_id: context.get_identifier("SOUND_WELCOME_ONBOARD".to_owned()),
+            announcements_enabled_id: context
+                .get_identifier("SOUND_ANNOUNCEMENTS_ENABLED".to_owned()),
+            announcements_active_id: context
+                .get_identifier("SOUND_ANNOUNCEMENTS_ACTIVE".to_owned()),
             pax_boarding: false,
             pax_deboarding: false,
             pax_complete: false,
             pax_ambience: false,
             pax_welcome: false,
+            announcements_enabled: false,
+            announcements_active: false,
             welcome_pending: false,
             welcome_delay: DelayedTrueLogicGate::new(Self::BOARDING_COMPLETE_WELCOME_DELAY),
         }
@@ -712,6 +722,10 @@ impl BoardingSounds {
 
     fn pax_ambience(&self) -> bool {
         self.pax_ambience
+    }
+
+    fn announcements_active(&self) -> bool {
+        self.announcements_active
     }
 
     pub fn play_sound_pax_boarding(&mut self, playing: bool) {
@@ -734,6 +748,10 @@ impl BoardingSounds {
         self.pax_ambience = playing;
     }
 
+    pub fn update_announcements(&mut self, has_pax: bool) {
+        self.announcements_active = self.announcements_enabled && has_pax;
+    }
+
     pub fn update_welcome(&mut self, context: &UpdateContext) {
         self.welcome_delay.update(context, self.welcome_pending);
         if self.welcome_delay.output() {
@@ -749,12 +767,17 @@ impl BoardingSounds {
     }
 }
 impl SimulationElement for BoardingSounds {
+    fn read(&mut self, reader: &mut SimulatorReader) {
+        self.announcements_enabled = reader.read(&self.announcements_enabled_id);
+    }
+
     fn write(&self, writer: &mut SimulatorWriter) {
         writer.write(&self.pax_board_id, self.pax_boarding);
         writer.write(&self.pax_deboard_id, self.pax_deboarding);
         writer.write(&self.pax_complete_id, self.pax_complete);
         writer.write(&self.pax_ambience_id, self.pax_ambience);
         writer.write(&self.pax_welcome_id, self.pax_welcome);
+        writer.write(&self.announcements_active_id, self.announcements_active);
     }
 }
 
@@ -887,6 +910,10 @@ impl<const P: usize, const G: usize, const C: usize> PayloadManager<P, G, C> {
         self.boarding_sounds.pax_deboarding()
     }
 
+    pub fn sound_announcements_active(&self) -> bool {
+        self.boarding_sounds.announcements_active()
+    }
+
     // ======================================
 
     fn has_pax(&self) -> bool {
@@ -967,6 +994,10 @@ impl<const P: usize, const G: usize, const C: usize> PayloadManager<P, G, C> {
         self.boarding_sounds.play_sound_pax_ambience(self.has_pax());
     }
 
+    fn update_announcements(&mut self) {
+        self.boarding_sounds.update_announcements(self.has_pax());
+    }
+
     fn update_boarding_sounds(&mut self) {
         self.boarding_sounds
             .play_sound_pax_boarding(self.is_pax_boarding() && !self.is_pax_deboarding());
@@ -1019,6 +1050,7 @@ impl<const P: usize, const G: usize, const C: usize> PayloadManager<P, G, C> {
             );
         }
 
+        self.update_announcements();
         self.boarding_sounds.update_welcome(context);
     }
 }
@@ -1293,7 +1325,9 @@ impl GsxDriver {
         boarding_sounds.play_sound_pax_boarding(self.boarding_state() == GsxState::Performing);
         boarding_sounds.play_sound_pax_deboarding(self.deboarding_state() == GsxState::Performing);
         boarding_sounds.play_sound_pax_ambience(self.has_pax(passenger_deck));
-        boarding_sounds.play_sound_pax_complete(self.boarding_state() == GsxState::Completed)
+        boarding_sounds.play_sound_pax_complete(
+            self.has_pax(passenger_deck) && self.boarding_state() == GsxState::Completed,
+        )
     }
 
     fn update_boarding<const P: usize, const G: usize, const C: usize>(
