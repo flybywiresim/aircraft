@@ -73,6 +73,10 @@ impl BoardingTestAircraft {
         self.payload.sound_pax_ambience_playing()
     }
 
+    fn sound_announcements_active(&self) -> bool {
+        self.payload.sound_announcements_active()
+    }
+
     #[allow(dead_code)]
     fn total_pax_payload(&self) -> Mass {
         PassengerPayload::total_passenger_load(&self.payload)
@@ -395,6 +399,28 @@ impl BoardingTestBed {
         let pax_complete_sound: bool = self.read_by_name("SOUND_BOARDING_COMPLETE");
         assert!(pax_complete_sound);
         assert!(self.sound_pax_complete());
+    }
+
+    fn with_announcements_enabled(mut self) -> Self {
+        self.write_by_name("SOUND_ANNOUNCEMENTS_ENABLED", true);
+        self
+    }
+
+    fn with_announcements_disabled(mut self) -> Self {
+        self.write_by_name("SOUND_ANNOUNCEMENTS_ENABLED", false);
+        self
+    }
+
+    fn has_sound_announcements_active(&mut self) {
+        let announcements_active: bool = self.read_by_name("SOUND_ANNOUNCEMENTS_ACTIVE");
+        assert!(self.query(|a| a.sound_announcements_active()));
+        assert!(announcements_active);
+    }
+
+    fn has_no_sound_announcements_active(&mut self) {
+        let announcements_active: bool = self.read_by_name("SOUND_ANNOUNCEMENTS_ACTIVE");
+        assert!(!self.query(|a| a.sound_announcements_active()));
+        assert!(!announcements_active);
     }
 
     fn has_no_sound_pax_ambience(&mut self) {
@@ -1641,4 +1667,80 @@ fn gsx_deboarding_full_pax_partial() {
     test_bed.has_no_sound_pax_deboarding();
     test_bed.has_no_sound_pax_boarding();
     test_bed.sound_boarding_complete_reset();
+}
+
+#[test]
+fn announcements_suppressed_when_no_pax() {
+    let mut test_bed = test_bed_with()
+        .init_vars()
+        .with_announcements_enabled()
+        .with_no_pax()
+        .and_run();
+
+    test_bed.has_no_pax();
+    test_bed.has_no_sound_announcements_active();
+}
+
+#[test]
+fn announcements_active_when_enabled_and_has_pax() {
+    let mut test_bed = test_bed_with()
+        .init_vars()
+        .with_announcements_enabled()
+        .with_pax(A320Pax::A.into(), 10)
+        .and_run();
+
+    test_bed.has_pax(10);
+    test_bed.has_sound_announcements_active();
+}
+
+#[test]
+fn announcements_suppressed_when_disabled_even_with_pax() {
+    let mut test_bed = test_bed_with()
+        .init_vars()
+        .with_announcements_disabled()
+        .with_full_pax()
+        .and_run();
+
+    test_bed.has_full_pax();
+    test_bed.has_no_sound_announcements_active();
+}
+
+#[test]
+fn announcements_toggle_with_boarding_and_deboarding_without_clobbering_setting() {
+    let mut test_bed = test_bed_with()
+        .init_vars()
+        .with_announcements_enabled()
+        .with_no_pax()
+        .and_run();
+
+    test_bed.has_no_sound_announcements_active();
+
+    // Board passengers -> announcements become active
+    let mut test_bed = test_bed.target_half_pax().start_boarding().and_run();
+
+    test_bed.has_half_pax();
+    test_bed.has_sound_announcements_active();
+
+    // Deboard all passengers -> announcements are suppressed again
+    let mut test_bed = test_bed.target_no_pax().start_boarding().and_run();
+
+    test_bed.has_no_pax();
+    test_bed.has_no_sound_announcements_active();
+    let setting_still_enabled: bool = test_bed.read_by_name("SOUND_ANNOUNCEMENTS_ENABLED");
+    assert!(setting_still_enabled);
+}
+
+#[test]
+fn gsx_boarding_complete_with_no_pax_suppresses_sounds() {
+    let mut test_bed = test_bed_with()
+        .init_vars()
+        .init_vars_gsx()
+        .with_announcements_enabled()
+        .with_no_pax()
+        .gsx_complete_board_state()
+        .and_run();
+
+    test_bed.has_no_pax();
+    test_bed.sound_boarding_complete_reset();
+    test_bed.has_no_sound_announcements_active();
 }
