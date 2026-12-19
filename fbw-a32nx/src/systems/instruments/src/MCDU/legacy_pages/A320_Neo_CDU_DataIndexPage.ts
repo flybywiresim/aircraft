@@ -7,10 +7,12 @@ import { CDUPilotsWaypoint } from './A320_Neo_CDU_PilotsWaypoint';
 import { CDUPositionMonitorPage } from './A320_Neo_CDU_PositionMonitorPage';
 import { CDUWaypointPage } from './A320_Neo_CDU_WaypointPage';
 import { LegacyFmsPageInterface } from '../legacy/LegacyFmsPageInterface';
+import { setNotAllowedSlewKeyActions } from './FmsPageUtils';
 
 export class CDUDataIndexPage {
   static ShowPage1(mcdu: LegacyFmsPageInterface) {
     mcdu.clearDisplay();
+    setNotAllowedSlewKeyActions(mcdu);
     mcdu.page.Current = mcdu.page.DataIndexPage1;
     mcdu.activeSystem = 'FMGC';
     mcdu.setTemplate([
@@ -78,6 +80,7 @@ export class CDUDataIndexPage {
   }
   static ShowPage2(mcdu: LegacyFmsPageInterface) {
     mcdu.clearDisplay();
+    setNotAllowedSlewKeyActions(mcdu);
     mcdu.page.Current = mcdu.page.DataIndexPage2;
     mcdu.setTemplate([
       ['DATA INDEX', '2', '2'],

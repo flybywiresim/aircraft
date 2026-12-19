@@ -16,6 +16,7 @@ import { SimBriefUplinkAdapter } from '@fmgc/flightplanning/uplink/SimBriefUplin
 import { FlightPlanIndex } from '@fmgc/flightplanning/FlightPlanManager';
 import { AeroMath, Wait } from '@microsoft/msfs-sdk';
 import { FmgcFlightPhase } from '@shared/flightphase';
+import { setNotAllowedSlewKeyActions } from './FmsPageUtils';
 
 export class CDUInitPage {
   static ShowPage1(mcdu: LegacyFmsPageInterface, forPlan: FlightPlanIndex = FlightPlanIndex.Active) {
@@ -33,6 +34,7 @@ export class CDUInitPage {
     }
 
     mcdu.clearDisplay();
+    setNotAllowedSlewKeyActions(mcdu);
     mcdu.page.Current = mcdu.page.InitPageA;
     mcdu.pageRedrawCallback = () => CDUInitPage.ShowPage1(mcdu, forPlan);
     mcdu.activeSystem = 'FMGC';
@@ -432,6 +434,7 @@ export class CDUInitPage {
     }
 
     mcdu.clearDisplay();
+    setNotAllowedSlewKeyActions(mcdu);
     mcdu.page.Current = mcdu.page.InitPageB;
     mcdu.activeSystem = 'FMGC';
     mcdu.pageRedrawCallback = () => CDUInitPage.ShowPage2(mcdu, forPlan);

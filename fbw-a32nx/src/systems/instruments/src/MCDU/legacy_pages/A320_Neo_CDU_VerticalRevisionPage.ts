@@ -16,6 +16,7 @@ import { ProfilePhase, VerticalWaypointPrediction } from '@fmgc/guidance/vnav/pr
 import { FlightPlanLeg } from '@fmgc/flightplanning/legs/FlightPlanLeg';
 import { SegmentClass } from '@fmgc/flightplanning/segments/SegmentClass';
 import { CduRtaPage } from './CDU_RTA_Page';
+import { setNotAllowedSlewKeyActions } from './FmsPageUtils';
 
 export class CDUVerticalRevisionPage {
   /**
@@ -38,6 +39,7 @@ export class CDUVerticalRevisionPage {
     inAlternate = false,
   ) {
     mcdu.clearDisplay();
+    setNotAllowedSlewKeyActions(mcdu);
     mcdu.page.Current = mcdu.page.VerticalRevisionPage;
 
     const targetPlan = inAlternate ? mcdu.getAlternateFlightPlan(forPlan) : mcdu.getFlightPlan(forPlan);

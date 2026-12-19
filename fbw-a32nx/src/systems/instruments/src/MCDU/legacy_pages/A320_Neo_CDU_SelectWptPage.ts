@@ -1,6 +1,7 @@
 // @ts-strict-ignore
 import { DatabaseItem, isFix, isIlsNavaid, isNdbNavaid, isVhfNavaid } from '@flybywiresim/fbw-sdk';
 import { LegacyFmsPageInterface } from '../legacy/LegacyFmsPageInterface';
+import { setNotAllowedSlewKeyActions } from './FmsPageUtils';
 
 export class A320_Neo_CDU_SelectWptPage {
   /**
@@ -12,6 +13,7 @@ export class A320_Neo_CDU_SelectWptPage {
    */
   static ShowPage<T extends DatabaseItem<any>>(mcdu: LegacyFmsPageInterface, fixes: T[], callback, page = 0) {
     mcdu.clearDisplay();
+    setNotAllowedSlewKeyActions(mcdu);
     mcdu.page.Current = mcdu.page.SelectWptPage;
     const rows = [['', 'FREQ', 'LAT/LONG'], [''], [''], [''], [''], [''], [''], [''], [''], [''], [''], ['<RETURN']];
 

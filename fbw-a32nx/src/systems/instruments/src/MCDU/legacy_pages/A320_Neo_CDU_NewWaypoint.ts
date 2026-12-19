@@ -12,6 +12,7 @@ import { Coordinates } from '@fmgc/flightplanning/data/geo';
 import { Fix, Waypoint } from '@flybywiresim/fbw-sdk';
 import { LegacyFmsPageInterface } from '../legacy/LegacyFmsPageInterface';
 import { WaypointEntryUtils } from '@fmgc/flightplanning/WaypointEntryUtils';
+import { setNotAllowedSlewKeyActions } from './FmsPageUtils';
 
 type NewWaypointDoneCallback = (waypoint: PilotWaypoint | undefined | null) => void;
 interface InProgressData {
@@ -40,6 +41,7 @@ export class CDUNewWaypoint {
     _inProgressData: Partial<InProgressData> = {},
   ) {
     mcdu.clearDisplay();
+    setNotAllowedSlewKeyActions(mcdu);
     mcdu.page.Current = mcdu.page.NewWaypoint;
     mcdu.returnPageCallback = () => {
       CDUNewWaypoint.ShowPage(mcdu, doneCallback, _inProgressData);

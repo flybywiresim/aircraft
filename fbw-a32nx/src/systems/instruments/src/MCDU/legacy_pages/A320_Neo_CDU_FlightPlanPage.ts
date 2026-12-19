@@ -27,6 +27,7 @@ import { formatWindPredictionMagnitude, formatWindPredictionDirection } from '@f
 import { PseudoWaypoint } from '@fmgc/guidance/PseudoWaypoint';
 import { FlightPlan } from '@fmgc/flightplanning/plans/FlightPlan';
 import { VerticalWaypointPrediction } from '@fmgc/guidance/vnav/profile/NavGeometryProfile';
+import { setNotAllowedSlewKeyActions } from './FmsPageUtils';
 
 export const Markers = {
   FPLN_DISCONTINUITY: ['---F-PLN DISCONTINUITY--'],
@@ -908,6 +909,7 @@ export class CDUFlightPlanPage {
     //mcdu.flightPlanManager.updateWaypointDistances(false /* approach */);
     //mcdu.flightPlanManager.updateWaypointDistances(true /* approach */);
     mcdu.clearDisplay();
+    setNotAllowedSlewKeyActions(mcdu);
     mcdu.page.Current = mcdu.page.FlightPlanPage;
     mcdu.returnPageCallback = () => {
       CDUFlightPlanPage.ShowPage(mcdu, offset, isPageB, forPlan, focusDestinationOnOpen);

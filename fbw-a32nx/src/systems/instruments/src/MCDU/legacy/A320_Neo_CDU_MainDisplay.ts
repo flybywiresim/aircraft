@@ -263,16 +263,10 @@ export class A320_Neo_CDU_MainDisplay
   public onOvfy = () => this.scratchpad.addChar('Δ');
   public onUnload = () => {};
 
-  private readonly onUnallocatedSlewKey = () => {
-    if (this.activeSystem === 'FMGC' && this.page.Current !== this.page.MenuPage) {
-      this.setScratchpadMessage(NXSystemMessages.notAllowed);
-    }
-  };
-
-  public onPrevPage = this.onUnallocatedSlewKey;
-  public onNextPage = this.onUnallocatedSlewKey;
-  public onUp = this.onUnallocatedSlewKey;
-  public onDown = this.onUnallocatedSlewKey;
+  public onPrevPage = () => {};
+  public onNextPage = () => {};
+  public onUp = () => {};
+  public onDown = () => {};
 
   constructor(bus: EventBus) {
     super(bus);
@@ -921,8 +915,8 @@ export class A320_Neo_CDU_MainDisplay
     this.onRightInput = [];
     this.leftInputDelay = [];
     this.rightInputDelay = [];
-    this.onPrevPage = this.onUnallocatedSlewKey;
-    this.onNextPage = this.onUnallocatedSlewKey;
+    this.onPrevPage = () => {};
+    this.onNextPage = () => {};
     this.pageUpdate = () => {};
     this.pageRedrawCallback = null;
     if (this.page.Current === this.page.MenuPage) {
@@ -931,8 +925,8 @@ export class A320_Neo_CDU_MainDisplay
     this.page.Current = this.page.Clear;
     this.setArrows(false, false, false, false);
     this.tryDeleteTimeout();
-    this.onUp = this.onUnallocatedSlewKey;
-    this.onDown = this.onUnallocatedSlewKey;
+    this.onUp = () => {};
+    this.onDown = () => {};
     this.updateRequest = false;
   }
 

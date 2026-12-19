@@ -12,10 +12,12 @@ import { LegacyFmsPageInterface } from '../legacy/LegacyFmsPageInterface';
 import { FmsFormatters } from '../legacy/FmsFormatters';
 import { FlightPlanIndex } from '@fmgc/flightplanning/FlightPlanManager';
 import { Wait } from '@microsoft/msfs-sdk';
+import { setNotAllowedSlewKeyActions } from './FmsPageUtils';
 
 export class CDUFuelPredPage {
   static ShowPage(mcdu: LegacyFmsPageInterface) {
     mcdu.clearDisplay();
+    setNotAllowedSlewKeyActions(mcdu);
     mcdu.page.Current = mcdu.page.FuelPredPage;
     mcdu.pageRedrawCallback = () => CDUFuelPredPage.ShowPage(mcdu);
     mcdu.activeSystem = 'FMGC';

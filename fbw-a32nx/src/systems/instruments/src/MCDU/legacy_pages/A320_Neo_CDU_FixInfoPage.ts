@@ -9,10 +9,12 @@ import { FixInfoEntry } from '@fmgc/flightplanning/plans/FixInfo';
 import { LegacyFmsPageInterface } from '../legacy/LegacyFmsPageInterface';
 import { WaypointEntryUtils } from '@fmgc/flightplanning/WaypointEntryUtils';
 import { MagVar } from '@flybywiresim/fbw-sdk';
+import { setNotAllowedSlewKeyActions } from './FmsPageUtils';
 
 export class CDUFixInfoPage {
   static ShowPage(mcdu: LegacyFmsPageInterface, page: 1 | 2 | 3 | 4 = 1) {
     mcdu.clearDisplay();
+    setNotAllowedSlewKeyActions(mcdu);
     mcdu.page.Current = mcdu.page.FixInfoPage;
     mcdu.returnPageCallback = () => {
       CDUFixInfoPage.ShowPage(mcdu, page);

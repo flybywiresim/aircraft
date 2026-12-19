@@ -16,6 +16,7 @@ import { LegacyFmsPageInterface } from '../legacy/LegacyFmsPageInterface';
 import { FlightPlanIndex } from '@fmgc/flightplanning/FlightPlanManager';
 import { FlightPlanLeg } from '@fmgc/flightplanning/legs/FlightPlanLeg';
 import { isAirport, isRunway } from '@flybywiresim/fbw-sdk';
+import { setNotAllowedSlewKeyActions } from './FmsPageUtils';
 
 export class CDULateralRevisionPage {
   /**
@@ -29,6 +30,7 @@ export class CDULateralRevisionPage {
     inAlternate = false,
   ) {
     mcdu.clearDisplay();
+    setNotAllowedSlewKeyActions(mcdu);
     mcdu.page.Current = mcdu.page.LateralRevisionPage;
 
     const plan = mcdu.getFlightPlan(forPlan);

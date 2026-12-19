@@ -1,5 +1,6 @@
 // @ts-strict-ignore
 import { LegacyFmsPageInterface } from '../legacy/LegacyFmsPageInterface';
+import { setNotAllowedSlewKeyActions } from './FmsPageUtils';
 
 export class CDUGPSMonitor {
   static ShowPage(mcdu: LegacyFmsPageInterface, merit1?, merit2?, sat1?, sat2?) {
@@ -39,6 +40,7 @@ export class CDUGPSMonitor {
     }
 
     mcdu.clearDisplay();
+    setNotAllowedSlewKeyActions(mcdu);
     mcdu.page.Current = mcdu.page.GPSMonitor;
     mcdu.setTemplate([
       ['GPS MONITOR'],

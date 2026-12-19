@@ -3,10 +3,12 @@ import { CDUInitPage } from './A320_Neo_CDU_InitPage';
 import { LegacyFmsPageInterface } from '../legacy/LegacyFmsPageInterface';
 import { CoRouteUplinkAdapter } from '@fmgc/flightplanning/uplink/CoRouteUplinkAdapter';
 import { FlightPlanIndex } from '@fmgc/flightplanning/FlightPlanManager';
+import { setNotAllowedSlewKeyActions } from './FmsPageUtils';
 
 export class CDUAvailableFlightPlanPage {
   static ShowPage(mcdu: LegacyFmsPageInterface, forPlan: FlightPlanIndex, offset = 0, currentRoute = 1) {
     mcdu.clearDisplay();
+    setNotAllowedSlewKeyActions(mcdu);
     mcdu.page.Current = mcdu.page.AvailableFlightPlanPage;
     let fromTo = 'NO ORIGIN/DEST';
 

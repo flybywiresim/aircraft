@@ -9,12 +9,14 @@ import { NXFictionalMessages, NXSystemMessages } from '../messages/NXSystemMessa
 import { Keypad } from '../legacy/A320_Neo_CDU_Keypad';
 import { Wait } from '@microsoft/msfs-sdk';
 import { WaypointEntryUtils } from '@fmgc/flightplanning/WaypointEntryUtils';
+import { setNotAllowedSlewKeyActions } from './FmsPageUtils';
 
 export class CDUDirectToPage {
   static ShowPage(mcdu: LegacyFmsPageInterface, directWaypoint?: Fix, wptsListIndex = 0) {
     const plan = mcdu.flightPlanService.active;
 
     mcdu.clearDisplay();
+    setNotAllowedSlewKeyActions(mcdu);
     mcdu.page.Current = mcdu.page.DirectToPage;
     mcdu.returnPageCallback = () => {
       CDUDirectToPage.ShowPage(mcdu, directWaypoint, wptsListIndex);

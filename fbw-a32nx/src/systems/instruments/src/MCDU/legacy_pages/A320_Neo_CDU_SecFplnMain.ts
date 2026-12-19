@@ -13,10 +13,12 @@ import { FlightPlanUtils } from '@fmgc/flightplanning/FlightPlanUtils';
 import { NXFictionalMessages, NXSystemMessages } from '../messages/NXSystemMessages';
 import { FlightPlanPerformanceData } from '@fmgc/flightplanning/plans/performance/FlightPlanPerformanceData';
 import { FlightPlan } from '@fmgc/flightplanning/plans/FlightPlan';
+import { setNotAllowedSlewKeyActions } from './FmsPageUtils';
 
 export class CDUSecFplnMain {
   static ShowPage(mcdu: LegacyFmsPageInterface) {
     mcdu.clearDisplay();
+    setNotAllowedSlewKeyActions(mcdu);
     mcdu.activeSystem = 'FMGC';
     mcdu.page.Current = mcdu.page.SecFplnMain;
 

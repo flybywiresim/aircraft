@@ -6,6 +6,7 @@
 import { CDUInitPage } from './A320_Neo_CDU_InitPage';
 import { NXSystemMessages } from '../messages/NXSystemMessages';
 import { LegacyFmsPageInterface } from '../legacy/LegacyFmsPageInterface';
+import { setNotAllowedSlewKeyActions } from './FmsPageUtils';
 
 export class CDUIRSInit {
   static ShowPage(
@@ -18,6 +19,7 @@ export class CDUIRSInit {
     alignMsg = 'ALIGN ON REF}[color]cyan',
   ) {
     mcdu.clearDisplay();
+    setNotAllowedSlewKeyActions(mcdu);
     mcdu.page.Current = mcdu.page.IRSInit;
     mcdu.setTitle('IRS INIT');
 

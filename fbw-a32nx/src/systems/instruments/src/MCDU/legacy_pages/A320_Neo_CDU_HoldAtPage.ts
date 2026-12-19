@@ -12,6 +12,7 @@ import { NavigationDatabaseService } from '@fmgc/flightplanning/NavigationDataba
 import { FlightPlanIndex } from '@fmgc/flightplanning/FlightPlanManager';
 import { FlightPlanLeg, isDiscontinuity } from '@fmgc/flightplanning/legs/FlightPlanLeg';
 import { HoldData } from '@fmgc/flightplanning/data/flightplan';
+import { setNotAllowedSlewKeyActions } from './FmsPageUtils';
 
 const HoldType = Object.freeze({
   Computed: 0,
@@ -183,6 +184,7 @@ export class CDUHoldAtPage {
 
   static DrawPage(mcdu: LegacyFmsPageInterface, waypointIndexFP, originalFpIndex, forPlan, inAlternate) {
     mcdu.clearDisplay();
+    setNotAllowedSlewKeyActions(mcdu);
     mcdu.page.Current = mcdu.page.HoldAtPage;
 
     const tmpy = forPlan === FlightPlanIndex.Active && mcdu.flightPlanService.hasTemporary;

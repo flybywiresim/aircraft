@@ -7,6 +7,7 @@ import { CDUFlightPlanPage } from './A320_Neo_CDU_FlightPlanPage';
 import { NXFictionalMessages, NXSystemMessages } from '../messages/NXSystemMessages';
 import { LegacyFmsPageInterface } from '../legacy/LegacyFmsPageInterface';
 import { FlightPlanIndex } from '@fmgc/flightplanning/FlightPlanManager';
+import { setNotAllowedSlewKeyActions } from './FmsPageUtils';
 
 const DeparturePagination = Object.freeze({
   DEPT_PAGE: 4,
@@ -27,6 +28,7 @@ export class CDUAvailableDeparturesPage {
     inAlternate = false,
   ) {
     mcdu.clearDisplay();
+    setNotAllowedSlewKeyActions(mcdu);
     mcdu.page.Current = mcdu.page.AvailableDeparturesPage;
 
     let selectedRunwayCell = '---';

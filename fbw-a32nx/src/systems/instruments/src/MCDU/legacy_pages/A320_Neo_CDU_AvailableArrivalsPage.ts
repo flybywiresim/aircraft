@@ -32,6 +32,7 @@ import { CDUFlightPlanPage } from './A320_Neo_CDU_FlightPlanPage';
 import { NXFictionalMessages, NXSystemMessages } from '../messages/NXSystemMessages';
 import { LegacyFmsPageInterface } from '../legacy/LegacyFmsPageInterface';
 import { FlightPlanIndex } from '@fmgc/flightplanning/FlightPlanManager';
+import { setNotAllowedSlewKeyActions } from './FmsPageUtils';
 
 const ApproachTypeOrder = Object.freeze({
   [ApproachType.Mls]: 0,
@@ -92,6 +93,7 @@ export class CDUAvailableArrivalsPage {
     const ilss = await mcdu.navigationDatabase.backendDatabase.getIlsAtAirport(targetPlan.destinationAirport.ident);
 
     mcdu.clearDisplay();
+    setNotAllowedSlewKeyActions(mcdu);
     mcdu.page.Current = mcdu.page.AvailableArrivalsPage;
     let selectedApproachCell = '------';
     let selectedViasCell = '------';
@@ -598,6 +600,7 @@ export class CDUAvailableArrivalsPage {
     const planColor = isTemporary ? 'yellow' : 'green';
 
     mcdu.clearDisplay();
+    setNotAllowedSlewKeyActions(mcdu);
     mcdu.page.Current = mcdu.page.AvailableArrivalsPageVias;
     let selectedApproachCell = '------';
     let selectedApproachCellColor = 'white';

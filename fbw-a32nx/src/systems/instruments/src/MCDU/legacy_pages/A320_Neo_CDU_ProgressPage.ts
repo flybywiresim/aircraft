@@ -8,10 +8,12 @@ import { FmgcFlightPhase } from '@shared/flightphase';
 import { LegacyFmsPageInterface } from '../legacy/LegacyFmsPageInterface';
 import { FlightPlanIndex } from '@fmgc/flightplanning/FlightPlanManager';
 import { Column, FormatLine } from '../legacy/A320_Neo_CDU_Format';
+import { setNotAllowedSlewKeyActions } from './FmsPageUtils';
 
 export class CDUProgressPage {
   static ShowPage(mcdu: LegacyFmsPageInterface) {
     mcdu.clearDisplay();
+    setNotAllowedSlewKeyActions(mcdu);
     mcdu.page.Current = mcdu.page.ProgressPage;
     mcdu.returnPageCallback = () => {
       CDUProgressPage.ShowPage(mcdu);
@@ -227,6 +229,7 @@ export class CDUProgressPage {
     const plan = mcdu.flightPlanService.active;
 
     mcdu.clearDisplay();
+    setNotAllowedSlewKeyActions(mcdu);
     mcdu.page.Current = mcdu.page.ProgressPageReport;
     let altCell = '---';
     if (isFinite(mcdu.cruiseLevel)) {
@@ -284,6 +287,7 @@ export class CDUProgressPage {
 
   static ShowPredictiveGPSPage(mcdu, overrideDestETA = '') {
     mcdu.clearDisplay();
+    setNotAllowedSlewKeyActions(mcdu);
     mcdu.page.Current = mcdu.page.ProgressPagePredictiveGPS;
 
     const plan = mcdu.flightPlanService.active;

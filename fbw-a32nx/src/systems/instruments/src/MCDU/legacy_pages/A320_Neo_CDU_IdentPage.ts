@@ -5,6 +5,7 @@
 
 import { NXSystemMessages } from '../messages/NXSystemMessages';
 import { LegacyFmsPageInterface } from '../legacy/LegacyFmsPageInterface';
+import { setNotAllowedSlewKeyActions } from './FmsPageUtils';
 
 const DB_MONTHS = Object.freeze({
   '01': 'JAN',
@@ -50,6 +51,7 @@ const ConfirmType = {
 export class CDUIdentPage {
   static ShowPage(mcdu: LegacyFmsPageInterface, confirmType = ConfirmType.NoConfirm) {
     mcdu.clearDisplay();
+    setNotAllowedSlewKeyActions(mcdu);
     mcdu.page.Current = mcdu.page.IdentPage;
     mcdu.activeSystem = 'FMGC';
 
