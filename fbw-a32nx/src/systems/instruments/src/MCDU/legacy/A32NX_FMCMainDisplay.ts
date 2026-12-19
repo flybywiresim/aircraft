@@ -107,6 +107,25 @@ import { MAXIMUM_CERTIFIED_FLIGHT_LEVEL, MMO, VMO } from '@shared/A32NXPerforman
 export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInterface, Fmgc {
   private static DEBUG_INSTANCE: FMCMainDisplay;
 
+  private static readonly speedsManagedPfdVar = RegisteredSimVar.create<number>(
+    'L:A32NX_SPEEDS_MANAGED_PFD',
+    SimVarValueType.Knots,
+  );
+
+  private static readonly fmApproachHeadWindRegisteredSimVar = RegisteredSimVar.create(
+    'L:A32NX_FM_APPROACH_HEADWIND_COMPONENT',
+    SimVarValueType.String,
+  );
+
+  private static readonly approachVappRegisteredSimVar = RegisteredSimVar.create(
+    'L:A32NX_SPEEDS_VAPP',
+    SimVarValueType.Enum,
+  );
+
+  private static readonly fmsMachModeRequestedRegisteredSimVar = RegisteredSimVar.createBoolean(
+    'L:A32NX_FM_MACH_MODE_REQUESTED',
+  );
+
   protected readonly sub = this.bus.getSubscriber<ClockEvents & EngineOutEvents & A32NXFcuBusEvents>();
 
   /** Naughty hack. We assume that we're always subclassed by A320_Neo_CDU_MainDisplay. */
@@ -598,12 +617,8 @@ export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInte
         this.speedsManagedPfdVar.set(v ?? 0);
       }, true),
       this.managedSpeedIsMach.sub((v) => {
-        if (v) {
-          SimVar.SetSimVarValue('K:AP_MANAGED_SPEED_IN_MACH_ON', 'number', 1);
-        } else {
-          SimVar.SetSimVarValue('K:AP_MANAGED_SPEED_IN_MACH_OFF', 'number', 1);
-        }
-      }),
+        FMCMainDisplay.fmsMachModeRequestedRegisteredSimVar.set(v);
+      }, true),
       this.fcuSelectedAltitude.sub((v) => {
         if (v.isNormalOperation()) {
           this.handleFcuAltKnobTurn();
