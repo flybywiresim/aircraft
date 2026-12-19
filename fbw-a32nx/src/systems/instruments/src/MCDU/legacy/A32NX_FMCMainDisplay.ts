@@ -107,21 +107,6 @@ import { MAXIMUM_CERTIFIED_FLIGHT_LEVEL, MMO, VMO } from '@shared/A32NXPerforman
 export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInterface, Fmgc {
   private static DEBUG_INSTANCE: FMCMainDisplay;
 
-  private static readonly speedsManagedPfdVar = RegisteredSimVar.create<number>(
-    'L:A32NX_SPEEDS_MANAGED_PFD',
-    SimVarValueType.Knots,
-  );
-
-  private static readonly fmApproachHeadWindRegisteredSimVar = RegisteredSimVar.create(
-    'L:A32NX_FM_APPROACH_HEADWIND_COMPONENT',
-    SimVarValueType.String,
-  );
-
-  private static readonly approachVappRegisteredSimVar = RegisteredSimVar.create(
-    'L:A32NX_SPEEDS_VAPP',
-    SimVarValueType.Enum,
-  );
-
   private static readonly fmsMachModeRequestedRegisteredSimVar = RegisteredSimVar.createBoolean(
     'L:A32NX_FM_MACH_MODE_REQUESTED',
   );
