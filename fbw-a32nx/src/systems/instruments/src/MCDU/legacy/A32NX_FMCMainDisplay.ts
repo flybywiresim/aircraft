@@ -103,24 +103,9 @@ import { FlightPlan } from '@fmgc/flightplanning/plans/FlightPlan';
 import { A32NXFcuBusEvents } from '@shared/publishers/A32NXFcuBusPublisher';
 import { A32NXFgBusEvents } from '@shared/publishers/A32NXFGBusPublisher';
 import { formatWindRequest } from '@fmgc/flightplanning/uplink/WindUplinkUtilts';
-import { MAXIMUM_CERTIFIED_FLIGHT_LEVEL } from '@shared/A32NXPerformanceConstants';
+import { MAXIMUM_CERTIFIED_FLIGHT_LEVEL, MMO, VMO } from '@shared/A32NXPerformanceConstants';
 export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInterface, Fmgc {
   private static DEBUG_INSTANCE: FMCMainDisplay;
-
-  private static readonly speedsManagedPfdVar = RegisteredSimVar.create<number>(
-    'L:A32NX_SPEEDS_MANAGED_PFD',
-    SimVarValueType.Knots,
-  );
-
-  private static readonly fmApproachHeadWindRegisteredSimVar = RegisteredSimVar.create(
-    'L:A32NX_FM_APPROACH_HEADWIND_COMPONENT',
-    SimVarValueType.String,
-  );
-
-  private static readonly approachVappRegisteredSimVar = RegisteredSimVar.create(
-    'L:A32NX_SPEEDS_VAPP',
-    SimVarValueType.Enum,
-  );
 
   private static readonly fmsMachModeRequestedRegisteredSimVar = RegisteredSimVar.createBoolean(
     'L:A32NX_FM_MACH_MODE_REQUESTED',
@@ -447,6 +432,25 @@ export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInte
 
   private readonly destinationRunwayMagneticBearing = Subject.create<number | null>(null);
 
+  private readonly flapHandleIndex = RegisteredSimVar.create<number>(
+    'L:A32NX_FLAPS_HANDLE_INDEX',
+    SimVarValueType.Enum,
+  ); // FIXME: FMGC should get this info from FAC
+
+  private readonly vMax = RegisteredSimVar.create<number>('L:A32NX_SPEEDS_VMAX', SimVarValueType.Enum);
+
+  private readonly speedsManagedPfdVar = RegisteredSimVar.create<number>(
+    'L:A32NX_SPEEDS_MANAGED_PFD',
+    SimVarValueType.Knots,
+  );
+
+  private readonly fmApproachHeadWindRegisteredSimVar = RegisteredSimVar.create(
+    'L:A32NX_FM_APPROACH_HEADWIND_COMPONENT',
+    SimVarValueType.String,
+  );
+
+  private readonly approachVappRegisteredSimVar = RegisteredSimVar.create('L:A32NX_SPEEDS_VAPP', SimVarValueType.Enum);
+
   constructor(public readonly bus: EventBus) {
     FMCMainDisplay.DEBUG_INSTANCE = this;
     this.currFlightPlanService.createFlightPlans();
@@ -592,10 +596,10 @@ export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInte
 
     this.subscriptions.push(
       this.arincHeadWindComponentRaw.sub((v) => {
-        FMCMainDisplay.fmApproachHeadWindRegisteredSimVar.set(v.toString());
+        this.fmApproachHeadWindRegisteredSimVar.set(v.toString());
       }),
       this.speedsManagedPfd.sub((v) => {
-        FMCMainDisplay.speedsManagedPfdVar.set(v ?? 0);
+        this.speedsManagedPfdVar.set(v ?? 0);
       }, true),
       this.managedSpeedIsMach.sub((v) => {
         FMCMainDisplay.fmsMachModeRequestedRegisteredSimVar.set(v);
@@ -627,7 +631,7 @@ export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInte
           this.handleFcuVSKnob(this.onStepClimbDescent.bind(this));
         }
       }),
-      this.approachVapp.sub((v) => FMCMainDisplay.approachVappRegisteredSimVar.set(v ?? 0), true),
+      this.approachVapp.sub((v) => this.approachVappRegisteredSimVar.set(v ?? 0), true),
       this.destinationRunwayMagneticBearing.sub((v) => {
         const pd = this.flightPlanService.hasActive ? this.flightPlanService.active.performanceData : null;
         this.updateTowerHeadwind(pd?.approachWindMagnitude.get() ?? null, pd?.approachWindDirection.get() ?? null, v);
@@ -1290,10 +1294,10 @@ export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInte
     }
   }
 
-  private getManagedTargets(v, m) {
+  private getManagedTargets(speedKnots: number, mach: number) {
     //const vM = _convertMachToKCas(m, _convertCtoK(Simplane.getAmbientTemperature()), SimVar.GetSimVarValue("AMBIENT PRESSURE", "millibar"));
-    const vM = SimVar.GetGameVarValue('FROM MACH TO KIAS', 'number', m);
-    return v > vM ? [vM, true] : [v, false];
+    const vM = SimVar.GetGameVarValue('FROM MACH TO KIAS', 'number', mach);
+    return speedKnots > vM ? [vM, true] : [speedKnots, false];
   }
 
   private updateManagedSpeeds() {
@@ -1314,7 +1318,34 @@ export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInte
     this.updateHoldingSpeed();
     this.clearCheckSpeedModeMessage();
 
-    if (this.holdDecelReached) {
+    const fmDiscreteWord1 = this.fmgc1DiscreteWord1.get();
+    // Expedite
+    if (fmDiscreteWord1.bitValueOr(24, false)) {
+      // CLB
+      if (fmDiscreteWord1.bitValue(11)) {
+        let characteristicSpeed: number | undefined = undefined;
+        switch (this.flapHandleIndex.get()) {
+          // FIXME: Should use speeds from FAC?
+          case 0:
+            characteristicSpeed = this.computedVgd;
+            break;
+          case 1:
+            characteristicSpeed = this.computedVss;
+            break;
+          default:
+            characteristicSpeed = this.computedVfs;
+        }
+        if (characteristicSpeed) {
+          vPfd = characteristicSpeed;
+          isMach = false;
+        }
+        // DES
+      } else {
+        const cleanConfig = this.flapHandleIndex.get() === 0;
+        vPfd = cleanConfig ? VMO : this.vMax.get() - 10;
+        isMach = cleanConfig ? this.getManagedTargets(VMO, MMO)[1] : false;
+      }
+    } else if (this.holdDecelReached) {
       vPfd = this.holdSpeedTarget;
     } else {
       if (this.setHoldSpeedMessageActive) {
@@ -1360,7 +1391,7 @@ export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInte
         }
         case FmgcFlightPhase.Descent: {
           // We fetch this data from VNAV
-          vPfd = FMCMainDisplay.speedsManagedPfdVar.get();
+          vPfd = this.speedsManagedPfdVar.get();
           isMach = this.getManagedTargets(this.getManagedDescentSpeed(), this.getManagedDescentSpeedMach())[1];
           break;
         }
@@ -1782,7 +1813,7 @@ export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInte
   private getAppManagedSpeed() {
     const plan = this.getFlightPlan(FlightPlanIndex.Active);
 
-    switch (SimVar.GetSimVarValue('L:A32NX_FLAPS_HANDLE_INDEX', 'Number')) {
+    switch (this.flapHandleIndex.get()) {
       case 0:
         return this.computedVgd;
       case 1:
