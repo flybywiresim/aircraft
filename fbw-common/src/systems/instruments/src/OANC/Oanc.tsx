@@ -1,4 +1,4 @@
-// Copyright (c) 2023-2024 FlyByWire Simulations
+// Copyright (c) 2023-2026 FlyByWire Simulations
 // SPDX-License-Identifier: GPL-3.0
 
 import {
@@ -25,6 +25,7 @@ import {
   AmdbFeatureTypeStrings,
   AmdbProjection,
   AmdbProperties,
+  AmdbResponse,
   Arinc429LocalVarConsumerSubject,
   EfisNdMode,
   EfisSide,
@@ -179,6 +180,8 @@ export class Oanc<T extends number> extends DisplayComponent<OancProps<T>> {
 
   private canvasCenterCoordinates: Coordinates | null = null;
 
+  private requestedAirportIcao = '';
+
   private readonly dataAirportName = Subject.create('');
 
   private readonly dataAirportIcao = Subject.create('');
@@ -215,6 +218,8 @@ export class Oanc<T extends number> extends DisplayComponent<OancProps<T>> {
   private readonly labelManager = new OancLabelManager<T>(this);
 
   private readonly positionComputer = new OancPositionComputer<T>(this);
+
+  private opId = 0;
 
   public dataLoading = false;
 
@@ -438,13 +443,7 @@ export class Oanc<T extends number> extends DisplayComponent<OancProps<T>> {
     this.sub
       .on('oans_display_airport')
       .whenChanged()
-      .handle((airport) => {
-        if (this.oansPerformanceModeHide.get()) {
-          this.dataAirportIcao.set(airport);
-        } else {
-          this.loadAirportMap(airport);
-        }
-      });
+      .handle((airport) => this.loadAirportMap(airport));
 
     this.sub
       .on('oans_performance_mode_hide')
@@ -458,8 +457,8 @@ export class Oanc<T extends number> extends DisplayComponent<OancProps<T>> {
     this.oansPerformanceModeHide.sub((hide) => {
       if (hide) {
         this.unloadAirportMap(true);
-      } else if (this.dataAirportIcao.get()) {
-        this.loadAirportMap(this.dataAirportIcao.get(), true);
+      } else if (this.requestedAirportIcao) {
+        this.loadAirportMap(this.requestedAirportIcao, true);
       }
     });
 
@@ -612,6 +611,10 @@ export class Oanc<T extends number> extends DisplayComponent<OancProps<T>> {
   }
 
   public unloadAirportMap(performanceModeUnload: boolean = false) {
+    this.opId++;
+    this.dataLoading = false;
+    this.airportLoading.set(false);
+
     if (!performanceModeUnload) {
       this.btvUtils.clearSelection();
     }
@@ -622,6 +625,9 @@ export class Oanc<T extends number> extends DisplayComponent<OancProps<T>> {
 
     this.arpCoordinates.set(null);
     this.data = undefined;
+    this.dataAirportName.set('');
+    this.dataAirportIcao.set('');
+    this.dataAirportIata.set('');
     this.aircraftWithinAirport.set(false);
 
     this.btvUtils.transmitRwyAheadAdvisory(false, '', true);
@@ -633,21 +639,20 @@ export class Oanc<T extends number> extends DisplayComponent<OancProps<T>> {
    * @returns
    */
   public async loadAirportMap(icao: string, performanceModeUnload: boolean = false) {
-    this.dataLoading = true;
-    this.airportLoading.set(true);
+    this.requestedAirportIcao = icao;
+    if (this.oansPerformanceModeHide.get()) {
+      return;
+    }
 
     this.unloadAirportMap(performanceModeUnload);
 
     if (!icao) {
-      this.dataLoading = false;
-      this.airportLoading.set(false);
-
-      this.dataAirportName.set('');
-      this.dataAirportIcao.set('');
-      this.dataAirportIata.set('');
-
       return;
     }
+
+    const opId = this.opId;
+    this.dataLoading = true;
+    this.airportLoading.set(true);
 
     const includeFeatureTypes: FeatureType[] = Object.values(LAYER_SPECIFICATIONS).reduce(
       (acc, it) => [
@@ -670,13 +675,29 @@ export class Oanc<T extends number> extends DisplayComponent<OancProps<T>> {
     includeLayers.push(FeatureTypeString.PaintedCenterline);
     includeLayers.push(FeatureTypeString.RunwayThreshold);
 
-    const data = await this.amdbClient.getAirportData(icao, includeLayers, undefined);
-    const wgs84ArpDat = await this.amdbClient.getAirportData(
-      icao,
-      [FeatureTypeString.AerodromeReferencePoint],
-      undefined,
-      AmdbProjection.Epsg4326,
-    );
+    let data!: AmdbResponse;
+    let wgs84ArpDat!: AmdbResponse;
+    try {
+      data = await this.amdbClient.getAirportData(icao, includeLayers, undefined);
+      wgs84ArpDat = await this.amdbClient.getAirportData(
+        icao,
+        [FeatureTypeString.AerodromeReferencePoint],
+        undefined,
+        AmdbProjection.Epsg4326,
+      );
+    } catch (e) {
+      console.error(`[OANC](loadAirportMap) Failed to fetch airport data for ${icao}: ${e}`);
+      if (opId === this.opId) {
+        this.dataLoading = false;
+        this.airportLoading.set(false);
+      }
+      return;
+    }
+
+    if (opId !== this.opId) {
+      // A newer load or unload superseded this one, discard the result
+      return;
+    }
 
     const features = Object.values(data).reduce((acc, it) => {
       const features = it.features.map((f) => {
@@ -707,6 +728,8 @@ export class Oanc<T extends number> extends DisplayComponent<OancProps<T>> {
 
     if (!wgs84ReferencePoint) {
       console.error('[OANC](loadAirportMap) Invalid airport data - aerodrome reference point not found');
+      this.dataLoading = false;
+      this.airportLoading.set(false);
       return;
     }
 
@@ -718,6 +741,8 @@ export class Oanc<T extends number> extends DisplayComponent<OancProps<T>> {
       console.error(
         '[OANC](loadAirportMap) Invalid airport data - aerodrome reference point does not contain lat/long/scale custom properties',
       );
+      this.dataLoading = false;
+      this.airportLoading.set(false);
       return;
     }
     this.arpCoordinates.set({ lat: refPointLat, long: refPointLong });
