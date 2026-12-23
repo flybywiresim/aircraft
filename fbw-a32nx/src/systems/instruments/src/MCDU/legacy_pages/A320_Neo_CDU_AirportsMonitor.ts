@@ -8,6 +8,7 @@ import { Predictions } from '@fmgc/guidance/vnav/Predictions';
 import { UnitType } from '@microsoft/msfs-sdk';
 import { A320AircraftConfig } from '@fmgc/flightplanning/A320AircraftConfig';
 import { FlightPlanIndex } from '@fmgc/flightplanning/FlightPlanManager';
+import { setNotAllowedSlewKeyActions } from './FmsPageUtils';
 
 interface AirportRow {
   airport?: Airport | NearbyAirportFacility;
@@ -36,6 +37,7 @@ export class CDUAirportsMonitor {
   static ShowPage(mcdu: LegacyFmsPageInterface, frozen = false, showEfob = false, isRefresh = false) {
     mcdu.page.Current = mcdu.page.AirportsMonitor;
     mcdu.clearDisplay();
+    setNotAllowedSlewKeyActions(mcdu);
 
     // regular update due to showing dynamic data on this page
     mcdu.SelfPtr = setTimeout(() => {

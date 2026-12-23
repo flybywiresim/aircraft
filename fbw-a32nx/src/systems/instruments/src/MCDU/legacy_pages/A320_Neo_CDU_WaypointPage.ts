@@ -6,6 +6,7 @@ import { Keypad } from '../legacy/A320_Neo_CDU_Keypad';
 import { CDUPilotsWaypoint } from './A320_Neo_CDU_PilotsWaypoint';
 import { NXSystemMessages } from '../messages/NXSystemMessages';
 import { LegacyFmsPageInterface } from '../legacy/LegacyFmsPageInterface';
+import { setNotAllowedSlewKeyActions } from './FmsPageUtils';
 
 /*
     Displays blank waypoint field, when waypoint inputted, LAT, LONG will show.
@@ -15,6 +16,7 @@ import { LegacyFmsPageInterface } from '../legacy/LegacyFmsPageInterface';
 export class CDUWaypointPage {
   static ShowPage(mcdu: LegacyFmsPageInterface, waypoint = undefined) {
     mcdu.clearDisplay();
+    setNotAllowedSlewKeyActions(mcdu);
     mcdu.page.Current = mcdu.page.WaypointPage;
     mcdu.returnPageCallback = () => {
       CDUWaypointPage.ShowPage(mcdu);

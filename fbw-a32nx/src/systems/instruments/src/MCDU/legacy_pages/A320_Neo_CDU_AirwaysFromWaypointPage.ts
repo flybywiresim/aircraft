@@ -11,6 +11,7 @@ import { FlightPlanIndex } from '@fmgc/flightplanning/FlightPlanManager';
 import { WaypointEntryUtils } from '@fmgc/flightplanning/WaypointEntryUtils';
 import { BaseFlightPlan } from '@fmgc/flightplanning/plans/BaseFlightPlan';
 import { isDiscontinuity } from '@fmgc/flightplanning/legs/FlightPlanLeg';
+import { setNotAllowedSlewKeyActions } from './FmsPageUtils';
 
 export class A320_Neo_CDU_AirwaysFromWaypointPage {
   static async ShowPage(
@@ -23,6 +24,7 @@ export class A320_Neo_CDU_AirwaysFromWaypointPage {
     planIndexToEdit = forPlan,
   ) {
     mcdu.clearDisplay();
+    setNotAllowedSlewKeyActions(mcdu);
     mcdu.page.Current = mcdu.page.AirwaysFromWaypointPage;
 
     const targetPlan = inAlternate ? mcdu.getAlternateFlightPlan(forPlan) : mcdu.getFlightPlan(forPlan);

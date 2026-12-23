@@ -8,10 +8,12 @@ import { FmgcFlightPhase } from '@shared/flightphase';
 import { Keypad } from '../legacy/A320_Neo_CDU_Keypad';
 import { LegacyFmsPageInterface } from '../legacy/LegacyFmsPageInterface';
 import { MmrRadioTuningStatus } from '@fmgc/navigation/NavaidTuner';
+import { setNotAllowedSlewKeyActions } from './FmsPageUtils';
 
 export class CDUNavRadioPage {
   static ShowPage(mcdu: LegacyFmsPageInterface) {
     mcdu.clearDisplay();
+    setNotAllowedSlewKeyActions(mcdu);
     mcdu.page.Current = mcdu.page.NavRadioPage;
     mcdu.activeSystem = 'FMGC';
     mcdu.pageRedrawCallback = () => {

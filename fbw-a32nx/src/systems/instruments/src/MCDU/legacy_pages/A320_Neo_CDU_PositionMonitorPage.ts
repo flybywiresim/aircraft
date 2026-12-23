@@ -1,10 +1,12 @@
 import { LegacyFmsPageInterface } from '../legacy/LegacyFmsPageInterface';
 import { CDUPosFrozen } from './A320_Neo_CDU_PositionFrozen';
 import { CDUSelectedNavaids } from './A320_Neo_CDU_SelectedNavaids';
+import { setNotAllowedSlewKeyActions } from './FmsPageUtils';
 
 export class CDUPositionMonitorPage {
   static ShowPage(mcdu: LegacyFmsPageInterface) {
     mcdu.clearDisplay();
+    setNotAllowedSlewKeyActions(mcdu);
     mcdu.page.Current = mcdu.page.PositionMonitorPage;
 
     let currPos = new LatLong(

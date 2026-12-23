@@ -9,6 +9,7 @@ import { CDUDataIndexPage } from './A320_Neo_CDU_DataIndexPage';
 import { NXSystemMessages } from '../messages/NXSystemMessages';
 import { Keypad } from '../legacy/A320_Neo_CDU_Keypad';
 import { LegacyFmsPageInterface } from '../legacy/LegacyFmsPageInterface';
+import { setNotAllowedSlewKeyActions } from './FmsPageUtils';
 
 export class CDUPilotsWaypoint {
   static ShowPage(mcdu: LegacyFmsPageInterface, index = 0, confirmDeleteAll = false) {
@@ -21,6 +22,7 @@ export class CDUPilotsWaypoint {
     const number = mcdu.dataManager.storedWaypointNumber(index);
 
     mcdu.clearDisplay();
+    setNotAllowedSlewKeyActions(mcdu);
     mcdu.page.Current = mcdu.page.PilotsWaypoint;
 
     const template = [

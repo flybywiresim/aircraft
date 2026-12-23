@@ -5,6 +5,7 @@ import { LegacyFmsPageInterface } from '../legacy/LegacyFmsPageInterface';
 import { SimVarValueType } from '@microsoft/msfs-sdk';
 import { Coordinates } from '@fmgc/flightplanning/data/geo';
 import { FmsFormatters } from '../legacy/FmsFormatters';
+import { setNotAllowedSlewKeyActions } from './FmsPageUtils';
 
 export class CDUIRSStatus {
   private static frozen = false;
@@ -123,6 +124,7 @@ export class CDUIRSStatus {
   static ShowPage(mcdu: LegacyFmsPageInterface, index: 1 | 2 | 3, frozenTime?: string): void {
     if (!this.frozen) {
       mcdu.clearDisplay();
+      setNotAllowedSlewKeyActions(mcdu);
       this.populateIrData(index);
       // TODO hookup GPIRS to calculated position from FM when implemented
       this.gpirsCoordinates.lat = SimVar.GetSimVarValue('GPS POSITION LAT', 'degree latitude');

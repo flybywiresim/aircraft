@@ -8,6 +8,7 @@ import { VerticalWaypointPrediction } from '@fmgc/guidance/vnav/profile/NavGeome
 import { FmsFormatters } from '../legacy/FmsFormatters';
 import { FlightPlanIndex } from '@fmgc/flightplanning/FlightPlanManager';
 import { FlightPlanLeg } from '@fmgc/flightplanning/legs/FlightPlanLeg';
+import { setNotAllowedSlewKeyActions } from './FmsPageUtils';
 
 export class CduRtaPage {
   static readonly returnColumn = new Column(0, '<RETURN');
@@ -20,6 +21,7 @@ export class CduRtaPage {
     forplan: FlightPlanIndex,
   ): void {
     mcdu.clearDisplay();
+    setNotAllowedSlewKeyActions(mcdu);
     mcdu.page.Current = mcdu.page.RTAPage;
     const isPreFlight = mcdu.flightPhaseManager.phase === FmgcFlightPhase.Preflight;
     const flightplan = mcdu.flightPlanService.get(forplan);

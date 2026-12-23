@@ -13,6 +13,7 @@ import {
 import { NXSystemMessages } from '../messages/NXSystemMessages';
 import { CDUPilotsWaypoint } from './A320_Neo_CDU_PilotsWaypoint';
 import { LegacyFmsPageInterface } from '../legacy/LegacyFmsPageInterface';
+import { setNotAllowedSlewKeyActions } from './FmsPageUtils';
 
 export class CDUNavaidPage {
   /**
@@ -22,6 +23,7 @@ export class CDUNavaidPage {
    */
   static ShowPage(mcdu: LegacyFmsPageInterface, facility?: VhfNavaid | NdbNavaid | IlsNavaid, returnPage?) {
     mcdu.clearDisplay();
+    setNotAllowedSlewKeyActions(mcdu);
     mcdu.page.Current = mcdu.page.NavaidPage;
     mcdu.returnPageCallback = () => {
       CDUNavaidPage.ShowPage(mcdu);

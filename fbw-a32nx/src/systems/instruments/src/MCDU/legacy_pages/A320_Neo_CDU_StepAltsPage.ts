@@ -9,12 +9,14 @@ import { LegacyFmsPageInterface } from '../legacy/LegacyFmsPageInterface';
 import { FlightPlanIndex } from '@fmgc/flightplanning/FlightPlanManager';
 import { FlightPlanLeg } from '@fmgc/flightplanning/legs/FlightPlanLeg';
 import { VerticalWaypointPrediction } from '@fmgc/guidance/vnav/profile/NavGeometryProfile';
+import { setNotAllowedSlewKeyActions } from './FmsPageUtils';
 
 export class CDUStepAltsPage {
   static Return() {}
 
   static ShowPage(mcdu: LegacyFmsPageInterface, forPlan: FlightPlanIndex) {
     mcdu.pageUpdate = () => {};
+    setNotAllowedSlewKeyActions(mcdu);
 
     mcdu.page.Current = mcdu.page.StepAltsPage;
     mcdu.SelfPtr = setTimeout(() => {

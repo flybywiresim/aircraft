@@ -2,10 +2,12 @@
 import { LegacyFmsPageInterface } from '../legacy/LegacyFmsPageInterface';
 import { CDUPositionMonitorPage } from './A320_Neo_CDU_PositionMonitorPage';
 import { CDUSelectedNavaids } from './A320_Neo_CDU_SelectedNavaids';
+import { setNotAllowedSlewKeyActions } from './FmsPageUtils';
 
 export class CDUPosFrozen {
   static ShowPage(mcdu: LegacyFmsPageInterface, currPos) {
     mcdu.clearDisplay();
+    setNotAllowedSlewKeyActions(mcdu);
     mcdu.page.Current = mcdu.page.PosFrozen;
     const UTC_SECONDS = Math.floor(SimVar.GetGlobalVarValue('ZULU TIME', 'seconds'));
     const hours = Math.floor(UTC_SECONDS / 3600) || 0;

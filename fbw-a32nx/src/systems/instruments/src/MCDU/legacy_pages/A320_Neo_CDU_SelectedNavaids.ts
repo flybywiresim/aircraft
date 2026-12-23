@@ -9,6 +9,7 @@ import { SelectedNavaid, SelectedNavaidMode, SelectedNavaidType } from '@fmgc/na
 import { CDUPositionMonitorPage } from './A320_Neo_CDU_PositionMonitorPage';
 import { Keypad } from '../legacy/A320_Neo_CDU_Keypad';
 import { LegacyFmsPageInterface } from '../legacy/LegacyFmsPageInterface';
+import { setNotAllowedSlewKeyActions } from './FmsPageUtils';
 
 const NAVAID_TYPE_STRINGS = Object.freeze({
   [SelectedNavaidType.None]: '',
@@ -31,6 +32,7 @@ const NAVAID_MODE_STRINGS = Object.freeze({
 export class CDUSelectedNavaids {
   static ShowPage(mcdu: LegacyFmsPageInterface) {
     mcdu.clearDisplay();
+    setNotAllowedSlewKeyActions(mcdu);
     mcdu.page.Current = mcdu.page.SelectedNavaids;
     mcdu.returnPageCallback = () => CDUSelectedNavaids.ShowPage(mcdu);
     mcdu.pageRedrawCallback = () => CDUSelectedNavaids.ShowPage(mcdu);

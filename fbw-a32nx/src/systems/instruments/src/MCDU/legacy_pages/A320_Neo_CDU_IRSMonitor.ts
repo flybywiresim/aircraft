@@ -4,6 +4,7 @@ import { CDUIRSStatus } from './A320_Neo_CDU_IRSStatus';
 import { LegacyFmsPageInterface } from '../legacy/LegacyFmsPageInterface';
 import { Arinc429Register, RegisteredSimVar } from '@flybywiresim/fbw-sdk';
 import { SimVarValueType } from '@microsoft/msfs-sdk';
+import { setNotAllowedSlewKeyActions } from './FmsPageUtils';
 
 export class CDUIRSMonitor {
   private static ir1MaintenanceWordVar = RegisteredSimVar.create('L:A32NX_ADIRS_IR_1_MAINT_WORD', SimVarValueType.Enum);
@@ -15,6 +16,7 @@ export class CDUIRSMonitor {
 
   static ShowPage(mcdu: LegacyFmsPageInterface) {
     mcdu.clearDisplay();
+    setNotAllowedSlewKeyActions(mcdu);
     mcdu.page.Current = mcdu.page.IRSMonitor;
 
     this.populateAdiruMaintenanceWords();

@@ -23,6 +23,7 @@ import { ProfilePhase } from '@fmgc/guidance/vnav/profile/NavGeometryProfile';
 import { isLeg } from '@fmgc/flightplanning/legs/FlightPlanLeg';
 import { FlightPlan } from '@fmgc/flightplanning/plans/FlightPlan';
 import { MAXIMUM_CERTIFIED_ALTITUDE } from '@shared/A32NXPerformanceConstants';
+import { setNotAllowedSlewKeyActions } from './FmsPageUtils';
 
 export class CDUWindPage {
   static readonly WindCache: PropagatedWindEntry[] = [];
@@ -55,6 +56,7 @@ export class CDUWindPage {
 
   static ShowCLBPage(mcdu: LegacyFmsPageInterface, forPlan: FlightPlanIndex) {
     mcdu.clearDisplay();
+    setNotAllowedSlewKeyActions(mcdu);
     mcdu.page.Current = mcdu.page.ClimbWind;
 
     // Auto refresh the page to switch to the next page if we sequenced out of the climb phase while the page was open
@@ -230,6 +232,7 @@ export class CDUWindPage {
 
   static async ShowCRZPage(mcdu: LegacyFmsPageInterface, forPlan: FlightPlanIndex, fpIndex: number) {
     mcdu.clearDisplay();
+    setNotAllowedSlewKeyActions(mcdu);
     mcdu.page.Current = mcdu.page.CruiseWind;
 
     // Auto refresh the page to switch to the next page if we sequenced out of the crusie phase while the page was open
@@ -460,6 +463,7 @@ export class CDUWindPage {
 
   static ShowDESPage(mcdu: LegacyFmsPageInterface, forPlan: FlightPlanIndex, page: number = 0) {
     mcdu.clearDisplay();
+    setNotAllowedSlewKeyActions(mcdu);
     mcdu.page.Current = mcdu.page.DescentWind;
 
     mcdu.SelfPtr = setTimeout(() => {
@@ -734,6 +738,7 @@ export class CDUWindPage {
 
   static async ShowHistoryPage(mcdu: LegacyFmsPageInterface, forPlan: FlightPlanIndex) {
     mcdu.clearDisplay();
+    setNotAllowedSlewKeyActions(mcdu);
     mcdu.page.Current = mcdu.page.HistoryWind;
 
     mcdu.SelfPtr = setTimeout(() => {
