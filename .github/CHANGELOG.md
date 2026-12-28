@@ -128,6 +128,9 @@ Always start an item with "1."; GitHub will number the rendered list automatical
 1. [FG] Enable selection of the LOC only mode when all RAs are failed - @lukecologne (luke)
 1. [A380X/FCTL] Add the Backup Control Module - @lukecologne (luke)
 1. [A380X/FMS] Fixed cruise preselected speed not updating during climb phase - @BravoMike99 (bruno_pt99)
+1. [ADIRS] Add computerized ADIRS simulation - @lukecologne (luke)
+1. [ADIRS] Add basic simulation of air data sensors - @lukecologne (luke)
+1. [ADIRS] Add simulation of ADIRS power supplies - @lukecologne (luke)
 
 ## 2024.1.0
 
