@@ -2114,7 +2114,13 @@ mod ir {
             test_bed.assert_ir_attitude_data_available(false);
             test_bed.assert_ir_heading_data_available(false);
 
-            assert!(test_bed.ir_fault_light_illuminated());
+            // Check if the FAULT output is flashing
+            let fault_illuminated_1 = test_bed.ir_fault_light_illuminated();
+            test_bed.run_with_delta(Duration::from_secs(1));
+            test_bed.run_with_delta(Duration::from_millis(1));
+            let fault_illuminated_2 = test_bed.ir_fault_light_illuminated();
+
+            assert!(fault_illuminated_1 != fault_illuminated_2);
         }
     );
 
