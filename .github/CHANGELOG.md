@@ -124,6 +124,8 @@ Always start an item with "1."; GitHub will number the rendered list automatical
 1. [A32NX/FCTL] Added new FCDC outputs and moved F/CTL SD page to use FCDC data - @lukecologne (luke)
 1. [A32NX/FCTL] Improvements to the PFD lower area spoiler and THS indications - @lukecologne (luke)
 1. [ND] Added dashes for GS or TAS on ND when word is NCD - @eagle941 (pythonist)
+1. [A32NX/HYD] Prevent pedal inputs below the takeover threshold from overriding engaged autobrake - @Eagle941 (Joe)
+1. [A32NX/HYD] Update brake pressure response to pedal travel. Normal braking starts near 18% and alternate braking near 22%. Both reach full pressure near 89% with anti-skid on - @Eagle941 (Joe)
 
 ## 2024.1.0
 

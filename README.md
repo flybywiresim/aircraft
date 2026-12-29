@@ -20,21 +20,22 @@ The following aircraft configurations are currently simulated or targeted:
 
 ### A320-200N (LEAP)
 
- ```
- Model       A320-251N
- Engine      CFM LEAP 1A-26
- APU         APS3200
- FMS         Honeywell Release H4
- FWC Std.    H2F13
- EFIS        EIS2 S18
- LGCIU Std.  4D
- RA          Honeywell ALA-52B
- TAWS        Honeywell EGPWS
- ACAS        Honeywell TPA-100B
- ATC         Honeywell TRA-100B
- MMR         Honeywell iMMR
- WXR         Honeywell RDR-4000
- ```
+```
+Model       A320-251N
+Engine      CFM LEAP 1A-26
+APU         APS3200
+FMS         Honeywell Release H4
+FWC Std.    H2F13
+EFIS        EIS2 S18
+BSCU Std.   L4.11
+LGCIU Std.  4D
+RA          Honeywell ALA-52B
+TAWS        Honeywell EGPWS
+ACAS        Honeywell TPA-100B
+ATC         Honeywell TRA-100B
+MMR         Honeywell iMMR
+WXR         Honeywell RDR-4000
+```
 
 ### A380-800 (Trent 900)
 
@@ -120,6 +121,6 @@ Microsoft Flight Simulator © Microsoft Corporation. The FlyByWire Simulations A
 
 The contents of distribution packages built from the sources in this repository are therefore licensed as follows:
 
-- in the case of original source code from FBW or compiled artifacts generated from it, under GPLv3.
-- in the case of original 3D assets from FBW, under CC BY-NC 4.0.
-- in the case of assets covered by the "Game Content Usage Rules", under the license granted by those rules.
+-   in the case of original source code from FBW or compiled artifacts generated from it, under GPLv3.
+-   in the case of original 3D assets from FBW, under CC BY-NC 4.0.
+-   in the case of assets covered by the "Game Content Usage Rules", under the license granted by those rules.

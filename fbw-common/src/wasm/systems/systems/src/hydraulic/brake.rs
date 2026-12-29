@@ -1,5 +1,8 @@
 use crate::{
-    shared::{ConsumePower, ControllerSignal, ElectricalBusType, ElectricalBuses},
+    shared::{
+        interpolation_with_extrapolation, ConsumePower, ControllerSignal, ElectricalBusType,
+        ElectricalBuses,
+    },
     simulation::{
         InitContext, Read, SimulationElement, SimulationElementVisitor, SimulatorReader,
         SimulatorWriter, UpdateContext, VariableIdentifier, Write,
@@ -11,17 +14,42 @@ use uom::si::{
     area::square_meter,
     energy::joule,
     f64::{
-        AngularVelocity, Area, Energy, HeatCapacity, Length, Mass, Power, Pressure,
+        AngularVelocity, Area, Energy, HeatCapacity, Length, Mass, Power, Pressure, Ratio,
         SpecificHeatCapacity, TemperatureInterval, ThermodynamicTemperature,
     },
     length::meter,
     mass_density::kilogram_per_cubic_meter,
     power::watt,
+    ratio::ratio,
     specific_heat_capacity::joule_per_kilogram_kelvin,
     temperature_interval::kelvin,
     thermodynamic_temperature::{self, degree_celsius},
     velocity::meter_per_second,
 };
+
+/// Maps pedal travel to brake pressure demand using at least two increasing pedal breakpoints.
+/// Outside the table, the first or last segment is extended linearly, so the resulting
+/// pressure ratio can fall below zero or exceed one.
+pub struct BrakePedalToPressureRatio<const N: usize> {
+    pedal_breakpoints: [f64; N],
+    pressure_ratios: [f64; N],
+}
+impl<const N: usize> BrakePedalToPressureRatio<N> {
+    pub fn new(pedal_breakpoints: [f64; N], pressure_ratios: [f64; N]) -> Self {
+        Self {
+            pedal_breakpoints,
+            pressure_ratios,
+        }
+    }
+
+    pub fn pressure_ratio_from_pedal_input(&self, pedal_input: Ratio) -> Ratio {
+        Ratio::new::<ratio>(interpolation_with_extrapolation(
+            &self.pedal_breakpoints,
+            &self.pressure_ratios,
+            pedal_input.get::<ratio>(),
+        ))
+    }
+}
 
 pub struct BrakeAssembly<const N: usize> {
     wheel_speed_id: VariableIdentifier,
@@ -435,6 +463,41 @@ mod tests {
         pressure::{pascal, psi},
         thermodynamic_temperature::degree_celsius,
     };
+
+    #[test]
+    fn brake_pedal_pressure_ratio_interpolates_and_extrapolates_end_segments() {
+        let curve = BrakePedalToPressureRatio::new([0.25, 0.5, 0.75], [0., 0.25, 0.75]);
+
+        for (travel, expected) in [
+            (0., -0.25),
+            (0.25, 0.),
+            (0.375, 0.125),
+            (0.5, 0.25),
+            (0.625, 0.5),
+            (0.75, 0.75),
+            (1., 1.25),
+        ] {
+            assert_eq!(
+                curve.pressure_ratio_from_pedal_input(Ratio::new::<ratio>(travel)),
+                Ratio::new::<ratio>(expected),
+                "Pedal travel: {travel}"
+            );
+        }
+    }
+
+    #[test]
+    fn two_point_brake_curve_extrapolates_the_same_slope_at_both_ends() {
+        let curve = BrakePedalToPressureRatio::new([0.25, 0.75], [0.375, 0.625]);
+
+        assert_eq!(
+            curve.pressure_ratio_from_pedal_input(Ratio::new::<ratio>(0.)),
+            Ratio::new::<ratio>(0.25),
+        );
+        assert_eq!(
+            curve.pressure_ratio_from_pedal_input(Ratio::new::<ratio>(1.)),
+            Ratio::new::<ratio>(0.75),
+        );
+    }
 
     #[test]
     fn test_brake_initialization() {
