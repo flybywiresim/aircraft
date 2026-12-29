@@ -138,6 +138,8 @@ bool FlyByWireInterface::update(double sampleTime) {
     result &= updateSec(calculatedSampleTime, i);
   }
 
+  result &= updateBcm(calculatedSampleTime);
+
   for (int i = 0; i < 2; i++) {
     result &= updateFcdc(calculatedSampleTime, i);
   }
@@ -146,7 +148,7 @@ bool FlyByWireInterface::update(double sampleTime) {
     result &= updateFadec(calculatedSampleTime, i);
   }
 
-  result &= updateServoSolenoidStatus();
+  result &= updateServoSolenoidStatus(calculatedSampleTime);
 
   // update recording data
   result &= updateBaseData(calculatedSampleTime);
@@ -222,7 +224,7 @@ void FlyByWireInterface::loadConfiguration() {
   // --------------------------------------------------------------------------
   // load values - autothrust
   autothrustThrustLimitReversePercentageToga =
-      INITypeConversion::getDouble(iniStructure, "AUTOTHRUST", "THRUST_LIMIT_REVERSE_PERCENTAGE_TOGA", 0.813);
+      INITypeConversion::getDouble(iniStructure, "AUTOTHRUST", "THRUST_LIMIT_REVERSE_PERCENTAGE_TOGA", -0.813);
 
   // print configuration into console
   std::printf("WASM: AUTOTHRUST : THRUST_LIMIT_REVERSE_PERCENTAGE_TOGA    = %g\n", autothrustThrustLimitReversePercentageToga);
@@ -366,6 +368,7 @@ void FlyByWireInterface::setupLocalVariables() {
   idFmsSpeedMarginVisible = std::make_unique<LocalVariable>("A32NX_PFD_SHOW_SPEED_MARGINS");
   idFmsTowerHeadwindComponent = std::make_unique<LocalVariable>("A380X_FM_APPROACH_HEADWIND_COMPONENT");
   idFmsFlap3ApproachSelected = std::make_unique<LocalVariable>("A380X_FM_LANDING_CONF3");
+  idFmsMachModeRequested = std::make_unique<LocalVariable>("A32NX_FM_MACH_MODE_REQUESTED");
 
   idFmLateralPlanAvail = std::make_unique<LocalVariable>("A32NX_FM_LATERAL_FLIGHTPLAN_AVAIL");
   idFmCrossTrackError = std::make_unique<LocalVariable>("A32NX_FG_CROSS_TRACK_ERROR");
@@ -533,6 +536,14 @@ void FlyByWireInterface::setupLocalVariables() {
     idFcdcDiscreteWord3[i] = std::make_unique<LocalVariable>("A32NX_FCDC_" + idString + "_DISCRETE_WORD_3");
     idFcdcDiscreteWord4[i] = std::make_unique<LocalVariable>("A32NX_FCDC_" + idString + "_DISCRETE_WORD_4");
     idFcdcDiscreteWord5[i] = std::make_unique<LocalVariable>("A32NX_FCDC_" + idString + "_DISCRETE_WORD_5");
+    idFcdcDiscreteWord6[i] = std::make_unique<LocalVariable>("A32NX_FCDC_" + idString + "_DISCRETE_WORD_6");
+    idFcdcDiscreteWord7[i] = std::make_unique<LocalVariable>("A32NX_FCDC_" + idString + "_DISCRETE_WORD_7");
+    idFcdcDiscreteWord8[i] = std::make_unique<LocalVariable>("A32NX_FCDC_" + idString + "_DISCRETE_WORD_8");
+    idFcdcDiscreteWord9[i] = std::make_unique<LocalVariable>("A32NX_FCDC_" + idString + "_DISCRETE_WORD_9");
+    idFcdcDiscreteWord10[i] = std::make_unique<LocalVariable>("A32NX_FCDC_" + idString + "_DISCRETE_WORD_10");
+    idFcdcDiscreteWord11[i] = std::make_unique<LocalVariable>("A32NX_FCDC_" + idString + "_DISCRETE_WORD_11");
+    idFcdcDiscreteWord12[i] = std::make_unique<LocalVariable>("A32NX_FCDC_" + idString + "_DISCRETE_WORD_12");
+
     idFcdcFgDiscreteWord1[i] = std::make_unique<LocalVariable>("A32NX_FCDC_" + idString + "_FG_DISCRETE_WORD_1");
     idFcdcFgDiscreteWord2[i] = std::make_unique<LocalVariable>("A32NX_FCDC_" + idString + "_FG_DISCRETE_WORD_2");
     idFcdcFgDiscreteWord3[i] = std::make_unique<LocalVariable>("A32NX_FCDC_" + idString + "_FG_DISCRETE_WORD_3");
@@ -542,21 +553,39 @@ void FlyByWireInterface::setupLocalVariables() {
     idFcdcCaptPitchCommand[i] = std::make_unique<LocalVariable>("A32NX_FCDC_" + idString + "_CAPT_PITCH_COMMAND");
     idFcdcFoPitchCommand[i] = std::make_unique<LocalVariable>("A32NX_FCDC_" + idString + "_FO_PITCH_COMMAND");
     idFcdcRudderPedalPos[i] = std::make_unique<LocalVariable>("A32NX_FCDC_" + idString + "_RUDDER_PEDAL_POS");
-    idFcdcAileronLeftPos[i] = std::make_unique<LocalVariable>("A32NX_FCDC_" + idString + "_AILERON_LEFT_POS");
-    idFcdcElevatorLeftPos[i] = std::make_unique<LocalVariable>("A32NX_FCDC_" + idString + "_ELEVATOR_LEFT_POS");
-    idFcdcAileronRightPos[i] = std::make_unique<LocalVariable>("A32NX_FCDC_" + idString + "_AILERON_RIGHT_POS");
-    idFcdcElevatorRightPos[i] = std::make_unique<LocalVariable>("A32NX_FCDC_" + idString + "_ELEVATOR_RIGHT_POS");
+    idFcdcAileronLeftInnerPos[i] = std::make_unique<LocalVariable>("A32NX_FCDC_" + idString + "_AILERON_LEFT_INNER_POS");
+    idFcdcAileronLeftMiddlePos[i] = std::make_unique<LocalVariable>("A32NX_FCDC_" + idString + "_AILERON_LEFT_MIDDLE_POS");
+    idFcdcAileronLeftOuterPos[i] = std::make_unique<LocalVariable>("A32NX_FCDC_" + idString + "_AILERON_LEFT_OUTER_POS");
+    idFcdcAileronRightInnerPos[i] = std::make_unique<LocalVariable>("A32NX_FCDC_" + idString + "_AILERON_RIGHT_INNER_POS");
+    idFcdcAileronRightMiddlePos[i] = std::make_unique<LocalVariable>("A32NX_FCDC_" + idString + "_AILERON_RIGHT_MIDDLE_POS");
+    idFcdcAileronRightOuterPos[i] = std::make_unique<LocalVariable>("A32NX_FCDC_" + idString + "_AILERON_RIGHT_OUTER_POS");
+    idFcdcAileronNeutralPos[i] = std::make_unique<LocalVariable>("A32NX_FCDC_" + idString + "_AILERON_NEUTRAL_POS");
+    idFcdcElevatorLeftInnerPos[i] = std::make_unique<LocalVariable>("A32NX_FCDC_" + idString + "_ELEVATOR_LEFT_INNER_POS");
+    idFcdcElevatorLeftOuterPos[i] = std::make_unique<LocalVariable>("A32NX_FCDC_" + idString + "_ELEVATOR_LEFT_OUTER_POS");
+    idFcdcElevatorRightInnerPos[i] = std::make_unique<LocalVariable>("A32NX_FCDC_" + idString + "_ELEVATOR_RIGHT_INNER_POS");
+    idFcdcElevatorRightOuterPos[i] = std::make_unique<LocalVariable>("A32NX_FCDC_" + idString + "_ELEVATOR_RIGHT_OUTER_POS");
     idFcdcElevatorTrimPos[i] = std::make_unique<LocalVariable>("A32NX_FCDC_" + idString + "_ELEVATOR_TRIM_POS");
+    idFcdcRudderUpperPos[i] = std::make_unique<LocalVariable>("A32NX_FCDC_" + idString + "_RUDDER_UPPER_POS");
+    idFcdcRudderLowerPos[i] = std::make_unique<LocalVariable>("A32NX_FCDC_" + idString + "_RUDDER_LOWER_POS");
+    idFcdcRudderUpperMaxTravel[i] = std::make_unique<LocalVariable>("A32NX_FCDC_" + idString + "_RUDDER_UPPER_MAX_TRAVEL");
+    idFcdcRudderLowerMaxTravel[i] = std::make_unique<LocalVariable>("A32NX_FCDC_" + idString + "_RUDDER_LOWER_MAX_TRAVEL");
+    idFcdcRudderTrimPos[i] = std::make_unique<LocalVariable>("A32NX_FCDC_" + idString + "_RUDDER_TRIM_POS");
     idFcdcSpoilerLeft1Pos[i] = std::make_unique<LocalVariable>("A32NX_FCDC_" + idString + "_SPOILER_LEFT_1_POS");
     idFcdcSpoilerLeft2Pos[i] = std::make_unique<LocalVariable>("A32NX_FCDC_" + idString + "_SPOILER_LEFT_2_POS");
     idFcdcSpoilerLeft3Pos[i] = std::make_unique<LocalVariable>("A32NX_FCDC_" + idString + "_SPOILER_LEFT_3_POS");
     idFcdcSpoilerLeft4Pos[i] = std::make_unique<LocalVariable>("A32NX_FCDC_" + idString + "_SPOILER_LEFT_4_POS");
     idFcdcSpoilerLeft5Pos[i] = std::make_unique<LocalVariable>("A32NX_FCDC_" + idString + "_SPOILER_LEFT_5_POS");
+    idFcdcSpoilerLeft6Pos[i] = std::make_unique<LocalVariable>("A32NX_FCDC_" + idString + "_SPOILER_LEFT_6_POS");
+    idFcdcSpoilerLeft7Pos[i] = std::make_unique<LocalVariable>("A32NX_FCDC_" + idString + "_SPOILER_LEFT_7_POS");
+    idFcdcSpoilerLeft8Pos[i] = std::make_unique<LocalVariable>("A32NX_FCDC_" + idString + "_SPOILER_LEFT_8_POS");
     idFcdcSpoilerRight1Pos[i] = std::make_unique<LocalVariable>("A32NX_FCDC_" + idString + "_SPOILER_RIGHT_1_POS");
     idFcdcSpoilerRight2Pos[i] = std::make_unique<LocalVariable>("A32NX_FCDC_" + idString + "_SPOILER_RIGHT_2_POS");
     idFcdcSpoilerRight3Pos[i] = std::make_unique<LocalVariable>("A32NX_FCDC_" + idString + "_SPOILER_RIGHT_3_POS");
     idFcdcSpoilerRight4Pos[i] = std::make_unique<LocalVariable>("A32NX_FCDC_" + idString + "_SPOILER_RIGHT_4_POS");
     idFcdcSpoilerRight5Pos[i] = std::make_unique<LocalVariable>("A32NX_FCDC_" + idString + "_SPOILER_RIGHT_5_POS");
+    idFcdcSpoilerRight6Pos[i] = std::make_unique<LocalVariable>("A32NX_FCDC_" + idString + "_SPOILER_RIGHT_6_POS");
+    idFcdcSpoilerRight7Pos[i] = std::make_unique<LocalVariable>("A32NX_FCDC_" + idString + "_SPOILER_RIGHT_7_POS");
+    idFcdcSpoilerRight8Pos[i] = std::make_unique<LocalVariable>("A32NX_FCDC_" + idString + "_SPOILER_RIGHT_8_POS");
 
     idFcdcPriorityCaptGreen[i] = std::make_unique<LocalVariable>("A32NX_FCDC_" + idString + "_PRIORITY_LIGHT_CAPT_GREEN_ON");
     idFcdcPriorityCaptRed[i] = std::make_unique<LocalVariable>("A32NX_FCDC_" + idString + "_PRIORITY_LIGHT_CAPT_RED_ON");
@@ -574,6 +603,10 @@ void FlyByWireInterface::setupLocalVariables() {
     idPrimApEngaged[i] = std::make_unique<LocalVariable>("A32NX_PRIM_" + idString + "_AP_ENGAGED");
 
     idPrimFctlLawStatusWord[i] = std::make_unique<LocalVariable>("A32NX_PRIM_" + idString + "_FCTL_LAW_STATUS_WORD");
+    idPrimDiscreteStatusWord1[i] = std::make_unique<LocalVariable>("A32NX_PRIM_" + idString + "_DISCRETE_STATUS_WORD_1");
+    idPrimThsPosition[i] = std::make_unique<LocalVariable>("A32NX_PRIM_" + idString + "_THS_POSITION");
+    idPrimSpeedBrakeCommand[i] = std::make_unique<LocalVariable>("A32NX_PRIM_" + idString + "_SPD_BRK_COMMAND");
+    idPrimGroundSpoilerCommand[i] = std::make_unique<LocalVariable>("A32NX_PRIM_" + idString + "_GND_SPLR_COMMAND");
 
     idPrimGammaA[i] = std::make_unique<LocalVariable>("A32NX_PRIM_" + idString + "_GAMMA_A");
     idPrimGammaT[i] = std::make_unique<LocalVariable>("A32NX_PRIM_" + idString + "_GAMMA_T");
@@ -760,7 +793,10 @@ void FlyByWireInterface::setupLocalVariables() {
   idElecDcEhaBusPowered = std::make_unique<LocalVariable>("A32NX_ELEC_247PP_BUS_IS_POWERED");
   idElecDc1BusPowered = std::make_unique<LocalVariable>("A32NX_ELEC_DC_1_BUS_IS_POWERED");
   idElecDc2BusPowered = std::make_unique<LocalVariable>("A32NX_ELEC_DC_2_BUS_IS_POWERED");
+  idElecAcEssBusPowered = std::make_unique<LocalVariable>("A32NX_ELEC_AC_ESS_SHED_BUS_IS_POWERED");
+  idElecAc1BusPowered = std::make_unique<LocalVariable>("A32NX_ELEC_AC_1_BUS_IS_POWERED");
   idElecAc2BusPowered = std::make_unique<LocalVariable>("A32NX_ELEC_AC_2_BUS_IS_POWERED");
+  idElecAcEhaBusPowered = std::make_unique<LocalVariable>("A32NX_ELEC_247XP_BUS_IS_POWERED");
   idRatContactorClosed = std::make_unique<LocalVariable>("A32NX_ELEC_CONTACTOR_5XE_IS_CLOSED");
   idRatPosition = std::make_unique<LocalVariable>("A32NX_RAT_STOW_POSITION");
 
@@ -1684,8 +1720,7 @@ bool FlyByWireInterface::updatePrim(double sampleTime, int primIndex) {
   modelInputs.in.adcn_inputs.fms.preset_spd_kts = idFmsPresetSpeed->get();
   modelInputs.in.adcn_inputs.fms.preset_mach = idFmsPresetMach->get();
   modelInputs.in.adcn_inputs.fms.preset_spd_mach_activate = simInputAutopilot.preset_spd_activate;
-  modelInputs.in.adcn_inputs.fms.fms_spd_mode_activate = simInputAutopilot.spd_mode_activate;
-  modelInputs.in.adcn_inputs.fms.fms_mach_mode_activate = simInputAutopilot.mach_mode_activate;
+  modelInputs.in.adcn_inputs.fms.fms_mach_mode_active = idFmsMachModeRequested->get();
   modelInputs.in.adcn_inputs.fms.flex_temp_deg_c = idFmgcFlexTemperature->get();
   modelInputs.in.adcn_inputs.fms.acceleration_alt_ft = fmAccelerationAltitude->valueOr(0);
   modelInputs.in.adcn_inputs.fms.thrust_reduction_alt_ft = fmThrustReductionAltitude->valueOr(0);
@@ -1726,6 +1761,10 @@ bool FlyByWireInterface::updatePrim(double sampleTime, int primIndex) {
   idPrimApEngaged[primIndex]->set(primsDiscreteOutputs[primIndex].ap_engaged);
 
   idPrimFctlLawStatusWord[primIndex]->set(Arinc429Utils::toSimVar(primsBusOutputs[primIndex].fctl.fctl_law_status_word));
+  idPrimDiscreteStatusWord1[primIndex]->set(Arinc429Utils::toSimVar(primsBusOutputs[primIndex].fctl.discrete_status_word_1));
+  idPrimThsPosition[primIndex]->set(Arinc429Utils::toSimVar(primsBusOutputs[primIndex].fctl.ths_position_deg));
+  idPrimSpeedBrakeCommand[primIndex]->set(Arinc429Utils::toSimVar(primsBusOutputs[primIndex].fctl.speed_brake_command_deg));
+  idPrimGroundSpoilerCommand[primIndex]->set(Arinc429Utils::toSimVar(primsBusOutputs[primIndex].fctl.ground_spoiler_command_deg));
 
   idPrimGammaA[primIndex]->set(Arinc429Utils::toSimVar(primsBusOutputs[primIndex].fe.gamma_a_deg));
   idPrimGammaT[primIndex]->set(Arinc429Utils::toSimVar(primsBusOutputs[primIndex].fe.gamma_t_deg));
@@ -2220,6 +2259,40 @@ bool FlyByWireInterface::updateSec(double sampleTime, int secIndex) {
   return true;
 }
 
+bool FlyByWireInterface::updateBcm(double sampleTime) {
+  // do not further process when active pause is on
+  if (simConnectInterface.isSimInActivePause()) {
+    return true;
+  }
+
+  SimInput simInput = simConnectInterface.getSimInput();
+  SimInputPitchTrim pitchTrimInput = simConnectInterface.getSimInputPitchTrim();
+
+  // TODO PRIM and SEC inhibit signals could be different from healthy (can no longer perform basic law and servoloops?)
+  bcm.discreteInputs.prim1Inhibit = primsDiscreteOutputs[0].prim_healthy;
+  bcm.discreteInputs.sec1Inhibit = secsDiscreteOutputs[0].sec_healthy;
+  bcm.discreteInputs.prim3Inhibit = primsDiscreteOutputs[2].prim_healthy;
+  bcm.discreteInputs.sec3Inhibit = secsDiscreteOutputs[2].sec_healthy;
+  bcm.discreteInputs.pitchTrimUpPressed = pitchTrimInput.pitchTrimSwitchUp;
+  bcm.discreteInputs.pitchTrimDownPressed = pitchTrimInput.pitchTrimSwitchDown;
+
+  bcm.analogInputs.captPitchStickPos = -simInput.inputs[0];
+  bcm.analogInputs.foPitchStickPos = 0;
+  bcm.analogInputs.captRollStickPos = -simInput.inputs[1];
+  bcm.analogInputs.foRollStickPos = 0;
+  bcm.analogInputs.rudderPedalPos = -(simInput.inputs[2] + idRudderTrimActualPosition->get() / 30);
+  bcm.analogInputs.pitchRate = 0;
+  bcm.analogInputs.yawRate = 0;
+
+  // TODO PRIM and SEC inhibit signals could be different from healthy (can no longer perform basic law and servoloops?)
+  auto greenBpsEnergized = idHydGreenPressurised->get() && !secsDiscreteOutputs[1].sec_healthy && !primsDiscreteOutputs[1].prim_healthy;
+  auto yellowBpsEnergized = idHydYellowPressurised->get() && !secsDiscreteOutputs[1].sec_healthy && !primsDiscreteOutputs[1].prim_healthy;
+
+  bcm.update(sampleTime, false, yellowBpsEnergized, greenBpsEnergized);
+
+  return true;
+}
+
 bool FlyByWireInterface::updateFcdc(double sampleTime, int fcdcIndex) {
   // do not further process when active pause is on
   if (simConnectInterface.isSimInActivePause()) {
@@ -2235,9 +2308,7 @@ bool FlyByWireInterface::updateFcdc(double sampleTime, int fcdcIndex) {
 
   if (afdxCommAvailable) {
     fcdcs[fcdcIndex].discreteInputs.noseGearPressed = idLgciuNoseGearCompressed[0]->get();
-    fcdcs[fcdcIndex].discreteInputs.spoilersArmed = spoilersHandler->getIsArmed() ? true : false;
     fcdcs[fcdcIndex].discreteInputs.btvExitMissed = idBtvExitMissed->get();
-    fcdcs[fcdcIndex].discreteInputs.simData = simData;
     fcdcs[fcdcIndex].discreteInputs.otherFcdcHealthy = fcdcsDiscreteOutputs[fcdcIndex == 0 ? 1 : 0].fcdcValid;
     fcdcs[fcdcIndex].discreteInputs.engineOperative[0] = simData.engine_combustion_1;
     fcdcs[fcdcIndex].discreteInputs.engineOperative[1] = simData.engine_combustion_2;
@@ -2262,13 +2333,16 @@ bool FlyByWireInterface::updateFcdc(double sampleTime, int fcdcIndex) {
     fcdcs[fcdcIndex].discreteInputs.dcEssFailed = !idElecDcEssBusPowered->get();
     fcdcs[fcdcIndex].discreteInputs.dc2Failed = !idElecDc2BusPowered->get();
     fcdcs[fcdcIndex].discreteInputs.ac2Failed = !idElecAc2BusPowered->get();
+    fcdcs[fcdcIndex].discreteInputs.acEssAvail = idElecAcEssBusPowered->get();
+    fcdcs[fcdcIndex].discreteInputs.ac1Avail = idElecAc1BusPowered->get();
+    fcdcs[fcdcIndex].discreteInputs.acEhaAvail = idElecAcEhaBusPowered->get();
     fcdcs[fcdcIndex].discreteInputs.autoBrakeActive = idAutobrakeActive->get() == 1;
     fcdcs[fcdcIndex].discreteInputs.autoBrakeMode = idAutobrakeArmedMode->get();
     fcdcs[fcdcIndex].discreteInputs.btvState = idBtvState->get();
-
-    // FIXME no speed_brake_lever_command_deg in prim out bus (where to get it from?)
-    fcdcs[fcdcIndex].analogInputs.spoilersLeverPos = spoilersHandler->getHandlePosition();
   }
+
+  fcdcs[fcdcIndex].discreteInputs.bcmEnergized = bcm.getDiscreteOutputs().bcmEnergized;
+  fcdcs[fcdcIndex].discreteInputs.bcmActive = bcm.getDiscreteOutputs().bcmActive;
 
   bool primSecReachable[3] = {fcdcIndex == 0 ? (idAfdx1_3Reachable->get() == 1 || idAfdx11_13Reachable->get() == 1)
                                              : (idAfdx1_4Reachable->get() == 1 || idAfdx11_14Reachable->get() == 1),
@@ -2278,8 +2352,6 @@ bool FlyByWireInterface::updateFcdc(double sampleTime, int fcdcIndex) {
                                              : (idAfdx9_4Reachable->get() == 1 || idAfdx19_14Reachable->get() == 1)};
 
   for (int i = 0; i < 3; i++) {
-    fcdcs[fcdcIndex].discreteInputs.primHealthy[i] = primSecReachable[i] ? primsDiscreteOutputs[i].prim_healthy : false;
-
     if (primSecReachable[i]) {
       fcdcs[fcdcIndex].busInputs.prims[i] = primsBusOutputs[i];
       fcdcs[fcdcIndex].busInputs.secs[i] = secsBusOutputs[i];
@@ -2310,6 +2382,53 @@ bool FlyByWireInterface::updateFcdc(double sampleTime, int fcdcIndex) {
   idFcdcDiscreteWord3[fcdcIndex]->set(fcdcsBusOutputs[fcdcIndex].efcsStatus3.toSimVar());
   idFcdcDiscreteWord4[fcdcIndex]->set(fcdcsBusOutputs[fcdcIndex].efcsStatus4.toSimVar());
   idFcdcDiscreteWord5[fcdcIndex]->set(fcdcsBusOutputs[fcdcIndex].efcsStatus5.toSimVar());
+  idFcdcDiscreteWord6[fcdcIndex]->set(fcdcsBusOutputs[fcdcIndex].efcsStatus6.toSimVar());
+  idFcdcDiscreteWord7[fcdcIndex]->set(fcdcsBusOutputs[fcdcIndex].efcsStatus7.toSimVar());
+  idFcdcDiscreteWord8[fcdcIndex]->set(fcdcsBusOutputs[fcdcIndex].efcsStatus8.toSimVar());
+  idFcdcDiscreteWord9[fcdcIndex]->set(fcdcsBusOutputs[fcdcIndex].efcsStatus9.toSimVar());
+  idFcdcDiscreteWord10[fcdcIndex]->set(fcdcsBusOutputs[fcdcIndex].efcsStatus10.toSimVar());
+  idFcdcDiscreteWord11[fcdcIndex]->set(fcdcsBusOutputs[fcdcIndex].efcsStatus11.toSimVar());
+  idFcdcDiscreteWord12[fcdcIndex]->set(fcdcsBusOutputs[fcdcIndex].efcsStatus12.toSimVar());
+
+  idFcdcCaptRollCommand[fcdcIndex]->set(fcdcsBusOutputs[fcdcIndex].captRollCommand.toSimVar());
+  idFcdcFoRollCommand[fcdcIndex]->set(fcdcsBusOutputs[fcdcIndex].foRollCommand.toSimVar());
+  idFcdcCaptPitchCommand[fcdcIndex]->set(fcdcsBusOutputs[fcdcIndex].captPitchCommand.toSimVar());
+  idFcdcFoPitchCommand[fcdcIndex]->set(fcdcsBusOutputs[fcdcIndex].foPitchCommand.toSimVar());
+  idFcdcRudderPedalPos[fcdcIndex]->set(fcdcsBusOutputs[fcdcIndex].rudderPedalPosition.toSimVar());
+  idFcdcAileronLeftInnerPos[fcdcIndex]->set(fcdcsBusOutputs[fcdcIndex].aileronLeftInnerPos.toSimVar());
+  idFcdcAileronLeftMiddlePos[fcdcIndex]->set(fcdcsBusOutputs[fcdcIndex].aileronLeftMiddlePos.toSimVar());
+  idFcdcAileronLeftOuterPos[fcdcIndex]->set(fcdcsBusOutputs[fcdcIndex].aileronLeftOuterPos.toSimVar());
+  idFcdcAileronRightInnerPos[fcdcIndex]->set(fcdcsBusOutputs[fcdcIndex].aileronRightInnerPos.toSimVar());
+  idFcdcAileronRightMiddlePos[fcdcIndex]->set(fcdcsBusOutputs[fcdcIndex].aileronRightMiddlePos.toSimVar());
+  idFcdcAileronRightOuterPos[fcdcIndex]->set(fcdcsBusOutputs[fcdcIndex].aileronRightOuterPos.toSimVar());
+  idFcdcAileronNeutralPos[fcdcIndex]->set(fcdcsBusOutputs[fcdcIndex].aileronNeutralPos.toSimVar());
+  idFcdcElevatorLeftInnerPos[fcdcIndex]->set(fcdcsBusOutputs[fcdcIndex].elevatorLeftInnerPos.toSimVar());
+  idFcdcElevatorLeftOuterPos[fcdcIndex]->set(fcdcsBusOutputs[fcdcIndex].elevatorLeftOuterPos.toSimVar());
+  idFcdcElevatorRightInnerPos[fcdcIndex]->set(fcdcsBusOutputs[fcdcIndex].elevatorRightInnerPos.toSimVar());
+  idFcdcElevatorRightOuterPos[fcdcIndex]->set(fcdcsBusOutputs[fcdcIndex].elevatorRightOuterPos.toSimVar());
+  idFcdcElevatorTrimPos[fcdcIndex]->set(fcdcsBusOutputs[fcdcIndex].horizStabTrimPos.toSimVar());
+  idFcdcRudderUpperPos[fcdcIndex]->set(fcdcsBusOutputs[fcdcIndex].rudderUpperPos.toSimVar());
+  idFcdcRudderLowerPos[fcdcIndex]->set(fcdcsBusOutputs[fcdcIndex].rudderLowerPos.toSimVar());
+  idFcdcRudderUpperMaxTravel[fcdcIndex]->set(fcdcsBusOutputs[fcdcIndex].rudderUpperMaxTravel.toSimVar());
+  idFcdcRudderLowerMaxTravel[fcdcIndex]->set(fcdcsBusOutputs[fcdcIndex].rudderLowerMaxTravel.toSimVar());
+  idFcdcRudderTrimPos[fcdcIndex]->set(fcdcsBusOutputs[fcdcIndex].rudderTrimPos.toSimVar());
+  idFcdcSpoilerLeft1Pos[fcdcIndex]->set(fcdcsBusOutputs[fcdcIndex].spoilerLeft1Pos.toSimVar());
+  idFcdcSpoilerLeft2Pos[fcdcIndex]->set(fcdcsBusOutputs[fcdcIndex].spoilerLeft2Pos.toSimVar());
+  idFcdcSpoilerLeft3Pos[fcdcIndex]->set(fcdcsBusOutputs[fcdcIndex].spoilerLeft3Pos.toSimVar());
+  idFcdcSpoilerLeft4Pos[fcdcIndex]->set(fcdcsBusOutputs[fcdcIndex].spoilerLeft4Pos.toSimVar());
+  idFcdcSpoilerLeft5Pos[fcdcIndex]->set(fcdcsBusOutputs[fcdcIndex].spoilerLeft5Pos.toSimVar());
+  idFcdcSpoilerLeft6Pos[fcdcIndex]->set(fcdcsBusOutputs[fcdcIndex].spoilerLeft6Pos.toSimVar());
+  idFcdcSpoilerLeft7Pos[fcdcIndex]->set(fcdcsBusOutputs[fcdcIndex].spoilerLeft7Pos.toSimVar());
+  idFcdcSpoilerLeft8Pos[fcdcIndex]->set(fcdcsBusOutputs[fcdcIndex].spoilerLeft8Pos.toSimVar());
+  idFcdcSpoilerRight1Pos[fcdcIndex]->set(fcdcsBusOutputs[fcdcIndex].spoilerRight1Pos.toSimVar());
+  idFcdcSpoilerRight2Pos[fcdcIndex]->set(fcdcsBusOutputs[fcdcIndex].spoilerRight2Pos.toSimVar());
+  idFcdcSpoilerRight3Pos[fcdcIndex]->set(fcdcsBusOutputs[fcdcIndex].spoilerRight3Pos.toSimVar());
+  idFcdcSpoilerRight4Pos[fcdcIndex]->set(fcdcsBusOutputs[fcdcIndex].spoilerRight4Pos.toSimVar());
+  idFcdcSpoilerRight5Pos[fcdcIndex]->set(fcdcsBusOutputs[fcdcIndex].spoilerRight5Pos.toSimVar());
+  idFcdcSpoilerRight6Pos[fcdcIndex]->set(fcdcsBusOutputs[fcdcIndex].spoilerRight6Pos.toSimVar());
+  idFcdcSpoilerRight7Pos[fcdcIndex]->set(fcdcsBusOutputs[fcdcIndex].spoilerRight7Pos.toSimVar());
+  idFcdcSpoilerRight8Pos[fcdcIndex]->set(fcdcsBusOutputs[fcdcIndex].spoilerRight8Pos.toSimVar());
+
   idFcdcFgDiscreteWord1[fcdcIndex]->set(fcdcsBusOutputs[fcdcIndex].fcdcFgDiscreteWord1.toSimVar());
   idFcdcFgDiscreteWord2[fcdcIndex]->set(fcdcsBusOutputs[fcdcIndex].fcdcFgDiscreteWord2.toSimVar());
   idFcdcFgDiscreteWord3[fcdcIndex]->set(fcdcsBusOutputs[fcdcIndex].fcdcFgDiscreteWord3.toSimVar());
@@ -2733,19 +2852,22 @@ bool FlyByWireInterface::updateFcuShim() {
   return true;
 }
 
-bool FlyByWireInterface::updateServoSolenoidStatus() {
+bool FlyByWireInterface::updateServoSolenoidStatus(double sampleTime) {
+  auto bcmAnalogOutputs = bcm.getAnalogOutputs();
+  auto bcmActive = bcm.getDiscreteOutputs().bcmActive;
+
   idLeftInboardAileronSolenoidEnergized[0]->set(primsDiscreteOutputs[0].left_aileron_1_active_mode ||
-                                                secsDiscreteOutputs[0].left_aileron_1_active_mode);
+                                                secsDiscreteOutputs[0].left_aileron_1_active_mode || bcmActive);
   idLeftInboardAileronCommandedPosition[0]->set(primsAnalogOutputs[0].left_aileron_1_pos_order_deg +
-                                                secsAnalogOutputs[0].left_aileron_1_pos_order_deg);
+                                                secsAnalogOutputs[0].left_aileron_1_pos_order_deg + bcmAnalogOutputs.leftAilCmd);
   idLeftInboardAileronSolenoidEnergized[1]->set(primsDiscreteOutputs[1].left_aileron_2_active_mode ||
                                                 secsDiscreteOutputs[1].left_aileron_2_active_mode);
   idLeftInboardAileronCommandedPosition[1]->set(primsAnalogOutputs[1].left_aileron_2_pos_order_deg +
                                                 secsAnalogOutputs[1].left_aileron_2_pos_order_deg);
   idRightInboardAileronSolenoidEnergized[0]->set(primsDiscreteOutputs[0].right_aileron_1_active_mode ||
-                                                 secsDiscreteOutputs[0].right_aileron_1_active_mode);
+                                                 secsDiscreteOutputs[0].right_aileron_1_active_mode || bcmActive);
   idRightInboardAileronCommandedPosition[0]->set(primsAnalogOutputs[0].right_aileron_1_pos_order_deg +
-                                                 secsAnalogOutputs[0].right_aileron_1_pos_order_deg);
+                                                 secsAnalogOutputs[0].right_aileron_1_pos_order_deg + bcmAnalogOutputs.rightAilCmd);
   idRightInboardAileronSolenoidEnergized[1]->set(primsDiscreteOutputs[1].right_aileron_2_active_mode ||
                                                  secsDiscreteOutputs[1].right_aileron_2_active_mode);
   idRightInboardAileronCommandedPosition[1]->set(primsAnalogOutputs[1].right_aileron_2_pos_order_deg +
@@ -2814,32 +2936,38 @@ bool FlyByWireInterface::updateServoSolenoidStatus() {
                                                   secsAnalogOutputs[1].elevator_3_pos_order_deg);
 
   idLeftOutboardElevatorSolenoidEnergized[0]->set(primsDiscreteOutputs[0].elevator_1_active_mode ||
-                                                  secsDiscreteOutputs[0].elevator_1_active_mode);
+                                                  secsDiscreteOutputs[0].elevator_1_active_mode || bcmActive);
   idLeftOutboardElevatorCommandedPosition[0]->set(primsAnalogOutputs[0].elevator_1_pos_order_deg +
-                                                  secsAnalogOutputs[0].elevator_1_pos_order_deg);
+                                                  secsAnalogOutputs[0].elevator_1_pos_order_deg + bcmAnalogOutputs.leftElevCmd);
   idLeftOutboardElevatorSolenoidEnergized[1]->set(primsDiscreteOutputs[1].elevator_2_active_mode ||
                                                   secsDiscreteOutputs[1].elevator_2_active_mode);
   idLeftOutboardElevatorCommandedPosition[1]->set(primsAnalogOutputs[1].elevator_2_pos_order_deg +
                                                   secsAnalogOutputs[1].elevator_2_pos_order_deg);
   idRightOutboardElevatorSolenoidEnergized[0]->set(primsDiscreteOutputs[1].elevator_1_active_mode ||
-                                                   secsDiscreteOutputs[1].elevator_1_active_mode);
+                                                   secsDiscreteOutputs[1].elevator_1_active_mode || bcmActive);
   idRightOutboardElevatorCommandedPosition[0]->set(primsAnalogOutputs[1].elevator_1_pos_order_deg +
-                                                   secsAnalogOutputs[1].elevator_1_pos_order_deg);
+                                                   secsAnalogOutputs[1].elevator_1_pos_order_deg + bcmAnalogOutputs.rightElevCmd);
   idRightOutboardElevatorSolenoidEnergized[1]->set(primsDiscreteOutputs[0].elevator_3_active_mode ||
                                                    secsDiscreteOutputs[0].elevator_3_active_mode);
   idRightOutboardElevatorCommandedPosition[1]->set(primsAnalogOutputs[0].elevator_3_pos_order_deg +
                                                    secsAnalogOutputs[0].elevator_3_pos_order_deg);
 
+  // This hack is necessary because the hydraulics expects position commands, while the computers only output servovalve commands,
+  // which are rate commands, and the BCM doesn't know about the THS position.
+  SimData simData = simConnectInterface.getSimData();
+  const auto bcmThsCommand = bcmActive ? (-simData.eta_trim_deg + bcmAnalogOutputs.thsRateCmd * sampleTime) : 0;
+
   idTHSSolenoidEnergized[0]->set(primsDiscreteOutputs[2].ths_active_mode || secsDiscreteOutputs[2].ths_active_mode);
   idTHSCommandedPosition[0]->set(primsAnalogOutputs[2].ths_pos_order_deg + secsAnalogOutputs[2].ths_pos_order_deg);
-  idTHSSolenoidEnergized[1]->set(primsDiscreteOutputs[0].ths_active_mode || secsDiscreteOutputs[0].ths_active_mode);
-  idTHSCommandedPosition[1]->set(primsAnalogOutputs[0].ths_pos_order_deg + secsAnalogOutputs[0].ths_pos_order_deg);
+  idTHSSolenoidEnergized[1]->set(primsDiscreteOutputs[0].ths_active_mode || secsDiscreteOutputs[0].ths_active_mode || bcmActive);
+  idTHSCommandedPosition[1]->set(primsAnalogOutputs[0].ths_pos_order_deg + secsAnalogOutputs[0].ths_pos_order_deg + bcmThsCommand);
 
   idUpperRudderHydraulicModeSolenoidEnergized[0]->set(primsDiscreteOutputs[0].rudder_1_hydraulic_active_mode ||
-                                                      secsDiscreteOutputs[0].rudder_1_hydraulic_active_mode);
+                                                      secsDiscreteOutputs[0].rudder_1_hydraulic_active_mode || bcmActive);
   idUpperRudderElectricModeSolenoidEnergized[0]->set(primsDiscreteOutputs[0].rudder_1_electric_active_mode ||
                                                      secsDiscreteOutputs[0].rudder_1_electric_active_mode);
-  idUpperRudderCommandedPosition[0]->set(primsAnalogOutputs[0].rudder_1_pos_order_deg + secsAnalogOutputs[0].rudder_1_pos_order_deg);
+  idUpperRudderCommandedPosition[0]->set(primsAnalogOutputs[0].rudder_1_pos_order_deg + secsAnalogOutputs[0].rudder_1_pos_order_deg +
+                                         bcmAnalogOutputs.upperRudCmd);
   idUpperRudderHydraulicModeSolenoidEnergized[1]->set(primsDiscreteOutputs[1].rudder_1_hydraulic_active_mode ||
                                                       secsDiscreteOutputs[1].rudder_1_hydraulic_active_mode);
   idUpperRudderElectricModeSolenoidEnergized[1]->set(primsDiscreteOutputs[1].rudder_1_electric_active_mode ||
@@ -2847,10 +2975,11 @@ bool FlyByWireInterface::updateServoSolenoidStatus() {
   idUpperRudderCommandedPosition[1]->set(primsAnalogOutputs[1].rudder_1_pos_order_deg + secsAnalogOutputs[1].rudder_1_pos_order_deg);
 
   idLowerRudderHydraulicModeSolenoidEnergized[0]->set(primsDiscreteOutputs[0].rudder_2_hydraulic_active_mode ||
-                                                      secsDiscreteOutputs[0].rudder_2_hydraulic_active_mode);
+                                                      secsDiscreteOutputs[0].rudder_2_hydraulic_active_mode || bcmActive);
   idLowerRudderElectricModeSolenoidEnergized[0]->set(primsDiscreteOutputs[0].rudder_2_electric_active_mode ||
                                                      secsDiscreteOutputs[0].rudder_2_electric_active_mode);
-  idLowerRudderCommandedPosition[0]->set(primsAnalogOutputs[0].rudder_2_pos_order_deg + secsAnalogOutputs[0].rudder_2_pos_order_deg);
+  idLowerRudderCommandedPosition[0]->set(primsAnalogOutputs[0].rudder_2_pos_order_deg + secsAnalogOutputs[0].rudder_2_pos_order_deg +
+                                         bcmAnalogOutputs.lowerRudCmd);
   idLowerRudderHydraulicModeSolenoidEnergized[1]->set(primsDiscreteOutputs[2].rudder_1_hydraulic_active_mode ||
                                                       secsDiscreteOutputs[2].rudder_1_hydraulic_active_mode);
   idLowerRudderElectricModeSolenoidEnergized[1]->set(primsDiscreteOutputs[2].rudder_1_electric_active_mode ||

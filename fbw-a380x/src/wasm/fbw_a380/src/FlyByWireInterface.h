@@ -11,6 +11,7 @@
 #include "RateLimiter.h"
 #include "SpoilersHandler.h"
 #include "ThrottleAxisMapping.h"
+#include "bcm/Bcm.h"
 #include "failures/FailuresConsumer.h"
 #include "fcdc/Fcdc.h"
 #include "fcu/Fcu.h"
@@ -139,6 +140,8 @@ class FlyByWireInterface {
   base_sec_analog_outputs secsAnalogOutputs[3] = {};
   base_sec_out_bus secsBusOutputs[3] = {};
 
+  Bcm bcm = Bcm();
+
   Fcdc fcdcs[2] = {Fcdc(true), Fcdc(false)};
   FcdcDiscreteOutputs fcdcsDiscreteOutputs[2] = {};
   FcdcBus fcdcsBusOutputs[2] = {};
@@ -243,6 +246,7 @@ class FlyByWireInterface {
   std::unique_ptr<LocalVariable> idFmsSpeedMarginVisible;
   std::unique_ptr<LocalVariable> idFmsTowerHeadwindComponent;
   std::unique_ptr<LocalVariable> idFmsFlap3ApproachSelected;
+  std::unique_ptr<LocalVariable> idFmsMachModeRequested;
 
   std::unique_ptr<LocalVariable> idAirConditioningPack_1;
   std::unique_ptr<LocalVariable> idAirConditioningPack_2;
@@ -383,6 +387,13 @@ class FlyByWireInterface {
   std::unique_ptr<LocalVariable> idFcdcDiscreteWord3[2];
   std::unique_ptr<LocalVariable> idFcdcDiscreteWord4[2];
   std::unique_ptr<LocalVariable> idFcdcDiscreteWord5[2];
+  std::unique_ptr<LocalVariable> idFcdcDiscreteWord6[2];
+  std::unique_ptr<LocalVariable> idFcdcDiscreteWord7[2];
+  std::unique_ptr<LocalVariable> idFcdcDiscreteWord8[2];
+  std::unique_ptr<LocalVariable> idFcdcDiscreteWord9[2];
+  std::unique_ptr<LocalVariable> idFcdcDiscreteWord10[2];
+  std::unique_ptr<LocalVariable> idFcdcDiscreteWord11[2];
+  std::unique_ptr<LocalVariable> idFcdcDiscreteWord12[2];
   std::unique_ptr<LocalVariable> idFcdcFgDiscreteWord1[2];
   std::unique_ptr<LocalVariable> idFcdcFgDiscreteWord2[2];
   std::unique_ptr<LocalVariable> idFcdcFgDiscreteWord3[2];
@@ -392,21 +403,39 @@ class FlyByWireInterface {
   std::unique_ptr<LocalVariable> idFcdcCaptPitchCommand[2];
   std::unique_ptr<LocalVariable> idFcdcFoPitchCommand[2];
   std::unique_ptr<LocalVariable> idFcdcRudderPedalPos[2];
-  std::unique_ptr<LocalVariable> idFcdcAileronLeftPos[2];
-  std::unique_ptr<LocalVariable> idFcdcElevatorLeftPos[2];
-  std::unique_ptr<LocalVariable> idFcdcAileronRightPos[2];
-  std::unique_ptr<LocalVariable> idFcdcElevatorRightPos[2];
+  std::unique_ptr<LocalVariable> idFcdcAileronLeftInnerPos[2];
+  std::unique_ptr<LocalVariable> idFcdcAileronLeftMiddlePos[2];
+  std::unique_ptr<LocalVariable> idFcdcAileronLeftOuterPos[2];
+  std::unique_ptr<LocalVariable> idFcdcAileronRightInnerPos[2];
+  std::unique_ptr<LocalVariable> idFcdcAileronRightMiddlePos[2];
+  std::unique_ptr<LocalVariable> idFcdcAileronRightOuterPos[2];
+  std::unique_ptr<LocalVariable> idFcdcAileronNeutralPos[2];
+  std::unique_ptr<LocalVariable> idFcdcElevatorLeftInnerPos[2];
+  std::unique_ptr<LocalVariable> idFcdcElevatorLeftOuterPos[2];
+  std::unique_ptr<LocalVariable> idFcdcElevatorRightInnerPos[2];
+  std::unique_ptr<LocalVariable> idFcdcElevatorRightOuterPos[2];
   std::unique_ptr<LocalVariable> idFcdcElevatorTrimPos[2];
+  std::unique_ptr<LocalVariable> idFcdcRudderUpperPos[2];
+  std::unique_ptr<LocalVariable> idFcdcRudderLowerPos[2];
+  std::unique_ptr<LocalVariable> idFcdcRudderUpperMaxTravel[2];
+  std::unique_ptr<LocalVariable> idFcdcRudderLowerMaxTravel[2];
+  std::unique_ptr<LocalVariable> idFcdcRudderTrimPos[2];
   std::unique_ptr<LocalVariable> idFcdcSpoilerLeft1Pos[2];
   std::unique_ptr<LocalVariable> idFcdcSpoilerLeft2Pos[2];
   std::unique_ptr<LocalVariable> idFcdcSpoilerLeft3Pos[2];
   std::unique_ptr<LocalVariable> idFcdcSpoilerLeft4Pos[2];
   std::unique_ptr<LocalVariable> idFcdcSpoilerLeft5Pos[2];
+  std::unique_ptr<LocalVariable> idFcdcSpoilerLeft6Pos[2];
+  std::unique_ptr<LocalVariable> idFcdcSpoilerLeft7Pos[2];
+  std::unique_ptr<LocalVariable> idFcdcSpoilerLeft8Pos[2];
   std::unique_ptr<LocalVariable> idFcdcSpoilerRight1Pos[2];
   std::unique_ptr<LocalVariable> idFcdcSpoilerRight2Pos[2];
   std::unique_ptr<LocalVariable> idFcdcSpoilerRight3Pos[2];
   std::unique_ptr<LocalVariable> idFcdcSpoilerRight4Pos[2];
   std::unique_ptr<LocalVariable> idFcdcSpoilerRight5Pos[2];
+  std::unique_ptr<LocalVariable> idFcdcSpoilerRight6Pos[2];
+  std::unique_ptr<LocalVariable> idFcdcSpoilerRight7Pos[2];
+  std::unique_ptr<LocalVariable> idFcdcSpoilerRight8Pos[2];
 
   // FCDC discrete output Lvars
   std::unique_ptr<LocalVariable> idFcdcPriorityCaptGreen[2];
@@ -424,6 +453,10 @@ class FlyByWireInterface {
 
   // PRIM bus FCTL output Lvars
   std::unique_ptr<LocalVariable> idPrimFctlLawStatusWord[3];
+  std::unique_ptr<LocalVariable> idPrimDiscreteStatusWord1[3];
+  std::unique_ptr<LocalVariable> idPrimThsPosition[3];
+  std::unique_ptr<LocalVariable> idPrimSpeedBrakeCommand[3];
+  std::unique_ptr<LocalVariable> idPrimGroundSpoilerCommand[3];
 
   // PRIM bus FE output Lvars
   std::unique_ptr<LocalVariable> idPrimGammaA[3];
@@ -553,7 +586,10 @@ class FlyByWireInterface {
   std::unique_ptr<LocalVariable> idElecDcEhaBusPowered;
   std::unique_ptr<LocalVariable> idElecDc1BusPowered;
   std::unique_ptr<LocalVariable> idElecDc2BusPowered;
+  std::unique_ptr<LocalVariable> idElecAcEssBusPowered;
+  std::unique_ptr<LocalVariable> idElecAc1BusPowered;
   std::unique_ptr<LocalVariable> idElecAc2BusPowered;
+  std::unique_ptr<LocalVariable> idElecAcEhaBusPowered;
   std::unique_ptr<LocalVariable> idRatContactorClosed;
   std::unique_ptr<LocalVariable> idRatPosition;
 
@@ -736,6 +772,8 @@ class FlyByWireInterface {
 
   bool updateSec(double sampleTime, int secIndex);
 
+  bool updateBcm(double sampleTime);
+
   bool updateFcdc(double sampleTime, int fcdcIndex);
 
   bool updateFcu(double sampleTime, int fcuIndex);
@@ -746,7 +784,7 @@ class FlyByWireInterface {
 
   bool updateFcuShim();
 
-  bool updateServoSolenoidStatus();
+  bool updateServoSolenoidStatus(double sampleTime);
 
   bool updateSpoilers(double sampleTime);
 

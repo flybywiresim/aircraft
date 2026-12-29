@@ -27,6 +27,7 @@ import { FakeDmc } from './systems/ECP/FakeDmc';
 import { FwsManager } from './systems/FWC/FwsManager';
 import { DmcSdPageLogic } from './systems/DmcSdPageLogic/DmcSdPageLogic';
 import { A32NXFacBusPublisher } from '../shared/src/publishers/A32NXFacBusPublisher';
+import { FbwAircraftSentryClient } from '@flybywiresim/fbw-sdk';
 import { A32NXSfccBusPublisher } from '../shared/src/publishers/A32NXSfccBusPublisher';
 
 class SystemsHost extends BaseInstrument {
@@ -123,6 +124,11 @@ class SystemsHost extends BaseInstrument {
       },
       true,
     );
+
+    new FbwAircraftSentryClient().onInstrumentLoaded({
+      dsn: process.env.SENTRY_DSN,
+      buildInfoFilePrefix: process.env.AIRCRAFT_PROJECT_PREFIX,
+    });
 
     this.backplane.init();
   }
