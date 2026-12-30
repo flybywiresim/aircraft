@@ -874,12 +874,12 @@
             </UseTemplate>
 
             <UseTemplate Name="ASOBO_GT_Component_Emissive_Gauge">
-                <NODE_ID>PUSH_HANDLE_LEFT_YOKE</NODE_ID>
+                <NODE_ID>PUSH_TILLER_CPT_PEDAL_DISC</NODE_ID>
                 <!--<POTENTIOMETER>85</POTENTIOMETER>-->
                 <EMISSIVE_CODE>0</EMISSIVE_CODE>
             </UseTemplate>
             <UseTemplate Name="ASOBO_GT_Component_Emissive_Gauge">
-                <NODE_ID>PUSH_HANDLE_RIGHT_YOKE</NODE_ID>
+                <NODE_ID>PUSH_TILLER_FO_PEDAL_DISC</NODE_ID>
                 <!--<POTENTIOMETER>85</POTENTIOMETER>-->
                 <EMISSIVE_CODE>0</EMISSIVE_CODE>
             </UseTemplate>
@@ -4992,6 +4992,38 @@
             <CameraTitle>ECAM</CameraTitle>
         </Component>
 
+        <Component ID="Printer_CPT">
+            <UseTemplate Name="FBW_Push_Toggle">
+                <NODE_ID>PUSH_PRINTER_CPT_BLANK1</NODE_ID>
+					<INOP></INOP>
+            </UseTemplate>
+
+            <UseTemplate Name="FBW_Push_Toggle">
+                <NODE_ID>PUSH_PRINTER_CPT_BLANK2</NODE_ID>
+					<INOP></INOP>
+            </UseTemplate>
+
+            <UseTemplate Name="FBW_Push_Toggle">
+                <NODE_ID>PUSH_PRINTER_CPT_ABORT</NODE_ID>
+					<INOP></INOP>
+            </UseTemplate>
+
+            <UseTemplate Name="FBW_Push_Toggle">
+                <NODE_ID>PUSH_PRINTER_CPT_SLEW</NODE_ID>
+					<INOP></INOP>
+            </UseTemplate>
+
+            <UseTemplate Name="FBW_Push_Toggle">
+                <NODE_ID>PUSH_PRINTER_CPT_TEST</NODE_ID>
+					<INOP></INOP>
+            </UseTemplate>
+
+            <UseTemplate Name="FBW_Push_Toggle">
+                <NODE_ID>PUSH_PRINTER_CPT_PRNTR</NODE_ID>
+					<INOP></INOP>
+            </UseTemplate>
+        </Component>
+
         <Component ID="INOP">
             <UseTemplate Name="ASOBO_GT_Interaction_Tooltip">
                 <NODE_ID>SWITCH_LEFT</NODE_ID>
@@ -5202,17 +5234,13 @@
             <UseTemplate Name="ASOBO_GT_Interaction_Tooltip">
                 <NODE_ID>KNOB_ATC_1</NODE_ID>
             </UseTemplate>
-            <UseTemplate Name="ASOBO_GT_Interaction_Tooltip">
-                <NODE_ID>PUSH_HANDLE_LEFT_YOKE</NODE_ID>
+            <UseTemplate Name="FBW_Push_Toggle">
+                <NODE_ID>PUSH_TILLER_CPT_PEDAL_DISC</NODE_ID>
+                <TOGGLE_SIMVAR>L:A380X_TILLER_CPT_PEDAL_DISC</TOGGLE_SIMVAR>
             </UseTemplate>
-            <UseTemplate Name="ASOBO_GT_Interaction_Tooltip">
-                <NODE_ID>PUSH_HANDLE_RIGHT_YOKE</NODE_ID>
-            </UseTemplate>
-            <UseTemplate Name="ASOBO_GT_Interaction_Tooltip">
-                <NODE_ID>HANDLE_LEFT_YOKE</NODE_ID>
-            </UseTemplate>
-            <UseTemplate Name="ASOBO_GT_Interaction_Tooltip">
-                <NODE_ID>HANDLE_RIGHT_YOKE</NODE_ID>
+            <UseTemplate Name="FBW_Push_Toggle">
+                <NODE_ID>PUSH_TILLER_FO_PEDAL_DISC</NODE_ID>
+                <TOGGLE_SIMVAR>L:A380X_TILLER_FO_PEDAL_DISC</TOGGLE_SIMVAR>
             </UseTemplate>
             <UseTemplate Name="ASOBO_GT_Interaction_Tooltip">
                 <NODE_ID>HANDLE_LEFT</NODE_ID>

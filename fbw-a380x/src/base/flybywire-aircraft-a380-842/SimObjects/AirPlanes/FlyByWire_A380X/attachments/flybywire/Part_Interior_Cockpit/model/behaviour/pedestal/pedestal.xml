@@ -362,6 +362,37 @@
                 </UseTemplate>
             </Component>
 
+            <Component ID="Printer_Pedestal">
+                <UseTemplate Name="FBW_Push_Toggle">
+                    <NODE_ID>PUSH_PRINTER_PED_BLANK1</NODE_ID>
+					<INOP></INOP>
+                </UseTemplate>
+
+                <UseTemplate Name="FBW_Push_Toggle">
+                    <NODE_ID>PUSH_PRINTER_PED_BLANK2</NODE_ID>
+					<INOP></INOP>
+                </UseTemplate>
+
+                <UseTemplate Name="FBW_Push_Toggle">
+                    <NODE_ID>PUSH_PRINTER_PED_ABORT</NODE_ID>
+					<INOP></INOP>
+                </UseTemplate>
+
+                <UseTemplate Name="FBW_Push_Toggle">
+                    <NODE_ID>PUSH_PRINTER_PED_SLEW</NODE_ID>
+					<INOP></INOP>
+                </UseTemplate>
+
+                <UseTemplate Name="FBW_Push_Toggle">
+                    <NODE_ID>PUSH_PRINTER_PED_TEST</NODE_ID>
+					<INOP></INOP>
+                </UseTemplate>
+
+                <UseTemplate Name="FBW_Push_Toggle">
+                    <NODE_ID>PUSH_PRINTER_PED_PRNTR</NODE_ID>
+					<INOP></INOP>
+                </UseTemplate>
+            </Component>
             <CameraTitle>PedestalAft</CameraTitle>
         </Component>
     </Template>
