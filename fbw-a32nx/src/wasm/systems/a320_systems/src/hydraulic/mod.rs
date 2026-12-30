@@ -23,7 +23,7 @@ use systems::{
     engine::Engine,
     hydraulic::{
         aerodynamic_model::AerodynamicModel,
-        brake::{BrakeAssembly, BrakeFanPanel, BrakeProperties},
+        brake::{BrakeAssembly, BrakeFanPanel, BrakePedalToPressureRatio, BrakeProperties},
         brake_circuit::{
             AutobrakeDecelerationGovernor, AutobrakeMode, AutobrakePanel,
             BrakeAccumulatorCharacteristics, BrakeCircuit, BrakeCircuitController,
@@ -3640,6 +3640,8 @@ impl SimulationElement for A320RamAirTurbineController {
 }
 
 struct A320BrakeSystemOutputs {
+    /// Normalized braking commands, representing the control signals
+    /// sent to the hydraulic brake circuit. The resulting pressure is limited by `pressure_limit`
     left_demand: Ratio,
     right_demand: Ratio,
     pressure_limit: Pressure,
@@ -3719,6 +3721,8 @@ struct A320HydraulicBrakeSteerComputerUnit {
     left_brake_pilot_input: Ratio,
     right_brake_pilot_input: Ratio,
 
+    norm_brake_input_map: BrakePedalToPressureRatio<7>,
+    alternate_brake_input_map: BrakePedalToPressureRatio<6>,
     norm_brake_outputs: A320BrakeSystemOutputs,
     alternate_brake_outputs: A320BrakeSystemOutputs,
 
@@ -3735,15 +3739,23 @@ struct A320HydraulicBrakeSteerComputerUnit {
     autopilot_nosewheel_demand: Ratio,
 
     pedal_steering_limiter: SteeringAngleLimiter<5>,
-    pedal_input_map: SteeringRatioToAngle<6>,
+    pedal_input_map: SteeringRatioToAngle<3>,
     tiller_steering_limiter: SteeringAngleLimiter<5>,
     tiller_input_map: SteeringRatioToAngle<6>,
     final_steering_position_request: Angle,
 }
 impl A320HydraulicBrakeSteerComputerUnit {
+    // Pressure at full actuator deflection is 3100 psi (213.737467 bar).
+    const NORM_BRAKE_PEDAL_RATIOS: [f64; 7] = [0., 0.1793, 0.1794, 0.4893, 0.5938, 0.6847, 0.8889];
+    const NORM_BRAKE_PRESSURE_RATIOS: [f64; 7] = [0., 0., 0.070, 0.227, 0.280, 0.446, 0.818];
+
+    const ALTN_BRAKE_PEDAL_RATIOS: [f64; 6] = [0., 0.2190, 0.2191, 0.5891, 0.6494, 0.8889];
+    const ALTN_BRAKE_PRESSURE_RATIOS: [f64; 6] = [0., 0., 0.070, 0.226, 0.345, 0.818];
+
+    // Steering demand deadband: Airbus FAST 59, "Staying on line", p. 26.
     const RUDDER_PEDAL_INPUT_GAIN: f64 = 32.;
-    const RUDDER_PEDAL_INPUT_MAP: [f64; 6] = [0., 1., 2., 32., 32., 32.];
-    const RUDDER_PEDAL_INPUT_CURVE_MAP: [f64; 6] = [0., 0., 2., 6.4, 6.4, 6.4];
+    const RUDDER_PEDAL_INPUT_MAP: [f64; 3] = [0., 1., 32.];
+    const RUDDER_PEDAL_INPUT_CURVE_MAP: [f64; 3] = [0., 0., 6.4];
     const MAX_RUDDER_INPUT_INCLUDING_AUTOPILOT_DEGREE: f64 = 6.;
 
     const SPEED_MAP_FOR_PEDAL_ACTION_KNOT: [f64; 5] = [0., 40., 130., 1500.0, 2800.0];
@@ -3798,6 +3810,14 @@ impl A320HydraulicBrakeSteerComputerUnit {
             parking_brake_demand: true,
             left_brake_pilot_input: Ratio::new::<ratio>(0.0),
             right_brake_pilot_input: Ratio::new::<ratio>(0.0),
+            norm_brake_input_map: BrakePedalToPressureRatio::new(
+                Self::NORM_BRAKE_PEDAL_RATIOS,
+                Self::NORM_BRAKE_PRESSURE_RATIOS,
+            ),
+            alternate_brake_input_map: BrakePedalToPressureRatio::new(
+                Self::ALTN_BRAKE_PEDAL_RATIOS,
+                Self::ALTN_BRAKE_PRESSURE_RATIOS,
+            ),
             norm_brake_outputs: A320BrakeSystemOutputs::new(),
             alternate_brake_outputs: A320BrakeSystemOutputs::new(),
             brake_temperature_ids: [1, 2, 3, 4]
@@ -3946,23 +3966,25 @@ impl A320HydraulicBrakeSteerComputerUnit {
                 && !self.parking_brake_demand;
 
             if green_used_for_brakes {
-                // Final output on normal brakes is max(pilot demand , autobrake demand) to allow pilot override autobrake demand
-                self.norm_brake_outputs.set_brake_demands(
-                    self.left_brake_pilot_input
-                        .max(self.autobrake_controller.brake_output()),
-                    self.right_brake_pilot_input
-                        .max(self.autobrake_controller.brake_output()),
-                );
+                // Autobrake controls both sides even during the initial LO/MED delay.
+                if self.autobrake_controller.is_engaged() {
+                    let autobrake_demand = self.autobrake_controller.brake_output();
+                    self.norm_brake_outputs
+                        .set_brake_demands(autobrake_demand, autobrake_demand);
+                } else {
+                    self.set_normal_brake_demands_from_pedals();
+                }
 
                 self.alternate_brake_outputs.set_no_demands();
             } else {
                 self.norm_brake_outputs.set_no_demands();
 
                 if !self.parking_brake_demand {
-                    // Normal braking but using alternate circuit
                     self.alternate_brake_outputs.set_brake_demands(
-                        self.left_brake_pilot_input,
-                        self.right_brake_pilot_input,
+                        self.alternate_brake_input_map
+                            .pressure_ratio_from_pedal_input(self.left_brake_pilot_input),
+                        self.alternate_brake_input_map
+                            .pressure_ratio_from_pedal_input(self.right_brake_pilot_input),
                     );
                 } else {
                     // Else we just use parking brake
@@ -3974,14 +3996,20 @@ impl A320HydraulicBrakeSteerComputerUnit {
                         || alternate_circuit.right_brake_pressure().get::<psi>()
                             < Self::MIN_PRESSURE_PARK_BRAKE_EMERGENCY
                     {
-                        self.norm_brake_outputs.set_brake_demands(
-                            self.left_brake_pilot_input,
-                            self.right_brake_pilot_input,
-                        );
+                        self.set_normal_brake_demands_from_pedals();
                     }
                 }
             }
         }
+    }
+
+    fn set_normal_brake_demands_from_pedals(&mut self) {
+        self.norm_brake_outputs.set_brake_demands(
+            self.norm_brake_input_map
+                .pressure_ratio_from_pedal_input(self.left_brake_pilot_input),
+            self.norm_brake_input_map
+                .pressure_ratio_from_pedal_input(self.right_brake_pilot_input),
+        );
     }
 
     fn update_steering_demands(
@@ -4325,6 +4353,10 @@ impl A320AutobrakeController {
         !self.ground_spoilers_are_deployed && self.last_ground_spoilers_are_deployed
     }
 
+    fn is_engaged(&self) -> bool {
+        self.deceleration_governor.is_engaged()
+    }
+
     fn brake_output(&self) -> Ratio {
         Ratio::new::<ratio>(self.deceleration_governor.output())
     }
@@ -4381,24 +4413,23 @@ impl A320AutobrakeController {
     }
 
     fn deceleration_demanded(&self) -> bool {
-        self.deceleration_governor.is_engaged()
-            && self.target.get::<meter_per_second_squared>() < 0.
+        self.is_engaged() && self.target.get::<meter_per_second_squared>() < 0.
     }
 
     fn should_disarm_due_to_pedal_input(&self) -> bool {
         match self.mode {
             AutobrakeMode::NONE => false,
             AutobrakeMode::LOW | AutobrakeMode::MED => {
-                self.left_brake_pedal_input > Ratio::new::<percent>(53.)
-                    || self.right_brake_pedal_input > Ratio::new::<percent>(53.)
-                    || (self.left_brake_pedal_input > Ratio::new::<percent>(11.)
-                        && self.right_brake_pedal_input > Ratio::new::<percent>(11.))
+                self.left_brake_pedal_input > Ratio::new::<percent>(50.)
+                    || self.right_brake_pedal_input > Ratio::new::<percent>(50.)
+                    || (self.left_brake_pedal_input > Ratio::new::<percent>(25.)
+                        && self.right_brake_pedal_input > Ratio::new::<percent>(25.))
             }
             AutobrakeMode::MAX => {
-                self.left_brake_pedal_input > Ratio::new::<percent>(77.)
-                    || self.right_brake_pedal_input > Ratio::new::<percent>(77.)
-                    || (self.left_brake_pedal_input > Ratio::new::<percent>(53.)
-                        && self.right_brake_pedal_input > Ratio::new::<percent>(53.))
+                self.left_brake_pedal_input > Ratio::new::<percent>(80.)
+                    || self.right_brake_pedal_input > Ratio::new::<percent>(80.)
+                    || (self.left_brake_pedal_input > Ratio::new::<percent>(50.)
+                        && self.right_brake_pedal_input > Ratio::new::<percent>(50.))
             }
         }
     }
@@ -4406,7 +4437,7 @@ impl A320AutobrakeController {
     fn should_disarm(&self, context: &UpdateContext) -> bool {
         // when a simulation is started in flight, some values need to be ignored for a certain time to ensure
         // an unintended disarm is not happening
-        (self.deceleration_governor.is_engaged() && self.should_disarm_due_to_pedal_input())
+        (self.is_engaged() && self.should_disarm_due_to_pedal_input())
             || (context.is_sim_ready() && !self.arming_is_allowed_by_bcu)
             || self.spoilers_retracted_during_this_update()
             || self.should_disarm_after_time_in_flight.output()
@@ -6223,6 +6254,7 @@ mod tests {
                 electric_potential::volt,
                 length::foot,
                 mass_density::kilogram_per_cubic_meter,
+                pressure::bar,
                 ratio::{percent, ratio},
                 volume::liter,
             },
@@ -6801,6 +6833,10 @@ mod tests {
                 self.query(|a| a.nose_steering_position())
             }
 
+            fn nose_steering_demand(&self) -> Angle {
+                self.query(|a| a.hydraulics.brake_steer_computer.requested_position())
+            }
+
             fn is_cargo_fwd_door_locked_down(&mut self) -> bool {
                 self.read_by_name("FWD_DOOR_CARGO_LOCKED")
             }
@@ -7120,6 +7156,11 @@ mod tests {
 
             fn set_tiller_demand(mut self, steering_ratio: Ratio) -> Self {
                 self.write_by_name("TILLER_HANDLE_POSITION", steering_ratio.get::<ratio>());
+                self
+            }
+
+            fn set_pedal_steering_demand(mut self, steering_ratio: Ratio) -> Self {
+                self.write_by_name("RUDDER_PEDAL_POSITION_RATIO", steering_ratio.get::<ratio>());
                 self
             }
 
@@ -9332,6 +9373,110 @@ mod tests {
         }
 
         #[test]
+        fn normal_brake_pressure_follows_each_pedal_curve_independently() {
+            let mut test_bed = test_bed_on_ground_with()
+                .set_cold_dark_inputs()
+                .on_the_ground()
+                .set_park_brake(false)
+                .start_eng1(Ratio::new::<percent>(100.))
+                .start_eng2(Ratio::new::<percent>(100.))
+                .run_waiting_for(Duration::from_secs(3));
+
+            // Sweep the pedals in opposite directions, including the onset of braking
+            // and the normal circuit pressure limit above the last breakpoint.
+            let samples = [
+                (0., 0.),
+                (17.93, 0.),
+                (17.94, 15.),
+                (48.93, 48.65),
+                (59.38, 60.),
+                (68.47, 95.4),
+                (88.89, 175.),
+                (100., 175.),
+            ];
+            let tolerance = Pressure::new::<bar>(0.25);
+            for ((left_pedal, left_bar), (right_pedal, right_bar)) in
+                samples.into_iter().zip(samples.into_iter().rev())
+            {
+                test_bed = test_bed
+                    .set_left_brake(Ratio::new::<percent>(left_pedal))
+                    .set_right_brake(Ratio::new::<percent>(right_pedal))
+                    .run_waiting_for(Duration::from_secs(1));
+
+                assert_gt_lt!(
+                    test_bed.get_brake_left_green_pressure(),
+                    Pressure::new::<bar>(left_bar),
+                    tolerance
+                );
+                assert_gt_lt!(
+                    test_bed.get_brake_right_green_pressure(),
+                    Pressure::new::<bar>(right_bar),
+                    tolerance
+                );
+            }
+        }
+
+        #[test]
+        fn alternate_brake_pressure_follows_each_pedal_curve_independently() {
+            // Keep anti-skid active and supply only the yellow circuit.
+            let mut test_bed = test_bed_on_ground_with()
+                .set_cold_dark_inputs()
+                .on_the_ground()
+                .set_park_brake(false)
+                .set_anti_skid(true)
+                .set_ptu_state(false)
+                .start_eng2(Ratio::new::<percent>(100.))
+                .run_waiting_for(Duration::from_secs(5));
+
+            let samples = [
+                (0., 0.),
+                (21.90, 0.),
+                (21.91, 15.),
+                (40.41, 31.7),
+                (58.91, 48.4),
+                (64.94, 73.85),
+                (88.89, 175.),
+                (100., 175.),
+            ];
+            let tolerance = Pressure::new::<bar>(0.25);
+            for ((left_pedal, left_bar), (right_pedal, right_bar)) in
+                samples.into_iter().zip(samples.into_iter().rev())
+            {
+                test_bed = test_bed
+                    .set_left_brake(Ratio::new::<percent>(left_pedal))
+                    .set_right_brake(Ratio::new::<percent>(right_pedal))
+                    .run_waiting_for(Duration::from_secs(1));
+
+                assert_gt_lt!(
+                    test_bed.get_brake_left_yellow_pressure(),
+                    Pressure::new::<bar>(left_bar),
+                    tolerance
+                );
+                assert_gt_lt!(
+                    test_bed.get_brake_right_yellow_pressure(),
+                    Pressure::new::<bar>(right_bar),
+                    tolerance
+                );
+            }
+
+            test_bed = test_bed
+                .set_anti_skid(false)
+                .set_left_brake(Ratio::new::<percent>(58.91))
+                .set_right_brake(Ratio::new::<percent>(100.))
+                .run_waiting_for(Duration::from_secs(1));
+            assert_gt_lt!(
+                test_bed.get_brake_left_yellow_pressure(),
+                Pressure::new::<bar>(48.4),
+                tolerance
+            );
+            assert_gt_lt!(
+                test_bed.get_brake_right_yellow_pressure(),
+                Pressure::new::<psi>(1160.),
+                tolerance
+            );
+        }
+
+        #[test]
         fn no_norm_brake_inversion() {
             let mut test_bed = test_bed_on_ground_with()
                 .engines_off()
@@ -9980,6 +10125,60 @@ mod tests {
         }
 
         #[test]
+        fn autobrakes_control_both_brakes_from_engagement_until_pedal_takeover() {
+            let mut test_bed = test_bed_on_ground_with()
+                .set_cold_dark_inputs()
+                .on_the_ground()
+                .set_park_brake(false)
+                .start_eng1(Ratio::new::<percent>(100.))
+                .start_eng2(Ratio::new::<percent>(100.))
+                .run_waiting_for(Duration::from_secs(3))
+                .set_autobrake_med()
+                .set_left_brake(Ratio::new::<percent>(50.))
+                .run_waiting_for(Duration::from_secs(1));
+
+            // While armed, the pedals still control each side independently.
+            assert_eq!(test_bed.autobrake_mode(), AutobrakeMode::MED);
+            assert_gt_lt!(
+                test_bed.get_brake_left_green_pressure(),
+                Pressure::new::<bar>(49.81),
+                Pressure::new::<bar>(0.25)
+            );
+            assert_lt!(
+                test_bed.get_brake_right_green_pressure(),
+                Pressure::new::<psi>(50.)
+            );
+
+            // Hold the left pedal at the takeover threshold throughout the MED delay and initial ramp.
+            test_bed = test_bed.set_deploy_ground_spoilers();
+            test_bed.run_with_delta(Duration::from_secs(1));
+            assert_lt!(
+                test_bed.get_brake_left_green_pressure(),
+                Pressure::new::<psi>(50.)
+            );
+            assert_lt!(
+                test_bed.get_brake_right_green_pressure(),
+                Pressure::new::<psi>(50.)
+            );
+
+            test_bed.run_with_delta(Duration::from_secs(1));
+            test_bed.run_with_delta(Duration::from_millis(100));
+            let pressure = test_bed.get_brake_right_green_pressure();
+            assert_eq!(test_bed.autobrake_mode(), AutobrakeMode::MED);
+            assert_gt!(pressure, Pressure::new::<psi>(50.));
+            assert_eq!(test_bed.get_brake_left_green_pressure(), pressure);
+
+            // Both pressures must start following the pedals on the takeover tick.
+            test_bed = test_bed
+                .set_left_brake(Ratio::new::<percent>(0.))
+                .set_right_brake(Ratio::new::<percent>(60.))
+                .run_one_tick();
+            assert_eq!(test_bed.autobrake_mode(), AutobrakeMode::NONE);
+            assert_lt!(test_bed.get_brake_left_green_pressure(), pressure);
+            assert_gt!(test_bed.get_brake_right_green_pressure(), pressure);
+        }
+
+        #[test]
         fn autobrakes_activates_on_ground_on_spoiler_deploy() {
             let mut test_bed = test_bed_on_ground_with()
                 .set_cold_dark_inputs()
@@ -10047,8 +10246,7 @@ mod tests {
         }
 
         #[test]
-        // Should disable with one pedal > 61° over max range of 79.4° thus 77%
-        fn autobrakes_max_disengage_at_77_on_one_pedal_input() {
+        fn autobrakes_max_disengage_above_80_percent_on_one_pedal() {
             let mut test_bed = test_bed_on_ground_with()
                 .set_cold_dark_inputs()
                 .on_the_ground()
@@ -10073,7 +10271,7 @@ mod tests {
             );
 
             test_bed = test_bed
-                .set_left_brake(Ratio::new::<percent>(70.))
+                .set_left_brake(Ratio::new::<percent>(80.))
                 .run_waiting_for(Duration::from_secs(1))
                 .set_left_brake(Ratio::new::<percent>(0.))
                 .run_waiting_for(Duration::from_secs(1));
@@ -10089,7 +10287,7 @@ mod tests {
             );
 
             test_bed = test_bed
-                .set_left_brake(Ratio::new::<percent>(78.))
+                .set_left_brake(Ratio::new::<percent>(81.))
                 .run_waiting_for(Duration::from_secs(1))
                 .set_left_brake(Ratio::new::<percent>(0.))
                 .run_waiting_for(Duration::from_secs(1));
@@ -10106,7 +10304,7 @@ mod tests {
         }
 
         #[test]
-        fn autobrakes_max_disengage_at_52_on_both_pedal_input() {
+        fn autobrakes_max_disengage_above_50_percent_on_both_pedals() {
             let mut test_bed = test_bed_on_ground_with()
                 .set_cold_dark_inputs()
                 .on_the_ground()
@@ -10131,9 +10329,11 @@ mod tests {
             );
 
             test_bed = test_bed
-                .set_left_brake(Ratio::new::<percent>(55.))
+                .set_left_brake(Ratio::new::<percent>(51.))
+                .set_right_brake(Ratio::new::<percent>(50.))
                 .run_waiting_for(Duration::from_secs(1))
                 .set_left_brake(Ratio::new::<percent>(0.))
+                .set_right_brake(Ratio::new::<percent>(0.))
                 .run_waiting_for(Duration::from_secs(1));
 
             assert_eq!(test_bed.autobrake_mode(), AutobrakeMode::MAX);
@@ -10147,8 +10347,8 @@ mod tests {
             );
 
             test_bed = test_bed
-                .set_left_brake(Ratio::new::<percent>(55.))
-                .set_right_brake(Ratio::new::<percent>(55.))
+                .set_left_brake(Ratio::new::<percent>(51.))
+                .set_right_brake(Ratio::new::<percent>(51.))
                 .run_waiting_for(Duration::from_secs(1))
                 .set_left_brake(Ratio::new::<percent>(0.))
                 .set_right_brake(Ratio::new::<percent>(0.))
@@ -10166,8 +10366,7 @@ mod tests {
         }
 
         #[test]
-        // Should disable with one pedals > 42° over max range of 79.4° thus 52%
-        fn autobrakes_med_disengage_at_52_on_one_pedal_input() {
+        fn autobrakes_med_disengage_above_50_percent_on_one_pedal() {
             let mut test_bed = test_bed_on_ground_with()
                 .set_cold_dark_inputs()
                 .on_the_ground()
@@ -10208,7 +10407,7 @@ mod tests {
             );
 
             test_bed = test_bed
-                .set_right_brake(Ratio::new::<percent>(55.))
+                .set_right_brake(Ratio::new::<percent>(51.))
                 .run_waiting_for(Duration::from_secs(1))
                 .set_right_brake(Ratio::new::<percent>(0.))
                 .run_waiting_for(Duration::from_secs(1));
@@ -10225,7 +10424,7 @@ mod tests {
         }
 
         #[test]
-        fn autobrakes_med_disengage_at_11_on_both_pedal_input() {
+        fn autobrakes_med_disengage_above_25_percent_on_both_pedals() {
             let mut test_bed = test_bed_on_ground_with()
                 .set_cold_dark_inputs()
                 .on_the_ground()
@@ -10250,9 +10449,11 @@ mod tests {
             );
 
             test_bed = test_bed
-                .set_right_brake(Ratio::new::<percent>(15.))
+                .set_right_brake(Ratio::new::<percent>(26.))
+                .set_left_brake(Ratio::new::<percent>(25.))
                 .run_waiting_for(Duration::from_secs(1))
                 .set_right_brake(Ratio::new::<percent>(0.))
+                .set_left_brake(Ratio::new::<percent>(0.))
                 .run_waiting_for(Duration::from_secs(1));
 
             assert_eq!(test_bed.autobrake_mode(), AutobrakeMode::MED);
@@ -10266,8 +10467,8 @@ mod tests {
             );
 
             test_bed = test_bed
-                .set_right_brake(Ratio::new::<percent>(15.))
-                .set_left_brake(Ratio::new::<percent>(15.))
+                .set_right_brake(Ratio::new::<percent>(26.))
+                .set_left_brake(Ratio::new::<percent>(26.))
                 .run_waiting_for(Duration::from_secs(1))
                 .set_right_brake(Ratio::new::<percent>(0.))
                 .set_left_brake(Ratio::new::<percent>(0.))
@@ -11543,6 +11744,64 @@ mod tests {
         }
 
         #[test]
+        fn nose_steering_is_linear_from_pedal_deadband_to_six_degree_limit() {
+            let mut test_bed = test_bed_on_ground_with()
+                .on_the_ground()
+                .set_cold_dark_inputs()
+                .start_eng1(Ratio::new::<percent>(80.))
+                .run_waiting_for(Duration::from_secs(1));
+
+            for direction in [-1., 1.] {
+                for (pedal_deg, expected_deg) in [
+                    (0., 0.),
+                    (0.5, 0.),
+                    (1., 0.),
+                    (2., 6.4 / 31.),
+                    (16.5, 3.2),
+                    (30.0625, 6.),
+                    (32., 6.),
+                ] {
+                    test_bed = test_bed
+                        .set_pedal_steering_demand(Ratio::new::<ratio>(direction * pedal_deg / 32.))
+                        .run_one_tick();
+
+                    assert_gt_lt!(
+                        test_bed.nose_steering_demand().get::<degree>(),
+                        direction * expected_deg,
+                        1e-6
+                    );
+                }
+            }
+        }
+
+        #[test]
+        fn nose_steering_limits_combined_pedal_and_autopilot_demand() {
+            let mut test_bed = test_bed_on_ground_with()
+                .on_the_ground()
+                .set_cold_dark_inputs()
+                .start_eng1(Ratio::new::<percent>(80.))
+                .run_waiting_for(Duration::from_secs(1));
+
+            // Full pedals contribute 6.4° before the sum is limited to ±6°.
+            for direction in [-1., 1.] {
+                for (autopilot_ratio, expected_deg) in [(1., 6.), (-1., 0.4), (-1.5, -2.6)] {
+                    test_bed = test_bed
+                        .set_pedal_steering_demand(Ratio::new::<ratio>(direction))
+                        .set_autopilot_steering_demand(Ratio::new::<ratio>(
+                            direction * autopilot_ratio,
+                        ))
+                        .run_one_tick();
+
+                    assert_gt_lt!(
+                        test_bed.nose_steering_demand().get::<degree>(),
+                        direction * expected_deg,
+                        1e-6
+                    );
+                }
+            }
+        }
+
+        #[test]
         fn nose_steering_responds_to_autopilot_demand() {
             let mut test_bed = test_bed_on_ground_with()
                 .engines_off()
@@ -11556,6 +11815,7 @@ mod tests {
                 .set_autopilot_steering_demand(Ratio::new::<ratio>(1.5))
                 .run_waiting_for(Duration::from_secs_f64(2.));
 
+            assert_gt_lt!(test_bed.nose_steering_demand().get::<degree>(), 6., 1e-6);
             assert_ge!(test_bed.nose_steering_position().get::<degree>(), 5.5);
             assert_le!(test_bed.nose_steering_position().get::<degree>(), 6.5);
 
@@ -11563,6 +11823,7 @@ mod tests {
                 .set_autopilot_steering_demand(Ratio::new::<ratio>(-1.8))
                 .run_waiting_for(Duration::from_secs_f64(4.));
 
+            assert_gt_lt!(test_bed.nose_steering_demand().get::<degree>(), -6., 1e-6);
             assert_le!(test_bed.nose_steering_position().get::<degree>(), -5.5);
             assert_ge!(test_bed.nose_steering_position().get::<degree>(), -6.5);
         }

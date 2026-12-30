@@ -738,6 +738,43 @@ pub fn interpolation(xs: &[f64], ys: &[f64], intermediate_x: f64) -> f64 {
     }
 }
 
+/// Linearly interpolates between breakpoints and extends the first and last segments
+/// for inputs outside the table.
+///
+/// Supply at least two strictly increasing `xs` and one `ys` value per breakpoint.
+///
+/// # Examples
+///
+/// ```
+/// use systems::shared::interpolation_with_extrapolation;
+///
+/// let xs = [0., 2., 6.];
+/// let ys = [1., 5., 9.];
+///
+/// // The first segment has slope 2 and the last has slope 1.
+/// assert_eq!(interpolation_with_extrapolation(&xs, &ys, -1.), -1.);
+/// assert_eq!(interpolation_with_extrapolation(&xs, &ys, 1.), 3.);
+/// assert_eq!(interpolation_with_extrapolation(&xs, &ys, 2.), 5.);
+/// assert_eq!(interpolation_with_extrapolation(&xs, &ys, 4.), 7.);
+/// assert_eq!(interpolation_with_extrapolation(&xs, &ys, 6.), 9.);
+/// assert_eq!(interpolation_with_extrapolation(&xs, &ys, 7.), 10.);
+/// ```
+pub fn interpolation_with_extrapolation(xs: &[f64], ys: &[f64], intermediate_x: f64) -> f64 {
+    debug_assert_eq!(xs.len(), ys.len());
+    debug_assert!(xs.len() >= 2);
+
+    let mut idx = 1;
+    while idx < xs.len() - 1 && intermediate_x >= xs[idx] {
+        idx += 1;
+    }
+
+    if intermediate_x == xs[idx] {
+        return ys[idx];
+    }
+
+    ys[idx - 1] + (intermediate_x - xs[idx - 1]) / (xs[idx] - xs[idx - 1]) * (ys[idx] - ys[idx - 1])
+}
+
 /// Converts a given `bool` value into an `f64` representing that boolean value in the simulator.
 pub fn from_bool(value: bool) -> f64 {
     if value {
