@@ -505,7 +505,7 @@
 
         <!-- SMALLARMREST FO STOW -->
 
-        <Component ID="SMALLARMREST_FO_STOW" Node="SMALLARMREST_FO_STOW_CLICK">
+        <Component ID="SMALLARMREST_FO_STOW" Node="SMALLARMREST_FO_TOP">
             <UseTemplate Name = "ASOBO_GT_Anim_Code">
                 <ANIM_NAME>SMALLARMREST_FO_STOW_ANIM</ANIM_NAME>
                 <ANIM_LAG>150</ANIM_LAG>
@@ -541,7 +541,7 @@
 
         <!-- SMALLARMREST CPT STOW -->
 
-        <Component ID="SMALLARMREST_CPT_STOW" Node="SMALLARMREST_CPT_STOW_CLICK">
+        <Component ID="SMALLARMREST_CPT_STOW" Node="SMALLARMREST_CPT_TOP">
             <UseTemplate Name = "ASOBO_GT_Anim_Code">
                 <ANIM_NAME>SMALLARMREST_CPT_STOW_ANIM</ANIM_NAME>
                 <ANIM_LAG>150</ANIM_LAG>
