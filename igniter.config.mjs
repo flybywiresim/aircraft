@@ -84,6 +84,12 @@ export default new TaskOfTasks('all', [
                     'Cargo.toml',
                     'fbw-a32nx/out/flybywire-aircraft-a320-neo/SimObjects/AirPlanes/FlyByWire_A320_NEO/panel/systems.wasm',
                 ]),
+                new ExecTask('coroute', 'npm run build-a32nx:coroute', [
+                    'fbw-a32nx/src/wasm/coroute',
+                    'Cargo.lock',
+                    'Cargo.toml',
+                    'fbw-a32nx/out/flybywire-aircraft-a320-neo/SimObjects/AirPlanes/FlyByWire_A320_NEO/panel/coroute.wasm',
+                ]),
                 new ExecTask('systems-fbw', 'npm run build-a32nx:fbw', [
                     'fbw-a32nx/src/wasm/fbw_a320',
                     'fbw-common/src/wasm/fbw_common',

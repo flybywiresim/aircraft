@@ -33,6 +33,8 @@ export const SimOptionsPage = () => {
 
   const [autoRouteLoad, setAutoRouteLoad] = usePersistentSetting('CONFIG_AUTO_SIM_ROUTE_LOAD');
 
+  const [useNativeCoRoute, setUseNativeCoRoute] = usePersistentProperty('CONFIG_COROUTE_USE_NATIVE', '0');
+
   const [simbridgeRemote, setSimbridgeRemoteStatus] = usePersistentProperty('CONFIG_SIMBRIDGE_REMOTE', 'local');
   const [simbridgeIp, setSimbridgeIp] = usePersistentProperty('CONFIG_SIMBRIDGE_IP', 'localhost');
   const [simbridgePort, setSimbridgePort] = usePersistentProperty('CONFIG_SIMBRIDGE_PORT', '8380');
@@ -89,6 +91,10 @@ export const SimOptionsPage = () => {
 
           <SettingItem name={t('Settings.SimOptions.AutoLoadMsfsRoute')}>
             <Toggle value={!!autoRouteLoad} onToggle={(value) => setAutoRouteLoad(value)} />
+          </SettingItem>
+
+          <SettingItem name={t('Settings.SimOptions.UseNativeCoRoute')}>
+            <Toggle value={useNativeCoRoute === '1'} onToggle={(value) => setUseNativeCoRoute(value ? '1' : '0')} />
           </SettingItem>
 
           <SettingItem name={t('Settings.SimOptions.EnableSimBridge')}>
