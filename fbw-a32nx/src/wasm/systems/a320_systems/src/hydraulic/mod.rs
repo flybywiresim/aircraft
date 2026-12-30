@@ -3739,7 +3739,7 @@ struct A320HydraulicBrakeSteerComputerUnit {
     autopilot_nosewheel_demand: Ratio,
 
     pedal_steering_limiter: SteeringAngleLimiter<5>,
-    pedal_input_map: SteeringRatioToAngle<6>,
+    pedal_input_map: SteeringRatioToAngle<3>,
     tiller_steering_limiter: SteeringAngleLimiter<5>,
     tiller_input_map: SteeringRatioToAngle<6>,
     final_steering_position_request: Angle,
@@ -3752,9 +3752,10 @@ impl A320HydraulicBrakeSteerComputerUnit {
     const ALTN_BRAKE_PEDAL_RATIOS: [f64; 6] = [0., 0.2190, 0.2191, 0.5891, 0.6494, 0.8889];
     const ALTN_BRAKE_PRESSURE_RATIOS: [f64; 6] = [0., 0., 0.070, 0.226, 0.345, 0.818];
 
+    // Steering demand deadband: Airbus FAST 59, "Staying on line", p. 26.
     const RUDDER_PEDAL_INPUT_GAIN: f64 = 32.;
-    const RUDDER_PEDAL_INPUT_MAP: [f64; 6] = [0., 1., 2., 32., 32., 32.];
-    const RUDDER_PEDAL_INPUT_CURVE_MAP: [f64; 6] = [0., 0., 2., 6.4, 6.4, 6.4];
+    const RUDDER_PEDAL_INPUT_MAP: [f64; 3] = [0., 1., 32.];
+    const RUDDER_PEDAL_INPUT_CURVE_MAP: [f64; 3] = [0., 0., 6.4];
     const MAX_RUDDER_INPUT_INCLUDING_AUTOPILOT_DEGREE: f64 = 6.;
 
     const SPEED_MAP_FOR_PEDAL_ACTION_KNOT: [f64; 5] = [0., 40., 130., 1500.0, 2800.0];
@@ -6832,6 +6833,10 @@ mod tests {
                 self.query(|a| a.nose_steering_position())
             }
 
+            fn nose_steering_demand(&self) -> Angle {
+                self.query(|a| a.hydraulics.brake_steer_computer.requested_position())
+            }
+
             fn is_cargo_fwd_door_locked_down(&mut self) -> bool {
                 self.read_by_name("FWD_DOOR_CARGO_LOCKED")
             }
@@ -7151,6 +7156,11 @@ mod tests {
 
             fn set_tiller_demand(mut self, steering_ratio: Ratio) -> Self {
                 self.write_by_name("TILLER_HANDLE_POSITION", steering_ratio.get::<ratio>());
+                self
+            }
+
+            fn set_pedal_steering_demand(mut self, steering_ratio: Ratio) -> Self {
+                self.write_by_name("RUDDER_PEDAL_POSITION_RATIO", steering_ratio.get::<ratio>());
                 self
             }
 
@@ -11734,6 +11744,64 @@ mod tests {
         }
 
         #[test]
+        fn nose_steering_is_linear_from_pedal_deadband_to_six_degree_limit() {
+            let mut test_bed = test_bed_on_ground_with()
+                .on_the_ground()
+                .set_cold_dark_inputs()
+                .start_eng1(Ratio::new::<percent>(80.))
+                .run_waiting_for(Duration::from_secs(1));
+
+            for direction in [-1., 1.] {
+                for (pedal_deg, expected_deg) in [
+                    (0., 0.),
+                    (0.5, 0.),
+                    (1., 0.),
+                    (2., 6.4 / 31.),
+                    (16.5, 3.2),
+                    (30.0625, 6.),
+                    (32., 6.),
+                ] {
+                    test_bed = test_bed
+                        .set_pedal_steering_demand(Ratio::new::<ratio>(direction * pedal_deg / 32.))
+                        .run_one_tick();
+
+                    assert_gt_lt!(
+                        test_bed.nose_steering_demand().get::<degree>(),
+                        direction * expected_deg,
+                        1e-6
+                    );
+                }
+            }
+        }
+
+        #[test]
+        fn nose_steering_limits_combined_pedal_and_autopilot_demand() {
+            let mut test_bed = test_bed_on_ground_with()
+                .on_the_ground()
+                .set_cold_dark_inputs()
+                .start_eng1(Ratio::new::<percent>(80.))
+                .run_waiting_for(Duration::from_secs(1));
+
+            // Full pedals contribute 6.4° before the sum is limited to ±6°.
+            for direction in [-1., 1.] {
+                for (autopilot_ratio, expected_deg) in [(1., 6.), (-1., 0.4), (-1.5, -2.6)] {
+                    test_bed = test_bed
+                        .set_pedal_steering_demand(Ratio::new::<ratio>(direction))
+                        .set_autopilot_steering_demand(Ratio::new::<ratio>(
+                            direction * autopilot_ratio,
+                        ))
+                        .run_one_tick();
+
+                    assert_gt_lt!(
+                        test_bed.nose_steering_demand().get::<degree>(),
+                        direction * expected_deg,
+                        1e-6
+                    );
+                }
+            }
+        }
+
+        #[test]
         fn nose_steering_responds_to_autopilot_demand() {
             let mut test_bed = test_bed_on_ground_with()
                 .engines_off()
@@ -11747,6 +11815,7 @@ mod tests {
                 .set_autopilot_steering_demand(Ratio::new::<ratio>(1.5))
                 .run_waiting_for(Duration::from_secs_f64(2.));
 
+            assert_gt_lt!(test_bed.nose_steering_demand().get::<degree>(), 6., 1e-6);
             assert_ge!(test_bed.nose_steering_position().get::<degree>(), 5.5);
             assert_le!(test_bed.nose_steering_position().get::<degree>(), 6.5);
 
@@ -11754,6 +11823,7 @@ mod tests {
                 .set_autopilot_steering_demand(Ratio::new::<ratio>(-1.8))
                 .run_waiting_for(Duration::from_secs_f64(4.));
 
+            assert_gt_lt!(test_bed.nose_steering_demand().get::<degree>(), -6., 1e-6);
             assert_le!(test_bed.nose_steering_position().get::<degree>(), -5.5);
             assert_ge!(test_bed.nose_steering_position().get::<degree>(), -6.5);
         }
