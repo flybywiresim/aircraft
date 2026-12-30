@@ -695,6 +695,7 @@
       "Side": "Side",
       "SimBridgeIp": "External SimBridge Host Address",
       "SimBridgePort": "External SimBridge Port",
+      "UseNativeCoRoute": "Use Native Company Route Loading (Experimental, no SimBridge required)",
       "SyncMsfsFlightPlan": "Sync MSFS Flight Plan",
       "AutoLoadMsfsRoute": "Automatically Load MSFS Route",
       "ThrottleDetents": "Throttle Detents",
