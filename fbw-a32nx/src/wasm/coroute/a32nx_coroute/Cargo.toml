@@ -1,0 +1,13 @@
+[package]
+name = "a32nx_coroute"
+version = "0.1.0"
+authors = ["FlyByWire Simulations"]
+edition = "2021"
+
+[lib]
+test = true
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+quick-xml = { version = "0.37", features = ["serialize"] }
