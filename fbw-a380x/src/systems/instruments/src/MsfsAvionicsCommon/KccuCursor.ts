@@ -102,7 +102,6 @@ export class KccuCursor {
 
   // State between events
   private widgetBeingValidated: HTMLElement | null = null;
-  private revealCursor = false;
   private followsMouse = false;
   private mousePosition: { x: number; y: number } | null = null;
   private redrawTimer?: ReturnType<typeof setTimeout>;
@@ -159,18 +158,11 @@ export class KccuCursor {
     display.addEventListener('mousedown', this.onMouse, true);
     display.addEventListener('mousemove', this.onMouse);
     display.addEventListener(ENTRY_VALIDATED, this.onEntryValidated, true);
-    display.addEventListener(HIGHLIGHT_MOVED, this.redraw, true);
-    display.addEventListener('focus', this.redraw, true);
-    display.addEventListener('blur', this.onFieldBlur, true);
+    display.addEventListener(HIGHLIGHT_MOVED, this.onHighlightMoved, true);
+    display.addEventListener('focus', this.draw, true);
+    display.addEventListener('blur', this.onBlur, true);
     this.subs.push(
-      this.shown.sub((visible) => {
-        if (visible) {
-          this.show(display);
-        } else {
-          this.highlight(null);
-          this.cursor.getOrDefault()?.hide();
-        }
-      }),
+      this.shown.sub(this.draw),
       this.hasCursor.sub((hasCursor) => {
         if (!hasCursor) {
           this.displayFocus?.release();
@@ -183,16 +175,7 @@ export class KccuCursor {
     const display = this.display.getOrDefault();
     if (display && this.hasCursor.get()) {
       this.moveOn(display);
-      this.show(display);
-    }
-  }
-
-  public onActiveKccuChanged(): void {
-    const display = this.display.getOrDefault();
-    if (!this.isActive()) {
-      this.highlight(null);
-    } else if (display) {
-      this.show(display);
+      this.draw();
     }
   }
 
@@ -204,9 +187,9 @@ export class KccuCursor {
     display?.removeEventListener('mousedown', this.onMouse, true);
     display?.removeEventListener('mousemove', this.onMouse);
     display?.removeEventListener(ENTRY_VALIDATED, this.onEntryValidated, true);
-    display?.removeEventListener(HIGHLIGHT_MOVED, this.redraw, true);
-    display?.removeEventListener('focus', this.redraw, true);
-    display?.removeEventListener('blur', this.onFieldBlur, true);
+    display?.removeEventListener(HIGHLIGHT_MOVED, this.onHighlightMoved, true);
+    display?.removeEventListener('focus', this.draw, true);
+    display?.removeEventListener('blur', this.onBlur, true);
   }
 
   private readonly accepts = (key: string, ccd: boolean): boolean =>
@@ -266,13 +249,12 @@ export class KccuCursor {
     if (fromPilot) {
       this.use();
       this.followsMouse = false;
-      this.revealCursor = this.hasCursor.get() && this.destination(key) === undefined;
     }
     const display = this.display.getOrDefault();
     if (display) {
       this.actOnKey(display, key);
-      if (this.revealCursor) {
-        this.show(display);
+      if (fromPilot) {
+        this.draw();
       }
     }
   };
@@ -351,15 +333,17 @@ export class KccuCursor {
     }
   };
 
-  private readonly redraw = (): void => {
-    const display = this.display.getOrDefault();
-    if (display && this.isActive()) {
-      this.show(display);
+  private readonly onHighlightMoved = (): void => {
+    const option = DropdownListNavigation.highlightedWithin(this.display.instance);
+    if (option && !this.followsMouse) {
+      this.cursorWidget = null;
+      this.cursorPosition = centreOf(option.getBoundingClientRect());
     }
+    this.draw();
   };
 
-  private readonly onFieldBlur = (): void => {
-    this.redrawTimer = setTimeout(this.redraw);
+  private readonly onBlur = (): void => {
+    this.redrawTimer = setTimeout(this.draw);
   };
 
   private moveOn(display: HTMLElement, from?: HTMLElement): void {
@@ -388,30 +372,26 @@ export class KccuCursor {
     this.cursorPosition = centreOf(frameOf(widget).getBoundingClientRect());
     this.widgetBeingValidated = null;
     this.displayFocus?.release();
-    this.show(display);
+    this.draw();
   }
 
-  private show(display: HTMLElement): void {
-    this.revealCursor = false;
-    if (!this.shown.get()) {
-      return;
-    }
-
-    const option = this.followsMouse ? null : DropdownListNavigation.highlightedWithin(display);
-    const target = option ? null : this.target(display);
-    const { x, y } = option ? centreOf(option.getBoundingClientRect()) : this.cursorPosition;
-    this.highlight(this.isActive() ? target : null);
-    if (this.editingText(display)) {
-      this.cursor.getOrDefault()?.hide();
-    } else {
-      this.cursor.getOrDefault()?.moveTo(x, y);
-    }
-  }
-
-  private editingText(display: HTMLElement): boolean {
+  private isDrawn(display: HTMLElement): boolean {
     const field = focusedField(display);
-    return field !== null && isEntryField(field);
+    return this.shown.get() && !(field && isEntryField(field)); // On the aircraft, an edit hides the cursor.
   }
+
+  public readonly draw = (): void => {
+    const display = this.display.instance;
+    if (this.isDrawn(display)) {
+      // FIXME Cursor should not appear on dropdown lists with a scrollbar.
+      this.cursor.getOrDefault()?.moveTo(this.cursorPosition.x, this.cursorPosition.y);
+      const listOpen = DropdownListNavigation.isOpenWithin(display);
+      this.highlight(this.isActive() && !listOpen ? this.target(display) : null);
+    } else {
+      this.highlight(null);
+      this.cursor.getOrDefault()?.hide();
+    }
+  };
 
   private highlight(widget: HTMLElement | null): void {
     const frame = widget && frameOf(widget);
@@ -473,8 +453,8 @@ export class MailboxKccus {
     this.kccus.R.init();
     // Remove the inactive cursor's highlight first, as both cursors may be positioned over the same widget.
     this.activeKccuSub = this.activeKccu.sub((active) => {
-      this.kccus[OTHER_SIDE[active]].onActiveKccuChanged();
-      this.kccus[active].onActiveKccuChanged();
+      this.kccus[OTHER_SIDE[active]].draw();
+      this.kccus[active].draw();
     });
   }
 
