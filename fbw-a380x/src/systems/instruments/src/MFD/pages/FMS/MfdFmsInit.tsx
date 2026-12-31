@@ -434,7 +434,7 @@ export class MfdFmsInit extends FmsFlightPlanPage<MfdFmsInitProps> {
               />
               <Button
                 label="ACFT STATUS"
-                onClick={() => this.props.mfd.uiService.navigateTo('fms/data/status')}
+                onClick={() => this.props.mfd.uiService.navigateTo(`fms/data/status/${showReturnButtonUriExtra}`)}
                 buttonStyle="margin-right: 10px; width: 200px;"
               />
               <div style="flex-grow: 1" />

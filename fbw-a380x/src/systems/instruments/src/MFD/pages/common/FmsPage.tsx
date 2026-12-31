@@ -27,7 +27,7 @@ export abstract class FmsPage<T extends AbstractMfdPageProps = AbstractMfdPagePr
   /** Penalty is only displayed in DATA STATUS, FUEL & LOAD, F-PLN, HOLD, ALTERNATE & WHAT IF Pages */
   private readonly penaltyUri = this.props.mfd.uiService.activeUri.map(
     (uri) =>
-      uri.uri === dataStatusUri ||
+      uri.uri.startsWith(dataStatusUri) ||
       uri.page === fuelAndLoadPage ||
       uri.page === flightPlanUriPage ||
       uri.page === lateralRevisionHoldPage,
