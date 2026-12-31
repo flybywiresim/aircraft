@@ -42,6 +42,8 @@ export class DropdownListNavigation {
 
   private readonly highlightedElements: HTMLCollectionOf<HTMLElement>;
 
+  private lastHighlighted: { index: number; label: string | null } = { index: -1, label: null };
+
   constructor(
     private readonly isOpen: MutableSubscribable<boolean>,
     private readonly container: HTMLElement,
@@ -53,6 +55,8 @@ export class DropdownListNavigation {
       /** Closes the list and retains any typed text, which ESC discards. */
       close?: () => void;
       highlightOnOpen?: () => number;
+      /** The option highlighted when ENT opens the list, if not the first. */
+      initialOption?: () => number;
       /** Prevents one press from opening and immediately closing the list. */
       canOpen?: () => boolean;
       /** The class that identifies each option, if not the dropdown menu's. */
@@ -104,6 +108,15 @@ export class DropdownListNavigation {
     }
   }
 
+  public restoreHighlight(): void {
+    if (this.isOpen.get()) {
+      const { index, label } = this.lastHighlighted;
+      const labels = Array.from(this.optionElements, (option) => option.textContent);
+      const atOrBefore = labels.lastIndexOf(label, index); // A flight plan can contain the same waypoint twice.
+      this.move(1, atOrBefore !== -1 ? atOrBefore : labels.indexOf(label));
+    }
+  }
+
   public destroy(): void {
     this.openSub.destroy();
     this.onClosed();
@@ -122,7 +135,7 @@ export class DropdownListNavigation {
     this.list.addEventListener('mouseover', this.onListMouseOver);
 
     if (DropdownListNavigation.startsOnFirstOption) {
-      this.move(1);
+      this.move(1, this.config.initialOption?.() ?? 0);
     } else {
       this.highlight(this.optionElements.item(this.config.highlightOnOpen?.() ?? -1));
     }
@@ -189,9 +202,9 @@ export class DropdownListNavigation {
     return Array.prototype.indexOf.call(this.optionElements, this.highlightedElements.item(0));
   }
 
-  private move(step: -1 | 1): void {
+  private move(step: -1 | 1, from?: number): void {
     const highlighted = this.highlightedIndex();
-    const start = highlighted !== -1 ? highlighted + step : this.edgeOfView(step);
+    const start = from ?? (highlighted !== -1 ? highlighted + step : this.edgeOfView(step));
 
     for (let i = start; i >= 0 && i < this.optionElements.length; i += step) {
       if (!this.optionElements[i].classList.contains('disabled')) {
@@ -217,7 +230,7 @@ export class DropdownListNavigation {
     return edge;
   }
 
-  private highlight(option: HTMLElement | null): void {
+  public highlight(option: HTMLElement | null): void {
     this.mark(option);
     if (!option) {
       return;
@@ -233,5 +246,6 @@ export class DropdownListNavigation {
   private mark(option: HTMLElement | null): void {
     this.highlightedElements.item(0)?.classList.remove('highlighted');
     option?.classList.add('highlighted');
+    this.lastHighlighted = { index: this.highlightedIndex(), label: option?.textContent ?? null };
   }
 }

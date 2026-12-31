@@ -195,6 +195,7 @@ export class Button extends DisplayComponent<ButtonProps> {
           }
 
           this.menuBeingMeasured.set(false);
+          this.listNavigation?.restoreHighlight();
         }, true),
       );
     }
@@ -217,7 +218,7 @@ export class Button extends DisplayComponent<ButtonProps> {
         this.topRef.instance,
         this.dropdownMenuRef.instance,
         (index) => menuItems.get()[index].action(),
-        { takesFocus: true },
+        { takesFocus: true, initialOption: () => this.props.scrollToMenuItem?.get() ?? 0 },
       );
     }
 

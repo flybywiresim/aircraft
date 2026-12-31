@@ -149,6 +149,7 @@ export class DropdownMenu extends DisplayComponent<DropdownMenuProps> {
     const arr = this.props.values.getArray();
     this.renderedDropdownOptionsIndices = arr.map((_, idx) => idx).filter((_, idx) => arr[idx].startsWith(text));
     this.renderedDropdownOptions.set(arr.filter((val) => val.startsWith(text)));
+    this.listNavigation?.highlight(null); // ENT must validate the typed text.
   }
 
   public forceLabel(label: string) {
@@ -189,6 +190,7 @@ export class DropdownMenu extends DisplayComponent<DropdownMenuProps> {
         }
         this.renderedDropdownOptionsIndices = array.map((_, idx) => idx);
         this.renderedDropdownOptions.set(array);
+        this.listNavigation?.restoreHighlight();
       }, true),
     );
 
