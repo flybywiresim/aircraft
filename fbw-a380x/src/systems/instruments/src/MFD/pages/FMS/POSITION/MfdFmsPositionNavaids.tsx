@@ -259,6 +259,7 @@ export class MfdFmsPositionNavaids extends FmsPage<MfdFmsPositionNavaidsProps> {
       }
     }
     this.onNewData();
+    return this.props.fmcService.master.navaidTuner.getVorRadioTuningStatus(index).ident === ident;
   }
 
   private async handleVorFreq(index: 1 | 2, freq: number | null) {
@@ -370,7 +371,11 @@ export class MfdFmsPositionNavaids extends FmsPage<MfdFmsPositionNavaidsProps> {
               <div style="display: flex; flex-direction: row; align-self: center; padding-bottom: 20px;">
                 <div style=" flex-direction: column; width: 40%; justify-content: space-between;">
                   <div class="mfd-label mfd-position-navaids-row">VOR1</div>
-                  <div class="mfd-position-navaids-row">
+                  <div
+                    class="mfd-position-navaids-row"
+                    data-cursor-initial-focus={!this.returnButtonVisible}
+                    data-cursor-next-focused-widget="vor1-crs"
+                  >
                     <InputField<string>
                       dataEntryFormat={new NavaidIdentFormat()}
                       dataHandlerDuringValidation={async (v) => this.handleVorIdent(1, v)}
@@ -396,11 +401,15 @@ export class MfdFmsPositionNavaids extends FmsPage<MfdFmsPositionNavaidsProps> {
                       hEventConsumer={this.props.mfd.hEventConsumer}
                     />
                   </div>
-                  <div class="mfd-position-navaids-row">
+                  <div
+                    class="mfd-position-navaids-row"
+                    data-cursor-widget-ident="vor1-crs"
+                    data-cursor-next-focused-widget="return"
+                  >
                     <InputField<number>
                       dataEntryFormat={new InboundCourseFormat()}
                       dataHandlerDuringValidation={async (v) => {
-                        this.props.fmcService.master.navaidTuner.setVorCourse(1, v || null);
+                        this.props.fmcService.master.navaidTuner.setVorCourse(1, v);
                       }}
                       mandatory={Subject.create(false)}
                       value={this.vor1Course}
@@ -423,7 +432,7 @@ export class MfdFmsPositionNavaids extends FmsPage<MfdFmsPositionNavaidsProps> {
                 </div>
                 <div style="display: flex; flex-direction: column; width: 40%;">
                   <div class="mfd-label mfd-position-navaids-row">VOR2</div>
-                  <div class="mfd-position-navaids-row">
+                  <div class="mfd-position-navaids-row" data-cursor-next-focused-widget="vor2-crs">
                     <InputField<string>
                       dataEntryFormat={new NavaidIdentFormat()}
                       dataHandlerDuringValidation={async (v) => this.handleVorIdent(2, v)}
@@ -449,11 +458,15 @@ export class MfdFmsPositionNavaids extends FmsPage<MfdFmsPositionNavaidsProps> {
                       hEventConsumer={this.props.mfd.hEventConsumer}
                     />
                   </div>
-                  <div class="mfd-position-navaids-row">
+                  <div
+                    class="mfd-position-navaids-row"
+                    data-cursor-widget-ident="vor2-crs"
+                    data-cursor-next-focused-widget="return"
+                  >
                     <InputField<number>
                       dataEntryFormat={new InboundCourseFormat()}
                       dataHandlerDuringValidation={async (v) => {
-                        this.props.fmcService.master.navaidTuner.setVorCourse(2, v || null);
+                        this.props.fmcService.master.navaidTuner.setVorCourse(2, v);
                       }}
                       mandatory={Subject.create(false)}
                       value={this.vor2Course}
@@ -541,7 +554,7 @@ export class MfdFmsPositionNavaids extends FmsPage<MfdFmsPositionNavaidsProps> {
                 LIST OF DESELECTED NAVAIDS
               </div>
               <div style="width: 45%; display: flex; justify-content: space-between; margin-bottom: 10px;">
-                <div>
+                <div data-cursor-next-focused-widget="deselected-2">
                   <InputField<string>
                     dataEntryFormat={new NavaidIdentFormat('-')}
                     dataHandlerDuringValidation={this.deselectionHandler.bind(this)}
@@ -551,7 +564,7 @@ export class MfdFmsPositionNavaids extends FmsPage<MfdFmsPositionNavaidsProps> {
                     hEventConsumer={this.props.mfd.hEventConsumer}
                   />
                 </div>
-                <div>
+                <div data-cursor-widget-ident="deselected-2" data-cursor-next-focused-widget="deselected-3">
                   <InputField<string>
                     dataEntryFormat={new NavaidIdentFormat('-')}
                     dataHandlerDuringValidation={this.deselectionHandler.bind(this)}
@@ -562,7 +575,7 @@ export class MfdFmsPositionNavaids extends FmsPage<MfdFmsPositionNavaidsProps> {
                     hEventConsumer={this.props.mfd.hEventConsumer}
                   />
                 </div>
-                <div>
+                <div data-cursor-widget-ident="deselected-3" data-cursor-next-focused-widget="deselected-4">
                   <InputField<string>
                     dataEntryFormat={new NavaidIdentFormat('-')}
                     dataHandlerDuringValidation={this.deselectionHandler.bind(this)}
@@ -575,7 +588,7 @@ export class MfdFmsPositionNavaids extends FmsPage<MfdFmsPositionNavaidsProps> {
                 </div>
               </div>
               <div style="width: 45%; display: flex; justify-content: space-between;">
-                <div>
+                <div data-cursor-widget-ident="deselected-4" data-cursor-next-focused-widget="deselected-5">
                   <InputField<string>
                     dataEntryFormat={new NavaidIdentFormat('-')}
                     dataHandlerDuringValidation={this.deselectionHandler.bind(this)}
@@ -586,7 +599,7 @@ export class MfdFmsPositionNavaids extends FmsPage<MfdFmsPositionNavaidsProps> {
                     hEventConsumer={this.props.mfd.hEventConsumer}
                   />
                 </div>
-                <div>
+                <div data-cursor-widget-ident="deselected-5" data-cursor-next-focused-widget="deselected-6">
                   <InputField<string>
                     dataEntryFormat={new NavaidIdentFormat('-')}
                     dataHandlerDuringValidation={this.deselectionHandler.bind(this)}
@@ -597,7 +610,7 @@ export class MfdFmsPositionNavaids extends FmsPage<MfdFmsPositionNavaidsProps> {
                     hEventConsumer={this.props.mfd.hEventConsumer}
                   />
                 </div>
-                <div>
+                <div data-cursor-widget-ident="deselected-6" data-cursor-next-focused-widget="return">
                   <InputField<string>
                     dataEntryFormat={new NavaidIdentFormat('-')}
                     dataHandlerDuringValidation={this.deselectionHandler.bind(this)}
@@ -698,7 +711,7 @@ export class MfdFmsPositionNavaids extends FmsPage<MfdFmsPositionNavaidsProps> {
           </div>
           <div style="flex-grow: 1;" />
           {/* fill space vertically */}
-          <div style="width: 150px;">
+          <div style="width: 150px;" data-cursor-widget-ident="return" data-cursor-initial-focus>
             <Button
               label="RETURN"
               onClick={() => this.props.mfd.uiService.navigateTo('back')}

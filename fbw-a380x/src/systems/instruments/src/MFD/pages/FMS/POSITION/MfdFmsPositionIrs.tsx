@@ -455,7 +455,7 @@ export class MfdFmsPositionIrs extends FmsPage<MfdFmsPositionIrsProps> {
           </div>
           <div style="flex-grow: 1;" />
           {/* fill space vertically */}
-          <div style="width: 150px;">
+          <div style="width: 150px;" data-cursor-initial-focus>
             <Button
               label="RETURN"
               onClick={() => this.props.mfd.uiService.navigateTo('back')}
