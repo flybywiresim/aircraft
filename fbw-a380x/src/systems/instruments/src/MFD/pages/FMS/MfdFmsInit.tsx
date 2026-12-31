@@ -496,7 +496,6 @@ export class MfdFmsInit extends FmsFlightPlanPage<MfdFmsInitProps> {
                 dataEntryFormat={new AirportFormat()}
                 onModified={async (v) => {
                   const isClear = !v || v === 'NONE';
-                  this.altnIcao.set(isClear ? null : v);
                   if (v) {
                     if (!isClear) {
                       const airport = await NavigationDatabaseService.activeDatabase.searchAirport(v);
@@ -510,6 +509,7 @@ export class MfdFmsInit extends FmsFlightPlanPage<MfdFmsInitProps> {
                     );
                     this.props.fmcService.master.acInterface.updateFmsData();
                   }
+                  this.altnIcao.set(isClear ? null : v);
                 }}
                 mandatory={this.mandatoryAndActiveFpln}
                 disabled={this.altnDisabled}

@@ -30,6 +30,9 @@ export async function announceValidated(element: HTMLElement, accepted: Promise<
   }
 }
 
+// A dropdown menu holds '' until an option is selected.
+const holdsEntry = (value: unknown): boolean => (value ?? '') !== '';
+
 export interface InputFieldProps<T, U = T, S = T extends U ? true : false> extends ComponentProps {
   dataEntryFormat: DataEntryFormat<T, U>;
   /** Renders empty values with orange rectangles */
@@ -353,7 +356,7 @@ export class InputField<
   // A blur must not turn a computed value into a pilot entry.
   private onBlurHandler = () => this.onBlur(this.modifiedFieldValue.get() !== null);
 
-  /** Ends the edit. Returns whether the entry was validated. */
+  /** Ends the edit. Returns whether an entry was validated. */
   public async onBlur(validateAndUpdate: boolean = true): Promise<boolean> {
     let validated = false;
     if (this.isFocused.get()) {
@@ -363,9 +366,9 @@ export class InputField<
       this.updateDisplayElement();
 
       if (validateAndUpdate && !this.readOnly.get()) {
-        if (this.modifiedFieldValue.get() == null && this.readValue.get() !== null) {
+        if (this.modifiedFieldValue.get() == null) {
           // Enter is pressed after no modification
-          validated = true;
+          validated = holdsEntry(this.readValue.get());
         } else {
           validated = await this.validateAndUpdate(this.modifiedFieldValue.get() ?? '');
         }
@@ -450,7 +453,9 @@ export class InputField<
       } else if ('value' in this.props && SubscribableUtils.isMutableSubscribable(this.props.value)) {
         // If we have `value` in props, we know U extends T
 
-        this.props.value.set(newValue as T);
+        if (updateWasSuccessful) {
+          this.props.value.set(newValue as T);
+        }
       } else if (!this.props.dataHandlerDuringValidation) {
         console.error(
           'InputField: this.props.value not of type Subject, and no onModified handler or dataHandlerDuringValidation was defined',
@@ -460,7 +465,7 @@ export class InputField<
 
     this.modifiedFieldValue.set(null);
     this.isValidating.set(false);
-    return updateWasSuccessful;
+    return updateWasSuccessful && holdsEntry(newValue);
   }
 
   private onFocusTextInput() {

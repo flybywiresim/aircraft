@@ -12,6 +12,7 @@ import { ReadonlyFlightPlan } from '@fmgc/flightplanning/plans/ReadonlyFlightPla
 import { AlternateFlightPlan } from '@fmgc/flightplanning/plans/AlternateFlightPlan';
 import { FlightPlanPerformanceData } from '@fmgc/flightplanning/plans/performance/FlightPlanPerformanceData';
 import { initPage } from '../../shared/utils';
+import { ENTRY_VALIDATED } from '../../../MsfsAvionicsCommon/UiWidgets/InputField';
 import { FmsPage } from './FmsPage';
 
 export abstract class FmsFlightPlanPage<T extends AbstractMfdPageProps = AbstractMfdPageProps> extends FmsPage<T> {
@@ -35,13 +36,15 @@ export abstract class FmsFlightPlanPage<T extends AbstractMfdPageProps = Abstrac
     FmgcFlightPhase.Preflight,
   );
 
+  private readonly refresh = (): void => {
+    this.currentFlightPlanVersion.set(this.loadedFlightPlan?.version ?? 0);
+  };
+
   private readonly periodicNewDataCheck = this.props.bus
     .getSubscriber<ClockEvents>()
     .on('realTime')
     .atFrequency(1)
-    .handle(() => {
-      this.currentFlightPlanVersion.set(this.loadedFlightPlan?.version ?? 0);
-    });
+    .handle(this.refresh);
 
   // protected mfdInViewConsumer: Consumer<boolean>;
 
@@ -49,6 +52,9 @@ export abstract class FmsFlightPlanPage<T extends AbstractMfdPageProps = Abstrac
     super.onAfterRender(node);
 
     this.subs.push(this.periodicNewDataCheck, this.tmpyActive);
+
+    // The page must enable the next widget before the cursor moves to it.
+    document.addEventListener(ENTRY_VALIDATED, this.refresh, true);
 
     // this.mfdInViewConsumer = sub.on(this.props.mfd.uiService.captOrFo === 'CAPT' ? 'leftMfdInView' : 'rightMfdInView');
 
@@ -187,7 +193,7 @@ export abstract class FmsFlightPlanPage<T extends AbstractMfdPageProps = Abstrac
     }
     this.onNewDataChecks();
     this.onNewData();
-    this.currentFlightPlanVersion.set(this.loadedFlightPlan?.version ?? 0);
+    this.refresh();
   }
 
   protected abstract onNewData(): void;
@@ -222,6 +228,7 @@ export abstract class FmsFlightPlanPage<T extends AbstractMfdPageProps = Abstrac
   }
 
   public destroy(): void {
+    document.removeEventListener(ENTRY_VALIDATED, this.refresh, true);
     super.destroy();
   }
 

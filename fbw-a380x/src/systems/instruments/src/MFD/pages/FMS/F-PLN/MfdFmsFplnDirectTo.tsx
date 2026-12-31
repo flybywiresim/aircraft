@@ -174,7 +174,7 @@ export class MfdFmsFplnDirectTo extends FmsFlightPlanPage<MfdFmsFplnDirectToProp
                     alignLabels="flex-start"
                     onModified={(i, text) => {
                       if (i !== null) {
-                        this.onDropdownModified(i, text);
+                        return this.onDropdownModified(i, text);
                       }
                     }}
                     numberOfDigitsForInputField={7}

@@ -15,12 +15,13 @@ import {
   VNode,
 } from '@microsoft/msfs-sdk';
 import { DropdownListNavigation } from '../DropdownListNavigation';
+import { announceValidated } from './InputField';
 import { TriangleDown, TriangleUp } from './shapes';
 
 export type ButtonMenuItem = {
   label: string | Subscribable<string>;
   disabled?: boolean | Subscribable<boolean>;
-  action(): void;
+  action(): void | Promise<void>;
 };
 
 // FIXME these should all be immutable
@@ -217,7 +218,10 @@ export class Button extends DisplayComponent<ButtonProps> {
         this.dropdownIsOpened,
         this.topRef.instance,
         this.dropdownMenuRef.instance,
-        (index) => menuItems.get()[index].action(),
+        async (index) => {
+          await menuItems.get()[index].action();
+          announceValidated(this.buttonRef.instance, true);
+        },
         { takesFocus: true, initialOption: () => this.props.scrollToMenuItem?.get() ?? 0 },
       );
     }

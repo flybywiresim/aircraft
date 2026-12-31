@@ -29,7 +29,7 @@ interface DropdownMenuProps extends ComponentProps {
   freeTextAllowed?: boolean;
   idPrefix: string;
   /** If defined, this component does not update the selectedIndex prop by itself, but rather calls this method. */
-  onModified?: (newSelectedIndex: number | null, freeTextEntry: string) => void;
+  onModified?: (newSelectedIndex: number | null, freeTextEntry: string) => void | Promise<void>;
   inactive?: Subscribable<boolean>;
   disabled?: Subscribable<boolean>;
   containerStyle?: string;
@@ -109,7 +109,7 @@ export class DropdownMenu extends DisplayComponent<DropdownMenuProps> {
     }
 
     if (this.props.onModified) {
-      this.props.onModified(index, '');
+      return this.props.onModified(index, '');
     } else if (SubscribableUtils.isMutableSubscribable(this.props.selectedIndex)) {
       this.props.selectedIndex.set(index);
     }
@@ -130,11 +130,8 @@ export class DropdownMenu extends DisplayComponent<DropdownMenuProps> {
           error = true;
         }
       }
-      if (!error) {
-        if (this.props.onModified !== undefined) {
-          this.props.onModified(-1, text); // selected index of -1 marks free text entry
-        }
-      }
+      // selected index of -1 marks free text entry
+      const modified = error ? undefined : this.props.onModified?.(-1, text);
 
       this.inputFieldValue.set(error ? this.props.values.get(this.props.selectedIndex.get() ?? 0) : text);
       this.dropdownIsOpened.set(false);
@@ -142,6 +139,7 @@ export class DropdownMenu extends DisplayComponent<DropdownMenuProps> {
       if (error) {
         throw new Error('Entry not in list'); // The cursor remains on this field, as no ENTRY_VALIDATED is sent.
       }
+      return modified;
     }
   }
 
@@ -227,8 +225,8 @@ export class DropdownMenu extends DisplayComponent<DropdownMenuProps> {
       this.dropdownIsOpened,
       this.topRef.instance,
       this.dropdownMenuRef.instance,
-      (index) => {
-        this.onClick(index);
+      async (index) => {
+        await this.onClick(index);
         announceValidated(this.inputFieldRef.instance.textInputRef.instance, true);
       },
       {
