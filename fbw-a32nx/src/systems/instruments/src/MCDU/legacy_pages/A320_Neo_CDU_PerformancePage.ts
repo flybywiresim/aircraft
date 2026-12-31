@@ -5,7 +5,7 @@
 import { ApproachUtils, NXUnits, RunwayUtils, ApproachType } from '@flybywiresim/fbw-sdk';
 import { FmgcFlightPhase } from '@shared/flightphase';
 import { CDUStepAltsPage } from './A320_Neo_CDU_StepAltsPage';
-import { NXFictionalMessages, NXSystemMessages } from '../messages/NXSystemMessages';
+import { NXFictionalMessages } from '../messages/NXSystemMessages';
 import { Keypad } from '../legacy/A320_Neo_CDU_Keypad';
 import { LegacyFmsPageInterface } from '../legacy/LegacyFmsPageInterface';
 import { FlightPlanIndex } from '../../../../fmgc/src/flightplanning/FlightPlanManager';
@@ -124,21 +124,21 @@ export class CDUPerformancePage {
       v1 = `${phaseDependentFieldColorWithTag}${('' + targetPlan.performanceData.v1.get()).padEnd(3)}{end}`;
     }
     mcdu.onLeftInput[0] = (value, scratchpadCallback) => {
-      if (isActivePlan && value === '') {
-        if (mcdu.unconfirmedV1Speed) {
+      if (value === '') {
+        // An empty scratchpad is not an entry: the only thing left to do is to restore a
+        // value the pilot entered but which did not get confirmed yet.
+        if (isActivePlan && mcdu.unconfirmedV1Speed) {
           mcdu.setV1Speed(mcdu.unconfirmedV1Speed, forPlan);
           mcdu.unconfirmedV1Speed = undefined;
-        } else {
-          mcdu.setScratchpadMessage(NXSystemMessages.formatError);
-          scratchpadCallback();
+          CDUPerformancePage.ShowTAKEOFFPage(mcdu, forPlan);
         }
+        return;
+      }
+
+      if (mcdu.trySetV1Speed(value, forPlan)) {
         CDUPerformancePage.ShowTAKEOFFPage(mcdu, forPlan);
       } else {
-        if (mcdu.trySetV1Speed(value, forPlan)) {
-          CDUPerformancePage.ShowTAKEOFFPage(mcdu, forPlan);
-        } else {
-          scratchpadCallback();
-        }
+        scratchpadCallback();
       }
     };
     vR = isActivePlan ? '{amber}___{end}' : '{cyan}[\xa0]{end}';
@@ -148,21 +148,21 @@ export class CDUPerformancePage {
       vR = `${phaseDependentFieldColorWithTag}${('' + targetPlan.performanceData.vr.get()).padEnd(3)}{end}`;
     }
     mcdu.onLeftInput[1] = (value, scratchpadCallback) => {
-      if (isActivePlan && value === '') {
-        if (mcdu.unconfirmedVRSpeed) {
+      if (value === '') {
+        // An empty scratchpad is not an entry: the only thing left to do is to restore a
+        // value the pilot entered but which did not get confirmed yet.
+        if (isActivePlan && mcdu.unconfirmedVRSpeed) {
           mcdu.setVrSpeed(mcdu.unconfirmedVRSpeed, forPlan);
           mcdu.unconfirmedVRSpeed = undefined;
-        } else {
-          mcdu.setScratchpadMessage(NXSystemMessages.formatError);
-          scratchpadCallback();
+          CDUPerformancePage.ShowTAKEOFFPage(mcdu, forPlan);
         }
+        return;
+      }
+
+      if (mcdu.trySetVRSpeed(value, forPlan)) {
         CDUPerformancePage.ShowTAKEOFFPage(mcdu, forPlan);
       } else {
-        if (mcdu.trySetVRSpeed(value, forPlan)) {
-          CDUPerformancePage.ShowTAKEOFFPage(mcdu, forPlan);
-        } else {
-          scratchpadCallback();
-        }
+        scratchpadCallback();
       }
     };
     v2 = isActivePlan ? '{amber}___{end}' : '{cyan}[\xa0]{end}';
@@ -172,21 +172,21 @@ export class CDUPerformancePage {
       v2 = `${phaseDependentFieldColorWithTag}${('' + targetPlan.performanceData.v2.get()).padEnd(3)}{end}`;
     }
     mcdu.onLeftInput[2] = (value, scratchpadCallback) => {
-      if (isActivePlan && value === '') {
-        if (mcdu.unconfirmedV2Speed) {
+      if (value === '') {
+        // An empty scratchpad is not an entry: the only thing left to do is to restore a
+        // value the pilot entered but which did not get confirmed yet.
+        if (isActivePlan && mcdu.unconfirmedV2Speed) {
           mcdu.setV2Speed(mcdu.unconfirmedV2Speed, forPlan);
           mcdu.unconfirmedV2Speed = undefined;
-        } else {
-          mcdu.setScratchpadMessage(NXSystemMessages.formatError);
-          scratchpadCallback();
+          CDUPerformancePage.ShowTAKEOFFPage(mcdu, forPlan);
         }
+        return;
+      }
+
+      if (mcdu.trySetV2Speed(value, forPlan)) {
         CDUPerformancePage.ShowTAKEOFFPage(mcdu, forPlan);
       } else {
-        if (mcdu.trySetV2Speed(value, forPlan)) {
-          CDUPerformancePage.ShowTAKEOFFPage(mcdu, forPlan);
-        } else {
-          scratchpadCallback();
-        }
+        scratchpadCallback();
       }
     };
 
@@ -206,6 +206,10 @@ export class CDUPerformancePage {
       }
 
       mcdu.onLeftInput[3] = (value, scratchpadCallback) => {
+        if (value === '') {
+          return;
+        }
+
         if (mcdu.trySetTakeOffTransAltitude(value, forPlan)) {
           CDUPerformancePage.ShowTAKEOFFPage(mcdu, forPlan);
         } else {
@@ -227,6 +231,10 @@ export class CDUPerformancePage {
     const thrRedAcc = `{${thrRedPilot ? 'big' : 'small'}}${thrRed !== null ? thrRed.toFixed(0).padStart(5, '\xa0') : '-----'}{end}/{${accPilot ? 'big' : 'small'}}${acc !== null ? acc.toFixed(0).padEnd(5, '\xa0') : '-----'}{end}`;
 
     mcdu.onLeftInput[4] = (value, scratchpadCallback) => {
+      if (value === '') {
+        return;
+      }
+
       mcdu.trySetThrustReductionAccelerationAltitude(value, forPlan).then((success) => {
         if (success) {
           CDUPerformancePage.ShowTAKEOFFPage(mcdu, forPlan);
@@ -239,6 +247,10 @@ export class CDUPerformancePage {
     // eng out acceleration altitude
     const engOutAcc = `{${eoAccPilot ? 'big' : 'small'}}${eoAcc !== null ? eoAcc.toFixed(0).padStart(5, '\xa0') : '-----'}{end}`;
     mcdu.onRightInput[4] = (value, scratchpadCallback) => {
+      if (value === '') {
+        return;
+      }
+
       mcdu.trySetEngineOutAcceleration(value, forPlan).then((success) => {
         if (success) {
           CDUPerformancePage.ShowTAKEOFFPage(mcdu, forPlan);
@@ -296,6 +308,10 @@ export class CDUPerformancePage {
       ? `${flaps}/${formattedThs}[color]${phaseDependantFieldsColor}`
       : `${flaps !== null ? flaps : '[]'}${formattedThs !== null ? '/' + formattedThs : '/[\xa0\xa0\xa0]'}[color]cyan`;
     mcdu.onRightInput[2] = (value, scratchpadCallback) => {
+      if (value === '') {
+        return;
+      }
+
       if (mcdu.trySetFlapsTHS(value, forPlan)) {
         CDUPerformancePage.ShowTAKEOFFPage(mcdu, forPlan);
       } else {
@@ -314,19 +330,20 @@ export class CDUPerformancePage {
       }
     }
     mcdu.onRightInput[3] = (value, scratchpadCallback) => {
-      if (mcdu._toFlexChecked) {
-        if (mcdu.setPerfTOFlexTemp(value, forPlan)) {
-          CDUPerformancePage.ShowTAKEOFFPage(mcdu, forPlan);
-        } else {
-          scratchpadCallback();
-        }
-      } else {
-        if (value === '' || mcdu.setPerfTOFlexTemp(value, forPlan)) {
+      if (value === '') {
+        // An empty scratchpad is not an entry: as long as the temperature was not checked
+        // yet the entry confirms the computed one, afterwards there is nothing to enter.
+        if (!mcdu._toFlexChecked) {
           mcdu._toFlexChecked = true;
           CDUPerformancePage.ShowTAKEOFFPage(mcdu, forPlan);
-        } else {
-          scratchpadCallback();
         }
+        return;
+      }
+
+      if (mcdu.setPerfTOFlexTemp(value, forPlan)) {
+        CDUPerformancePage.ShowTAKEOFFPage(mcdu, forPlan);
+      } else {
+        scratchpadCallback();
       }
     };
 
@@ -487,6 +504,10 @@ export class CDUPerformancePage {
         .replace('0.', '.')}`;
 
       mcdu.onLeftInput[3] = (value, scratchpadCallback) => {
+        if (value === '') {
+          return;
+        }
+
         if (mcdu.trySetPreSelectedClimbSpeed(value, forPlan)) {
           CDUPerformancePage.ShowCLBPage(mcdu, forPlan);
         } else {
@@ -503,6 +524,10 @@ export class CDUPerformancePage {
     );
 
     mcdu.onLeftInput[1] = (value, scratchpadCallback) => {
+      if (value === '') {
+        return;
+      }
+
       mcdu.tryUpdateCostIndex(value, forPlan).then((result) => {
         if (result) {
           CDUPerformancePage.ShowCLBPage(mcdu, forPlan);
@@ -524,6 +549,10 @@ export class CDUPerformancePage {
 
     if (shouldShowPredTo) {
       mcdu.onRightInput[1] = (value, scratchpadCallback) => {
+        if (value === '') {
+          return;
+        }
+
         if (mcdu.trySetPerfClbPredToAltitude(value, cruiseLevel)) {
           CDUPerformancePage.ShowCLBPage(mcdu, forPlan);
         } else {
@@ -678,6 +707,10 @@ export class CDUPerformancePage {
     }
 
     mcdu.onLeftInput[1] = (value, scratchpadCallback) => {
+      if (value === '') {
+        return;
+      }
+
       mcdu.tryUpdateCostIndex(value, forPlan).then((result) => {
         if (result) {
           CDUPerformancePage.ShowCRZPage(mcdu, forPlan);
@@ -726,6 +759,10 @@ export class CDUPerformancePage {
       }
     } else {
       mcdu.onLeftInput[3] = (value, scratchpadCallback) => {
+        if (value === '') {
+          return;
+        }
+
         if (mcdu.trySetPreSelectedCruiseSpeed(value, forPlan)) {
           CDUPerformancePage.ShowCRZPage(mcdu, forPlan);
         } else {
@@ -909,6 +946,10 @@ export class CDUPerformancePage {
     mcdu.leftInputDelay[5] = () => mcdu.getDelaySwitchPage();
     if (shouldShowPredTo) {
       mcdu.onRightInput[1] = (value, scratchpadCallback) => {
+        if (value === '') {
+          return;
+        }
+
         if (mcdu.trySetPerfDesPredToAltitude(value)) {
           CDUPerformancePage.ShowDESPage(mcdu, forPlan);
         } else {
@@ -944,6 +985,10 @@ export class CDUPerformancePage {
     }
 
     mcdu.onLeftInput[1] = (value, scratchpadCallback) => {
+      if (value === '') {
+        return;
+      }
+
       mcdu.tryUpdateCostIndex(value, forPlan).then((result) => {
         if (result) {
           CDUPerformancePage.ShowDESPage(mcdu, forPlan);
@@ -955,6 +1000,10 @@ export class CDUPerformancePage {
 
     if (showManagedSpeed) {
       mcdu.onLeftInput[2] = (value, scratchpadCallback) => {
+        if (value === '') {
+          return;
+        }
+
         if (mcdu.trySetManagedDescentSpeed(value, forPlan)) {
           CDUPerformancePage.ShowDESPage(mcdu, forPlan);
         } else {
@@ -1041,6 +1090,10 @@ export class CDUPerformancePage {
       qnhCell = isBaroInInhg ? '__.__[color]amber' : '____[color]amber';
     }
     mcdu.onLeftInput[0] = (value, scratchpadCallback) => {
+      if (value === '') {
+        return;
+      }
+
       if (mcdu.setPerfApprQNH(value, forPlan)) {
         CDUPerformancePage.ShowAPPRPage(mcdu, forPlan);
       } else {
@@ -1060,6 +1113,10 @@ export class CDUPerformancePage {
       tempCell = '{amber}___°{end}';
     }
     mcdu.onLeftInput[1] = (value, scratchpadCallback) => {
+      if (value === '') {
+        return;
+      }
+
       if (mcdu.setPerfApprTemp(value, forPlan)) {
         CDUPerformancePage.ShowAPPRPage(mcdu, forPlan);
       } else {
@@ -1077,6 +1134,10 @@ export class CDUPerformancePage {
       magWindSpeedCell = windMagnitude.toFixed(0).padStart(3, '0');
     }
     mcdu.onLeftInput[2] = (value, scratchpadCallback) => {
+      if (value === '') {
+        return;
+      }
+
       mcdu.setPerfApprWind(value, forPlan).then((v) => {
         if (v) {
           CDUPerformancePage.ShowAPPRPage(mcdu, forPlan);
@@ -1101,6 +1162,10 @@ export class CDUPerformancePage {
       }
     }
     mcdu.onLeftInput[3] = (value, scratchpadCallback) => {
+      if (value === '') {
+        return;
+      }
+
       if (mcdu.setPerfApprTransAlt(value, forPlan)) {
         CDUPerformancePage.ShowAPPRPage(mcdu, forPlan);
       } else {
@@ -1131,6 +1196,10 @@ export class CDUPerformancePage {
       vappCell = `{cyan}${pilotVapp.toFixed(0).padStart(3, '\xa0')}{end}`;
     }
     mcdu.onLeftInput[4] = (value, scratchpadCallback) => {
+      if (value === '') {
+        return;
+      }
+
       if (mcdu.setPerfApprVApp(value, forPlan)) {
         CDUPerformancePage.ShowAPPRPage(mcdu, forPlan);
       } else {
@@ -1149,6 +1218,10 @@ export class CDUPerformancePage {
       baroCell = approachBaroMinimum.toFixed(0);
     }
     mcdu.onRightInput[1] = (value, scratchpadCallback) => {
+      if (value === '') {
+        return;
+      }
+
       if (mcdu.setPerfApprMDA(value, forPlan) && mcdu.setPerfApprDH(Keypad.clrValue, forPlan)) {
         CDUPerformancePage.ShowAPPRPage(mcdu, forPlan);
       } else {
@@ -1172,6 +1245,10 @@ export class CDUPerformancePage {
         radioCell = '[\xa0]';
       }
       mcdu.onRightInput[2] = (value, scratchpadCallback) => {
+        if (value === '') {
+          return;
+        }
+
         if (mcdu.setPerfApprDH(value, forPlan) && mcdu.setPerfApprMDA(Keypad.clrValue, forPlan)) {
           CDUPerformancePage.ShowAPPRPage(mcdu, forPlan);
         } else {
@@ -1307,6 +1384,10 @@ export class CDUPerformancePage {
     const engOut = `{${eoAccPilot ? 'big' : 'small'}}${eoAcc !== null ? eoAcc.toFixed(0).padStart(5, '\xa0') : '-----'}{end}`;
 
     mcdu.onLeftInput[4] = (value, scratchpadCallback) => {
+      if (value === '') {
+        return;
+      }
+
       mcdu.trySetThrustReductionAccelerationAltitudeGoaround(value, forPlan).then((success) => {
         if (success) {
           CDUPerformancePage.ShowGOAROUNDPage(mcdu, forPlan);
@@ -1317,6 +1398,10 @@ export class CDUPerformancePage {
     };
 
     mcdu.onRightInput[4] = (value, scratchpadCallback) => {
+      if (value === '') {
+        return;
+      }
+
       mcdu.trySetEngineOutAccelerationAltitudeGoaround(value, forPlan).then((success) => {
         if (success) {
           CDUPerformancePage.ShowGOAROUNDPage(mcdu, forPlan);
