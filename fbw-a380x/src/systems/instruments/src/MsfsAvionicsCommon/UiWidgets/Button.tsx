@@ -258,7 +258,6 @@ export class Button extends DisplayComponent<ButtonProps> {
           ref={this.buttonRef}
           class={{ 'mfd-button': true, opened: this.dropdownIsOpened }}
           data-cursor-target
-          data-cursor-button
           style={`${this.props.buttonStyle} ${this.props.menuItems && this.props.menuItems.get().length > 0 ? 'padding-right: 5px;' : ''}`}
         >
           {this.props.menuItems !== undefined && this.props.showArrow !== false ? (

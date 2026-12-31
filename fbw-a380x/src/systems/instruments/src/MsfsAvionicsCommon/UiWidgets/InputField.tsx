@@ -686,6 +686,7 @@ export class InputField<
               }}
               data-cursor-target
               data-cursor-field
+              data-cursor-widget-validated={this.readValue.map(holdsEntry).withLifecycle(this.defaultLifecycle)}
             >
               .
             </span>

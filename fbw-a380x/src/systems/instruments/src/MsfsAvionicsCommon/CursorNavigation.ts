@@ -13,9 +13,6 @@ const FIELD_FRAME = '[data-cursor-frame]';
 
 const OPTION_LIST = '[data-cursor-list]';
 
-// The cursor advances to the next widget after ENT. Remains on scroll arrows.
-const BUTTON = '[data-cursor-button]';
-
 const DIALOG = '[data-cursor-dialog]';
 
 const USABLE = ':not(.disabled):not(.inactive)';
@@ -24,8 +21,15 @@ const FIELD_SELECTOR = `${FIELD}${USABLE}`;
 
 const TARGET_SELECTOR = `${TARGET}${USABLE}`;
 
-// Placed on the initial widget itself, or on its container.
-const INITIAL_FOCUS = '[data-cursor-initial-focus]';
+const INITIAL_FOCUS = '[data-cursor-initial-focus="true"]';
+
+// ARINC 661's `WidgetIdent`. It must be unique on the page, hidden tabs included.
+const WIDGET_IDENT = 'data-cursor-widget-ident';
+
+// ARINC 661's `NextFocusedWidget`. Without it, validation does not move the cursor.
+const NEXT_FOCUSED_WIDGET = 'data-cursor-next-focused-widget';
+
+const VALIDATED = '[data-cursor-widget-validated="true"]'; // Entry fields set this themselves once they hold a value.
 
 type Box = Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>;
 
@@ -83,20 +87,19 @@ export function hasOpenDialog(display: HTMLElement): boolean {
   return navigationRoot(display) !== display;
 }
 
+export function isBeneathDialog(widget: HTMLElement, display: HTMLElement): boolean {
+  const root = navigationRoot(display);
+  return root !== display && !root.contains(widget);
+}
+
 export function targetAt(element: Element, display: HTMLElement): HTMLElement | null {
   const field = element.closest(`${OPTION_LIST}, ${FIELD_FRAME}`)?.querySelector(FIELD);
   const widget = (field ?? element).closest<HTMLElement>(TARGET_SELECTOR);
   return widget && isTarget(widget, display) ? widget : null;
 }
 
-/** A widget beneath an open dialog cannot be a target. */
 export function isTarget(widget: HTMLElement, display: HTMLElement): boolean {
-  return widget.matches(TARGET_SELECTOR) && navigationRoot(display).contains(widget) && isVisible(widget);
-}
-
-/** Determines whether the cursor advances past this widget after an ENT press. */
-export function isButton(widget: HTMLElement): boolean {
-  return widget.matches(BUTTON);
+  return widget.matches(TARGET_SELECTOR) && !isBeneathDialog(widget, display) && isVisible(widget);
 }
 
 export function frameOf(widget: HTMLElement): HTMLElement {
@@ -107,17 +110,12 @@ export function frameOf(widget: HTMLElement): HTMLElement {
   return widget.closest<HTMLElement>(OPTION_LIST) ?? widget.closest<HTMLElement>(FIELD_FRAME) ?? widget;
 }
 
-function isOptionList(widget: HTMLElement): boolean {
-  return widget.closest(OPTION_LIST) !== null;
-}
-
-function isField(widget: HTMLElement): boolean {
+export function isField(widget: HTMLElement): boolean {
   return widget.matches(FIELD_SELECTOR);
 }
 
-/** Whether `widget` is an entry field. The field of an option list is not. */
 export function isEntryField(widget: HTMLElement): boolean {
-  return widget.matches(FIELD_SELECTOR) && !isOptionList(widget);
+  return isField(widget) && !widget.closest(OPTION_LIST);
 }
 
 export function nearestVisible(
@@ -161,29 +159,44 @@ export function targetAtPoint(display: HTMLElement, point: { x: number; y: numbe
   return nearestVisible(display, TARGET_SELECTOR, (widget) => (liesAt(widget, point) ? 0 : Infinity));
 }
 
-function widgetNext(display: HTMLElement, widget: HTMLElement): HTMLElement | undefined {
-  const root = navigationRoot(display);
-  // If a dialog overlays the focused widget, advance focus into the dialog.
-  if (root !== display && !root.contains(widget)) {
-    return nearestVisible(display, TARGET_SELECTOR, () => 0);
-  }
-
-  return isTarget(widget, display) ? nearestVisible(display, TARGET_SELECTOR, after(widget)) : undefined;
+function nextFocusedWidgetOf(display: HTMLElement, widget: HTMLElement): HTMLElement | null {
+  const next = widget.closest(`[${NEXT_FOCUSED_WIDGET}]`)?.getAttribute(NEXT_FOCUSED_WIDGET);
+  return next ? display.querySelector<HTMLElement>(`[${WIDGET_IDENT}="${next}"]`) : null;
 }
 
-function initialFocus(display: HTMLElement): HTMLElement | undefined {
-  // Multiple tabs may mark an initial widget; only the visible one is used.
-  for (const marked of Array.from(display.querySelectorAll<HTMLElement>(INITIAL_FOCUS))) {
-    const widget = marked.matches(TARGET_SELECTOR) ? marked : marked.querySelector<HTMLElement>(TARGET_SELECTOR);
-    if (widget && isTarget(widget, display)) {
-      return widget;
+function firstUsableOnPath(
+  display: HTMLElement,
+  start: HTMLElement | null | undefined,
+  isPassed: (target: HTMLElement) => boolean = () => false,
+): HTMLElement | undefined {
+  const visited = new Set<HTMLElement>();
+  let target: HTMLElement | undefined;
+  for (let next = start; next && !visited.has(next); next = nextFocusedWidgetOf(display, next)) {
+    const widget = next;
+    visited.add(widget);
+    // ENT must retain the selected radio button.
+    target = nearestVisible(display, TARGET_SELECTOR, (candidate) =>
+      widget.contains(candidate) ? Number(!candidate.querySelector(':checked')) : Infinity,
+    );
+    if (target && !isPassed(target)) {
+      break;
     }
   }
-  return undefined;
+  return target;
 }
 
-export function nextFocus(display: HTMLElement, from?: HTMLElement): HTMLElement | undefined {
-  return from ? widgetNext(display, from) : initialFocus(display);
+export function widgetNext(display: HTMLElement, widget: HTMLElement): HTMLElement | undefined {
+  if (isBeneathDialog(widget, display)) {
+    return initialFocus(display) ?? nearestVisible(display, TARGET_SELECTOR, () => 0);
+  }
+
+  // The page may have changed since the ENT press.
+  return display.contains(widget) ? firstUsableOnPath(display, nextFocusedWidgetOf(display, widget)) : undefined;
+}
+
+export function initialFocus(display: HTMLElement): HTMLElement | undefined {
+  const firstVisibleMark = nearestVisible(display, INITIAL_FOCUS, () => 0);
+  return firstUsableOnPath(display, firstVisibleMark, (target) => target.closest(VALIDATED) !== null);
 }
 
 export function focusedField(root: Node): HTMLElement | null {

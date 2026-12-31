@@ -1,4 +1,4 @@
-//  Copyright (c) 2024-2025 FlyByWire Simulations
+//  Copyright (c) 2024-2026 FlyByWire Simulations
 //  SPDX-License-Identifier: GPL-3.0
 
 import { ComponentProps, DisplayComponent, FSComponent, Subscribable, Subscription, VNode } from '@microsoft/msfs-sdk';
@@ -41,7 +41,7 @@ export class SurvStatusButton extends DisplayComponent<SurvStatusButtonProps> {
 
   public render(): VNode {
     return (
-      <div ref={this.buttonRef} class="mfd-surv-status-button" data-cursor-target data-cursor-button>
+      <div ref={this.buttonRef} class="mfd-surv-status-button" data-cursor-target>
         <div style="padding-left: 7px; padding-right: 7px; height: 50%; background-color: black; display: flex; flex-direction: column; justify-content: space-evenly;">
           <div class={{ 'mfd-surv-status-indicator': true, active: this.props.active }}></div>
           <div class={{ 'mfd-surv-status-indicator': true, active: this.props.active }}></div>

@@ -1,4 +1,4 @@
-//  Copyright (c) 2024-2025 FlyByWire Simulations
+//  Copyright (c) 2024-2026 FlyByWire Simulations
 //  SPDX-License-Identifier: GPL-3.0
 
 import {
@@ -98,7 +98,6 @@ export class AdscButton extends DisplayComponent<AdscButtonProps> {
       <div
         class={{ 'mfd-adsc-button': true, disabled: this.props.disabled ?? false }}
         data-cursor-target
-        data-cursor-button
         ref={this.topRef}
       >
         <div

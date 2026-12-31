@@ -15,7 +15,7 @@ import {
 import { EfisSide } from '@flybywiresim/fbw-sdk';
 import { Key, KeyEvents, keyEvents, KeySource, publishKey } from './KeyEvents';
 import { KccuEvents } from './providers/KccuPublisher';
-import { DisplayFocus, DisplayName, InteractionMode } from './DisplayFocus';
+import { DisplayFocus, DisplayName, focusedWithin, InteractionMode } from './DisplayFocus';
 import { DropdownListNavigation, HIGHLIGHT_MOVED } from './DropdownListNavigation';
 import { ENTRY_VALIDATED } from './UiWidgets/InputField';
 import { MouseCursor } from './UiWidgets/MouseCursor';
@@ -25,16 +25,17 @@ import {
   focusedField,
   frameOf,
   hasOpenDialog,
+  initialFocus,
   isArrow,
-  isButton,
   isEntryField,
+  isField,
   isTarget,
   liesAt,
   nearestInDirection,
   nearestVisible,
-  nextFocus,
   targetAt,
   targetAtPoint,
+  widgetNext,
 } from './CursorNavigation';
 
 export type CursorDisplay = Exclude<DisplayName, 'OIT'>;
@@ -181,7 +182,7 @@ export class KccuCursor {
   public onPageShown(): void {
     const display = this.display.getOrDefault();
     if (display && this.hasCursor.get()) {
-      this.moveOn(display);
+      this.moveCursorTo(display, initialFocus(display));
       this.draw();
     }
   }
@@ -284,21 +285,22 @@ export class KccuCursor {
       return;
     }
 
+    if (key === Key.Ent) {
+      this.widgetBeingValidated = focusedWithin(display) ?? this.widgetBeingValidated;
+    }
+
     if (DropdownListNavigation.handleFocusedKey(display, key)) {
       return;
     }
 
     if (key === Key.Ent) {
-      const field = focusedField(display);
       const widget = this.target(display);
-      if (field) {
-        this.widgetBeingValidated = field;
-      } else if (widget) {
+      if (widget && !focusedField(display)) {
         this.displayFocus?.press();
         DropdownListNavigation.startsOnFirstOption = true;
         activate(widget);
-        if (isButton(widget) && !DropdownListNavigation.isOpenWithin(display)) {
-          this.moveOn(display, widget);
+        if (!isField(widget) && !DropdownListNavigation.isOpenWithin(display)) {
+          this.moveCursorTo(display, widgetNext(display, widget));
         }
       }
     } else if (isArrow(key) || isWheel(key)) {
@@ -346,9 +348,9 @@ export class KccuCursor {
   };
 
   private readonly onEntryValidated = (e: Event): void => {
-    const field = this.widgetBeingValidated;
-    if (field && e.target === field && this.hasCursor.get()) {
-      this.moveOn(this.display.instance, field);
+    const widget = this.widgetBeingValidated;
+    if (widget?.contains(e.target as Node) && this.hasCursor.get()) {
+      this.moveCursorTo(this.display.instance, widgetNext(this.display.instance, widget));
     }
   };
 
@@ -365,25 +367,15 @@ export class KccuCursor {
     this.redrawTimer = setTimeout(this.draw);
   };
 
-  private moveOn(display: HTMLElement, from?: HTMLElement): void {
-    const next = nextFocus(display, from);
-    if (next) {
-      this.moveCursorTo(display, next);
-    }
-  }
-
   private move(display: HTMLElement, key: string): void {
     const widget = this.target(display);
     const { x, y } = this.cursorPosition;
     const from = widget ? frameOf(widget).getBoundingClientRect() : { left: x, right: x, top: y, bottom: y };
-    const target = nearestInDirection(display, from, key);
-    if (target) {
-      this.moveCursorTo(display, target);
-    }
+    this.moveCursorTo(display, nearestInDirection(display, from, key));
   }
 
-  private moveCursorTo(display: HTMLElement, widget: HTMLElement): void {
-    if (this.followsMouse) {
+  private moveCursorTo(display: HTMLElement, widget: HTMLElement | undefined): void {
+    if (!widget || this.followsMouse) {
       return;
     }
 

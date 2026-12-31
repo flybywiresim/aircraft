@@ -121,7 +121,6 @@ export class RadioButtonGroup extends DisplayComponent<RadioButtonGroupProps> {
             ref={this.labelRefs[idx]}
             class="mfd-radio-button"
             data-cursor-target
-            data-cursor-button
             htmlFor={`${this.props.idPrefix}_${idx}`}
             style={this.props.additionalVerticalSpacing ? `margin-top: ${this.props.additionalVerticalSpacing}px;` : ''}
             id={`${this.props.idPrefix}_label_${idx}`}

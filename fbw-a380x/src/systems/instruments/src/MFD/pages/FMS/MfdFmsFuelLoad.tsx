@@ -459,60 +459,66 @@ export class MfdFmsFuelLoad extends FmsFlightPlanPage<MfdFmsFuelLoadProps> {
             </div>
             <div style="display: flex; flex-direction: row; margin-bottom: 15px; align-items: center;">
               <div class="mfd-label mfd-spacing-right fuelLoad">ZFW</div>
-              <InputField<number, number, false>
-                dataEntryFormat={new WeightFormat(Subject.create(minZfw), Subject.create(maxZfw), this.weightUnit)}
-                dataHandlerDuringValidation={async (v) => {
-                  this.props.flightPlanInterface.setPerformanceData(
-                    'zeroFuelWeight',
-                    v !== null ? v / 1000 : null, // FIXME the perf plan should be in kg
-                    this.loadedFlightPlanIndex.get(),
-                  );
-                }}
-                readonlyValue={this.zeroFuelWeight}
-                mandatory={this.mandatoryAndActiveFpln}
-                canBeCleared={Subject.create(false)}
-                alignText="flex-end"
-                containerStyle="width: 150px;"
-                errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                hEventConsumer={this.props.mfd.hEventConsumer}
-              />
+              <div data-cursor-initial-focus data-cursor-next-focused-widget="zfwcg">
+                <InputField<number, number, false>
+                  dataEntryFormat={new WeightFormat(Subject.create(minZfw), Subject.create(maxZfw), this.weightUnit)}
+                  dataHandlerDuringValidation={async (v) => {
+                    this.props.flightPlanInterface.setPerformanceData(
+                      'zeroFuelWeight',
+                      v !== null ? v / 1000 : null, // FIXME the perf plan should be in kg
+                      this.loadedFlightPlanIndex.get(),
+                    );
+                  }}
+                  readonlyValue={this.zeroFuelWeight}
+                  mandatory={this.mandatoryAndActiveFpln}
+                  canBeCleared={Subject.create(false)}
+                  alignText="flex-end"
+                  containerStyle="width: 150px;"
+                  errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
+                  hEventConsumer={this.props.mfd.hEventConsumer}
+                />
+              </div>
               <div class="mfd-label mfd-spacing-right fuelLoad">ZFWCG</div>
-              <InputField<number, number, false>
-                dataEntryFormat={new PercentageFormat(Subject.create(minZfwCg), Subject.create(maxZfwCg))}
-                dataHandlerDuringValidation={async (v) =>
-                  this.props.flightPlanInterface.setPerformanceData(
-                    'zeroFuelWeightCenterOfGravity',
-                    v,
-                    this.loadedFlightPlanIndex.get(),
-                  )
-                }
-                readonlyValue={this.zeroFuelWeightCenterOfGravity}
-                mandatory={this.mandatoryAndActiveFpln}
-                canBeCleared={Subject.create(false)}
-                alignText="center"
-                containerStyle="width: 125px;"
-                errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                hEventConsumer={this.props.mfd.hEventConsumer}
-              />
+              <div data-cursor-widget-ident="zfwcg" data-cursor-next-focused-widget="block">
+                <InputField<number, number, false>
+                  dataEntryFormat={new PercentageFormat(Subject.create(minZfwCg), Subject.create(maxZfwCg))}
+                  dataHandlerDuringValidation={async (v) =>
+                    this.props.flightPlanInterface.setPerformanceData(
+                      'zeroFuelWeightCenterOfGravity',
+                      v,
+                      this.loadedFlightPlanIndex.get(),
+                    )
+                  }
+                  readonlyValue={this.zeroFuelWeightCenterOfGravity}
+                  mandatory={this.mandatoryAndActiveFpln}
+                  canBeCleared={Subject.create(false)}
+                  alignText="center"
+                  containerStyle="width: 125px;"
+                  errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
+                  hEventConsumer={this.props.mfd.hEventConsumer}
+                />
+              </div>
             </div>
             <div ref={this.blockLineRef} class="mfd-fms-fuel-load-block-line">
               <div class="mfd-label mfd-spacing-right fuelLoad">BLOCK</div>
-              <InputField<number, number, false>
-                dataEntryFormat={new WeightFormat(Subject.create(0), Subject.create(maxBlockFuel), this.weightUnit)}
-                dataHandlerDuringValidation={async (v) =>
-                  this.props.flightPlanInterface.setPerformanceData(
-                    'blockFuel',
-                    v !== null ? v / 1000 : null,
-                    this.loadedFlightPlanIndex.get(),
-                  )
-                }
-                readonlyValue={this.blockFuel}
-                mandatory={this.mandatoryAndActiveFpln}
-                alignText="flex-end"
-                containerStyle="width: 150px;"
-                errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                hEventConsumer={this.props.mfd.hEventConsumer}
-              />
+              <div data-cursor-widget-ident="block" data-cursor-next-focused-widget="pax">
+                <InputField<number, number, false>
+                  dataEntryFormat={new WeightFormat(Subject.create(0), Subject.create(maxBlockFuel), this.weightUnit)}
+                  dataHandlerDuringValidation={async (v) =>
+                    this.props.flightPlanInterface.setPerformanceData(
+                      'blockFuel',
+                      v !== null ? v / 1000 : null,
+                      this.loadedFlightPlanIndex.get(),
+                    )
+                  }
+                  readonlyValue={this.blockFuel}
+                  mandatory={this.mandatoryAndActiveFpln}
+                  alignText="flex-end"
+                  containerStyle="width: 150px;"
+                  errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
+                  hEventConsumer={this.props.mfd.hEventConsumer}
+                />
+              </div>
               <div style="display: flex; flex: 1; justify-content: center;">
                 <Button
                   disabled={this.fuelPlanningIsDisabled}
@@ -695,7 +701,11 @@ export class MfdFmsFuelLoad extends FmsFlightPlanPage<MfdFmsFuelLoadProps> {
               </div>
               <div class="mfd-fms-fuel-load-middle-flex-right">
                 <div class="mfd-label mfd-spacing-right middleGridSmall">PAX NBR</div>
-                <div style="margin-bottom: 10px;">
+                <div
+                  style="margin-bottom: 10px;"
+                  data-cursor-widget-ident="pax"
+                  data-cursor-next-focused-widget="return"
+                >
                   <InputField<number>
                     dataEntryFormat={new PaxNbrFormat()}
                     dataHandlerDuringValidation={async (v) => {
@@ -881,7 +891,7 @@ export class MfdFmsFuelLoad extends FmsFlightPlanPage<MfdFmsFuelLoadProps> {
             </div>
             <div style="flex-grow: 1;" />
             {/* fill space vertically */}
-            <div style="width: 150px;">
+            <div style="width: 150px;" data-cursor-widget-ident="return">
               <Button
                 label="RETURN"
                 onClick={() => this.props.mfd.uiService.navigateTo('back')}
