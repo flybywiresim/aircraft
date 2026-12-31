@@ -26,7 +26,7 @@ import { KccuCursor } from '../MsfsAvionicsCommon/KccuCursor';
 
 import { MfdMsgList } from './pages/FMS/MfdMsgList';
 import { FmsPage } from './pages/common/FmsPage';
-import { ActiveUriInformation, MfdSystem, MfdUiService } from './pages/common/MfdUiService';
+import { ActiveUriInformation, MfdUiService } from './pages/common/MfdUiService';
 import { MfdFmsFplnDuplicateNames } from './pages/FMS/F-PLN/MfdFmsFplnDuplicateNames';
 import { headerForSystem, pageForUrl } from './MfdPageDirectory';
 import { FmsDisplayInterface } from '@fmgc/flightplanning/interface/FmsDisplayInterface';
@@ -259,13 +259,6 @@ export class MfdComponent
         const page = PAGE_KEYS[key];
         if (page !== undefined) {
           this.uiService.navigateTo(page);
-        } else if (key === Key.ClrInfo) {
-          // FIXME The subsystem should handle its own keys once a subsystem layer exists.
-          if (this.uiService.activeUri.get().sys === MfdSystem.Atccom) {
-            this.props.atcService.clearLatestAtcErrorMessage();
-          } else {
-            this.props.fmcService.master.clearLatestFmsErrorMessage();
-          }
         }
       }),
     );
