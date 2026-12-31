@@ -27,6 +27,7 @@ import {
   hasOpenDialog,
   initialFocus,
   isArrow,
+  isBeneathDialog,
   isEntryField,
   isField,
   isTarget,
@@ -181,7 +182,8 @@ export class KccuCursor {
 
   public onPageShown(): void {
     const display = this.display.getOrDefault();
-    if (display && this.hasCursor.get()) {
+    // The FMC opens the first officer's DUPLICATE NAMES on the captain's MFD.
+    if (display && this.hasCursor.get() && (!hasOpenDialog(display) || display.querySelector('.validating'))) {
       this.moveCursorTo(display, initialFocus(display));
       this.draw();
     }
@@ -296,11 +298,14 @@ export class KccuCursor {
     if (key === Key.Ent) {
       const widget = this.target(display);
       if (widget && !focusedField(display)) {
+        const opener = this.entryBeneathDialog(display);
         this.displayFocus?.press();
         DropdownListNavigation.startsOnFirstOption = true;
         activate(widget);
         if (!isField(widget) && !DropdownListNavigation.isOpenWithin(display)) {
-          this.moveCursorTo(display, widgetNext(display, widget));
+          this.widgetBeingValidated = opener ?? widget;
+          // Closing a dialog returns the cursor to the widget that opened it.
+          this.moveCursorTo(display, widgetNext(display, widget) ?? opener);
         }
       }
     } else if (isArrow(key) || isWheel(key)) {
@@ -333,7 +338,7 @@ export class KccuCursor {
       this.takeCursor();
       this.followsMouse = true;
       DropdownListNavigation.startsOnFirstOption = false;
-      this.widgetBeingValidated = null;
+      this.widgetBeingValidated = this.entryBeneathDialog(this.display.instance);
       this.cursorWidget = e.target instanceof Element ? targetAt(e.target, this.display.instance) : null;
       const cursorMoved = e.clientX !== this.cursorPosition.x || e.clientY !== this.cursorPosition.y;
       this.cursorPosition = { x: e.clientX, y: e.clientY };
@@ -374,14 +379,22 @@ export class KccuCursor {
     this.moveCursorTo(display, nearestInDirection(display, from, key));
   }
 
-  private moveCursorTo(display: HTMLElement, widget: HTMLElement | undefined): void {
-    if (!widget || this.followsMouse) {
+  // The choice in a dialog completes the entry beneath it.
+  private entryBeneathDialog(display: HTMLElement): HTMLElement | null {
+    const entry = this.widgetBeingValidated;
+    return entry && isBeneathDialog(entry, display) ? entry : null;
+  }
+
+  private moveCursorTo(display: HTMLElement, widget: HTMLElement | null | undefined): void {
+    if (!widget || !isTarget(widget, display) || this.followsMouse) {
       return;
     }
 
     this.cursorWidget = widget;
     this.cursorPosition = centreOf(frameOf(widget).getBoundingClientRect());
-    this.widgetBeingValidated = null;
+    if (widget !== this.widgetBeingValidated) {
+      this.widgetBeingValidated = this.entryBeneathDialog(display);
+    }
     this.displayFocus?.release();
     this.draw();
   }

@@ -74,6 +74,9 @@ export class MfdFmsFplnDuplicateNames extends DisplayComponent<MfdFmsFplnDuplica
         if (this.topRef.getOrDefault()) {
           this.topRef.instance.style.display = vis ? 'block' : 'none';
         }
+        if (!vis) {
+          this.pendingReject?.('The window was closed without a selection!');
+        }
       }, true),
     );
     this.subs.push(
@@ -130,7 +133,7 @@ export class MfdFmsFplnDuplicateNames extends DisplayComponent<MfdFmsFplnDuplica
         const fix = this.duplicateOptions.get()[i];
         const latLonString = `${Math.round(Math.abs(fix.location.lat)).toFixed(0).padStart(2, '0')}${fix.location.lat > 0 ? 'N' : 'S'}/${Math.round(Math.abs(fix.location.long)).toFixed(0).padStart(3, '0')}${fix.location.long > 0 ? 'E' : 'W'}`;
         const node: VNode = (
-          <div class="mfd-fms-fpln-duplicate-table-row" data-cursor-target data-cursor-button id={`mfd-fms-dupl-${i}`}>
+          <div class="mfd-fms-fpln-duplicate-table-row" data-cursor-target>
             <div style="width: 20%">
               <span class="mfd-value bigger">{fix.ident ?? '\u00A0'}</span>
             </div>
@@ -149,7 +152,7 @@ export class MfdFmsFplnDuplicateNames extends DisplayComponent<MfdFmsFplnDuplica
         );
         FSComponent.render(node, this.linesDivRef.instance);
 
-        document.getElementById(`mfd-fms-dupl-${i}`)?.addEventListener('click', this.itemClickedHandler.bind(this, i));
+        (node.instance as HTMLElement).addEventListener('click', this.itemClickedHandler.bind(this, i));
       }
     }
   }
@@ -179,14 +182,6 @@ export class MfdFmsFplnDuplicateNames extends DisplayComponent<MfdFmsFplnDuplica
   public destroy(): void {
     // Destroy all subscriptions to remove all references to this instance.
     this.subs.forEach((x) => x.destroy());
-
-    for (let i = 0; i < this.duplicateOptions.get().length; i++) {
-      if (this.duplicateOptions.get()[i] !== undefined) {
-        document
-          .getElementById(`mfd-fms-dupl-${i}`)
-          ?.removeEventListener('click', this.itemClickedHandler.bind(this, i));
-      }
-    }
 
     super.destroy();
   }
@@ -219,7 +214,7 @@ export class MfdFmsFplnDuplicateNames extends DisplayComponent<MfdFmsFplnDuplica
             </div>
           </div>
           <div class="mfd-fms-fpln-duplicate-outline mfd-fms-fpln-label-bottom-space">
-            <div ref={this.linesDivRef} class="mfd-fms-fpln-duplicate-table" />
+            <div ref={this.linesDivRef} class="mfd-fms-fpln-duplicate-table" data-cursor-initial-focus />
             <div style="flex-grow: 1;" />
           </div>
           <div style="display: flex; flex-direction: row; justify-content: center">

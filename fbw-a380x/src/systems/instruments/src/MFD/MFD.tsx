@@ -222,7 +222,9 @@ export class MfdComponent
    */
   async deduplicateFacilities<T extends DatabaseItem<any>>(items: T[]): Promise<T | undefined> {
     if (items.length > 1) {
-      return this.duplicateNamesRef.instance.deduplicateFacilities(items);
+      const selection = this.duplicateNamesRef.instance.deduplicateFacilities(items);
+      this.kccuCursor.onPageShown();
+      return selection;
     }
     return items[0];
   }
@@ -281,6 +283,8 @@ export class MfdComponent
     }
 
     discardEdit(this.props.bus, this.side, this.topRef.instance);
+    this.messageListOpened.set(false);
+    this.duplicateNamesOpened.set(false);
 
     // Remove and destroy old header
     if (this.activeHeaderRef.getOrDefault()) {
