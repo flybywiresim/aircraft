@@ -11,24 +11,20 @@ import {
   EventBus,
   MappedSubject,
   MutableSubscribable,
+  SetSubject,
   Subject,
   Subscribable,
   SubscribableUtils,
   Subscription,
 } from '@microsoft/msfs-sdk';
 import { FlightPlanIndex } from '@fmgc/flightplanning/FlightPlanManager';
+import { TakeoffPowerSetting } from '@fmgc/flightplanning/plans/performance/FlightPlanPerformanceData';
 import { Arinc429LocalVarConsumerSubject, Arinc429Word, Fix, Runway, Units } from '@flybywiresim/fbw-sdk';
 import { Feet } from 'msfs-geo';
 import { minGw } from '@shared/PerformanceConstants';
 import { A380AircraftConfig } from '@fmgc/flightplanning/A380AircraftConfig';
 import { FqmsBusEvents } from '@shared/publishers/FqmsBusPublisher';
 import { qnhToMillibar } from '../shared/QnhUtils';
-
-export enum TakeoffPowerSetting {
-  TOGA = 0,
-  FLEX = 1,
-  DERATED = 2,
-}
 
 export enum TakeoffDerated {
   D01 = 0,
@@ -150,6 +146,8 @@ export class FmgcData {
   public readonly fuelPenaltyPercentage = Subject.create<number | null>(null);
 
   public readonly fuelPenaltyActive = this.fuelPenaltyPercentage.map((v) => v !== null && v > 0);
+
+  public readonly openedPageUris = SetSubject.create<string>();
 
   private static readonly DEFAULT_SETTINGS = new FmgcData();
 
@@ -559,5 +557,37 @@ export class FmgcDataService implements Fmgc {
   getBaroCorrection1(): number {
     // FIXME hook up to ADIRU or FCU
     return Simplane.getPressureValue('millibar') ?? 1013.25;
+  }
+
+  public getValidatedInitPages() {
+    const plans = this.flightPlanService;
+    const insertedRunway = plans.hasActive ? plans.active.originRunway : undefined;
+    const pd = plans.hasActive ? plans.activeOrTemporary.performanceData : undefined;
+    const preflightCompleted = this.getFlightPhase() >= FmgcFlightPhase.Takeoff;
+    const blockHidden = this.isAnEngineOn();
+    const isValidated = (pageUri: string, ...entries: unknown[]) =>
+      preflightCompleted || (this.data.openedPageUris.has(pageUri) && entries.every((entry) => entry != null));
+
+    return {
+      irs: isValidated('fms/position/irs'),
+      departure: isValidated('fms/active/f-pln-departure', insertedRunway),
+      navaids: isValidated('fms/position/navaids'),
+      fuelLoad: isValidated(
+        'fms/active/fuel-load',
+        pd?.zeroFuelWeight.get(),
+        pd?.zeroFuelWeightCenterOfGravity.get(),
+        blockHidden || pd?.blockFuel.get(),
+        pd?.paxNumber?.get(),
+      ),
+      toPerf: isValidated(
+        'fms/active/perf',
+        pd?.v1.get(),
+        pd?.vr.get(),
+        pd?.v2.get(),
+        pd?.takeoffPowerSetting?.get() !== TakeoffPowerSetting.FLEX || pd.flexTakeoffTemperature.get(),
+        pd?.takeoffFlaps.get(),
+        pd?.takeoffThsFor?.get(),
+      ),
+    };
   }
 }

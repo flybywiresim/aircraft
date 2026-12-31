@@ -4,6 +4,7 @@ import {
   FSComponent,
   LifecycleComponent,
   MappedSubject,
+  SimVarValueType,
   Subject,
   SubscribableMapFunctions,
   Subscription,
@@ -44,6 +45,10 @@ export abstract class FmsPage<T extends AbstractMfdPageProps = AbstractMfdPagePr
     this.subs.push(
       this.props.mfd.uiService.activeUri.sub((val) => {
         this.activePageTitle.set(`${val.category.toUpperCase()}/${this.props.pageTitle}`);
+        // Whilst the FMS is failed, FMS PAGE NOT AVAIL hides the page.
+        if (!SimVar.GetSimVarValue(`L:A32NX_FMS_${this.props.mfd.side}_FAILED`, SimVarValueType.Bool)) {
+          this.props.fmcService.master.fmgc.data.openedPageUris.add(`${val.sys}/${val.category}/${val.page}`);
+        }
       }, true),
       this.props.fmcService.masterFmcChanged.sub(() => {
         // Check if master FMC exists, re-route subjects

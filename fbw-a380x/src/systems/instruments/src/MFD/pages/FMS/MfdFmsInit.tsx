@@ -160,6 +160,8 @@ export class MfdFmsInit extends FmsFlightPlanPage<MfdFmsInitProps> {
 
   private readonly flightNumber = Subject.create<string | null>(null);
 
+  private readonly validatedPages = Subject.create(this.props.fmcService.master.fmgc.getValidatedInitPages());
+
   /** FIXME workaround as newCity pair deletes the flightplan and we don't want to show ---- on the FROM/TO pair */
   private creationInProgress = false;
 
@@ -281,6 +283,7 @@ export class MfdFmsInit extends FmsFlightPlanPage<MfdFmsInitProps> {
     }
 
     this.loadFlightPlanPerformanceData();
+    this.validatedPages.set(this.props.fmcService.master.fmgc.getValidatedInitPages());
 
     // Update internal subjects for display purposes or input fields
     if (this.loadedFlightPlan.originAirport) {
@@ -698,22 +701,35 @@ export class MfdFmsInit extends FmsFlightPlanPage<MfdFmsInitProps> {
               />
             </div>
             <div style={{ visibility: this.visibilityOnlyInActive }}>
-              <Button
-                label="IRS"
-                onClick={() => this.props.mfd.uiService.navigateTo('fms/position/irs')}
-                buttonStyle="width: 160px; margin-left: 150px; margin-bottom: 10px;"
-              />
-              <div class="fr">
+              <div
+                data-cursor-widget-ident="irs"
+                data-cursor-next-focused-widget="departure"
+                data-cursor-widget-validated={this.validatedPages.map((pages) => pages.irs)}
+              >
                 <Button
-                  label="DEPARTURE"
-                  disabled={this.departureButtonDisabled}
-                  onClick={() =>
-                    this.props.mfd.uiService.navigateTo(
-                      `fms/${this.props.mfd.uiService.activeUri.get().category}/f-pln-departure`,
-                    )
-                  }
+                  label="IRS"
+                  onClick={() => this.props.mfd.uiService.navigateTo('fms/position/irs')}
                   buttonStyle="width: 160px; margin-left: 150px; margin-bottom: 10px;"
                 />
+              </div>
+              <div class="fr">
+                <div
+                  data-cursor-widget-ident="departure"
+                  data-cursor-next-focused-widget="navaids"
+                  data-cursor-widget-validated={this.validatedPages.map((pages) => pages.departure)}
+                >
+                  <Button
+                    label="DEPARTURE"
+                    disabled={this.departureButtonDisabled}
+                    onClick={() => {
+                      this.props.fmcService.master.resetRevisedWaypoint();
+                      this.props.mfd.uiService.navigateTo(
+                        `fms/${this.props.mfd.uiService.activeUri.get().category}/f-pln-departure`,
+                      );
+                    }}
+                    buttonStyle="width: 160px; margin-left: 150px; margin-bottom: 10px;"
+                  />
+                </div>
                 <Button
                   disabled={true}
                   label="RTE SUMMARY"
@@ -721,30 +737,50 @@ export class MfdFmsInit extends FmsFlightPlanPage<MfdFmsInitProps> {
                   buttonStyle="margin-left: 50px; margin-bottom: 10px;"
                 />
               </div>
-              <Button
-                label="NAVAIDS"
-                onClick={() => this.props.mfd.uiService.navigateTo(`fms/position/navaids/${showReturnButtonUriExtra}`)}
-                buttonStyle="width: 160px; margin-left: 150px; margin-bottom: 10px;"
-              />
-              <Button
-                label="FUEL&LOAD"
-                onClick={() =>
-                  this.props.mfd.uiService.navigateTo(
-                    `fms/${this.props.mfd.uiService.activeUri.get().category}/fuel-load`,
-                  )
-                }
-                buttonStyle="width: 160px; margin-left: 150px; margin-bottom: 10px;"
-              />
-              <div style="display: flex; flex-direction: row;">
+              <div
+                data-cursor-widget-ident="navaids"
+                data-cursor-next-focused-widget="fuel-load"
+                data-cursor-widget-validated={this.validatedPages.map((pages) => pages.navaids)}
+              >
                 <Button
-                  label="T.O. PERF"
+                  label="NAVAIDS"
+                  onClick={() =>
+                    this.props.mfd.uiService.navigateTo(`fms/position/navaids/${showReturnButtonUriExtra}`)
+                  }
+                  buttonStyle="width: 160px; margin-left: 150px; margin-bottom: 10px;"
+                />
+              </div>
+              <div
+                data-cursor-widget-ident="fuel-load"
+                data-cursor-next-focused-widget="to-perf"
+                data-cursor-widget-validated={this.validatedPages.map((pages) => pages.fuelLoad)}
+              >
+                <Button
+                  label="FUEL&LOAD"
                   onClick={() =>
                     this.props.mfd.uiService.navigateTo(
-                      `fms/${this.props.mfd.uiService.activeUri.get().category}/perf/to`,
+                      `fms/${this.props.mfd.uiService.activeUri.get().category}/fuel-load`,
                     )
                   }
-                  buttonStyle="width: 160px; margin-left: 150px; margin-bottom: 10px; height: 40px;"
+                  buttonStyle="width: 160px; margin-left: 150px; margin-bottom: 10px;"
                 />
+              </div>
+              <div style="display: flex; flex-direction: row;">
+                <div
+                  data-cursor-widget-ident="to-perf"
+                  data-cursor-next-focused-widget="return"
+                  data-cursor-widget-validated={this.validatedPages.map((pages) => pages.toPerf)}
+                >
+                  <Button
+                    label="T.O. PERF"
+                    onClick={() =>
+                      this.props.mfd.uiService.navigateTo(
+                        `fms/${this.props.mfd.uiService.activeUri.get().category}/perf/to`,
+                      )
+                    }
+                    buttonStyle="width: 160px; margin-left: 150px; margin-bottom: 10px; height: 40px;"
+                  />
+                </div>
                 <div style="flex-grow: 1" />
                 <Button
                   disabled={true}
@@ -754,7 +790,7 @@ export class MfdFmsInit extends FmsFlightPlanPage<MfdFmsInitProps> {
                 />
               </div>
             </div>
-            <div style={{ visibility: this.visibleInSec }}>
+            <div style={{ visibility: this.visibleInSec }} data-cursor-widget-ident="return">
               <Button
                 label="RETURN"
                 onClick={() =>

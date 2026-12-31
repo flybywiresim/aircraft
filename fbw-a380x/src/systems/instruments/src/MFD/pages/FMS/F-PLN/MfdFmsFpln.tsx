@@ -195,6 +195,8 @@ export class MfdFmsFpln extends FmsFlightPlanPage<MfdFmsFplnProps> {
     this.loadedFlightPlanIndex,
   );
 
+  private readonly initIncomplete = Subject.create(true);
+
   private readonly flightplanTimeHeader = this.activeFlightPhase.map((v) =>
     v === FmgcFlightPhase.Preflight || v === FmgcFlightPhase.Done ? 'TIME' : 'UTC',
   );
@@ -236,6 +238,8 @@ export class MfdFmsFpln extends FmsFlightPlanPage<MfdFmsFplnProps> {
     if (!this.loadedFlightPlan) {
       return;
     }
+
+    this.initIncomplete.set(Object.values(this.props.fmcService.master.fmgc.getValidatedInitPages()).includes(false));
 
     // update(...) is the most costly function. First performance improvement: Don't render everything completely new every time, just update with refs
     // Delete and re-render FPLN lines only if:
@@ -1082,20 +1086,25 @@ export class MfdFmsFpln extends FmsFlightPlanPage<MfdFmsFplnProps> {
               onClick={() => this.props.flightPlanInterface.temporaryDelete()}
               buttonStyle="color: #e68000; padding-right: 2px;"
             />
-            <Button
-              label={
-                <div style="display: flex; flex-direction: row; justify-content: space-between;">
-                  <span style="text-align: center; vertical-align: center; margin-right: 10px;">
-                    INSERT
-                    <br />
-                    TMPY
-                  </span>
-                  <span style="display: flex; align-items: center; justify-content: center;">*</span>
-                </div>
-              }
-              onClick={() => this.props.flightPlanInterface.temporaryInsert()}
-              buttonStyle="color: #e68000; padding-right: 2px;"
-            />
+            <div
+              data-cursor-initial-focus
+              data-cursor-next-focused-widget={this.initIncomplete.map((incomplete) => (incomplete ? 'init' : ''))}
+            >
+              <Button
+                label={
+                  <div style="display: flex; flex-direction: row; justify-content: space-between;">
+                    <span style="text-align: center; vertical-align: center; margin-right: 10px;">
+                      INSERT
+                      <br />
+                      TMPY
+                    </span>
+                    <span style="display: flex; align-items: center; justify-content: center;">*</span>
+                  </div>
+                }
+                onClick={() => this.props.flightPlanInterface.temporaryInsert()}
+                buttonStyle="color: #e68000; padding-right: 2px;"
+              />
+            </div>
           </div>
           <div style="flex-grow: 1;" />
           {/* fill space vertically */}
@@ -1202,15 +1211,17 @@ export class MfdFmsFpln extends FmsFlightPlanPage<MfdFmsFplnProps> {
                   condition={this.showInitButton}
                   width={125}
                   componentIfTrue={
-                    <Button
-                      label="INIT"
-                      onClick={() =>
-                        this.props.mfd.uiService.navigateTo(
-                          `fms/${this.props.mfd.uiService.activeUri.get().category}/init`,
-                        )
-                      }
-                      buttonStyle="width: 125px;"
-                    />
+                    <div data-cursor-initial-focus={this.initIncomplete} data-cursor-widget-ident="init">
+                      <Button
+                        label="INIT"
+                        onClick={() =>
+                          this.props.mfd.uiService.navigateTo(
+                            `fms/${this.props.mfd.uiService.activeUri.get().category}/init`,
+                          )
+                        }
+                        buttonStyle="width: 125px;"
+                      />
+                    </div>
                   }
                   componentIfFalse={<></>}
                 ></ConditionalComponent>
