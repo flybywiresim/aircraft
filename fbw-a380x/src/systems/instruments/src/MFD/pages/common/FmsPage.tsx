@@ -47,8 +47,8 @@ export abstract class FmsPage<T extends AbstractMfdPageProps = AbstractMfdPagePr
       }, true),
       this.props.fmcService.masterFmcChanged.sub(() => {
         // Check if master FMC exists, re-route subjects
-        this.props.fmcService.master.fmgc.data.engineOut.pipe(this.eoActive);
-        this.props.fmcService.master.fmgc.data.fuelPenaltyActive.pipe(this.penaltyActive);
+        this.register(this.props.fmcService.master.fmgc.data.engineOut.pipe(this.eoActive));
+        this.register(this.props.fmcService.master.fmgc.data.fuelPenaltyActive.pipe(this.penaltyActive));
       }, true),
     );
   }

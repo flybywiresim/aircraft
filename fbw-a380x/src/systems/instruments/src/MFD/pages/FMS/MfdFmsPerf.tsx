@@ -971,6 +971,7 @@ export class MfdFmsPerf extends FmsFlightPlanPage<MfdFmsPerfProps> {
       );
 
     this.subs.push(
+      this.weightUnit,
       this.weightUnitText,
       this.lengthUnit,
       this.mandatoryAndActiveFpln,
