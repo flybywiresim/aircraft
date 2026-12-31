@@ -334,7 +334,9 @@ export class MfdComponent
     }
 
     FSComponent.render(this.activeHeader, this.activeHeaderRef.getOrDefault());
+    this.activePageDisplay.set(''); // Each menu measures its height as the page is rendered.
     FSComponent.render(this.activePage, this.activePageRef?.getOrDefault());
+    this.activePageDisplay.set(this.pageNotAvailRef.instance.shown.get() ? 'none' : '');
     this.kccuCursor.onPageShown();
 
     SimVar.SetSimVarValue(`L:A380X_MFD_${this.props.captOrFo === 'CAPT' ? 'L' : 'R'}_ACTIVE_PAGE`, 'string', uri.uri);
