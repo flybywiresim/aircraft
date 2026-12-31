@@ -1,11 +1,11 @@
 // Copyright (c) 2026 FlyByWire Simulations
 // SPDX-License-Identifier: GPL-3.0
 
-import { EventBus, HEvent, SimVarPublisher, SimVarValueType } from '@microsoft/msfs-sdk';
+import { ConsumerSubject, EventBus, HEvent, SimVarPublisher, SimVarValueType } from '@microsoft/msfs-sdk';
 import { EfisSide } from '@flybywiresim/fbw-sdk';
 import { Key } from '../KeyEvents';
 
-export type KccuEvents = Record<`kccu_${'kbd' | 'ccd'}_key_pressed_${EfisSide}`, string> &
+export type KccuEvents = Record<`kccu_key_pressed_${EfisSide}`, string> &
   Record<`kccu_${'kbd' | 'ccd'}_available_${EfisSide}`, boolean>;
 
 // H-events arrive as spelled-out names; ESC2 is the CCD's own escape.
@@ -30,17 +30,18 @@ export class KccuPublisher extends SimVarPublisher<KccuEvents> {
       bus,
     );
 
+    const sub = bus.getSubscriber<KccuEvents & HEvent>();
+    const kbdOn = ConsumerSubject.create(sub.on(`kccu_kbd_available_${side}`), false);
+    const ccdOn = ConsumerSubject.create(sub.on(`kccu_ccd_available_${side}`), false);
     const prefix = `A32NX_KCCU_${side}_`;
-    bus
-      .getSubscriber<HEvent>()
-      .on('hEvent')
-      .handle((event) => {
-        if (event.startsWith(prefix)) {
-          const key = event.substring(prefix.length);
-          const ccdKey = CCD_KEYS[key];
-          const device = ccdKey === undefined ? 'kbd' : 'ccd';
-          this.publisher.pub(`kccu_${device}_key_pressed_${side}`, ccdKey ?? KEY_NAMES[key] ?? key, false, false);
+    sub.on('hEvent').handle((event) => {
+      if (event.startsWith(prefix)) {
+        const key = event.substring(prefix.length);
+        const ccdKey = CCD_KEYS[key];
+        if ((ccdKey === undefined ? kbdOn : ccdOn).get()) {
+          this.publisher.pub(`kccu_key_pressed_${side}`, ccdKey ?? KEY_NAMES[key] ?? key, false, false);
         }
-      });
+      }
+    });
   }
 }

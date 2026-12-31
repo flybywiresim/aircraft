@@ -138,10 +138,7 @@ export class KccuCursor {
     this.subs.push(this.kbdOn, this.ccdOn, this.cursorDisplay, this.keySource, this.lastMouseKccu);
     this.subs.push(this.hasCursor, this.shown, this.interactionMode);
     this.subs.push(keyEvents(bus, side).handle(this.onKey)); // The KCCU must receive each key before any widget.
-    this.subs.push(
-      sub.on(`kccu_kbd_key_pressed_${side}`).handle((key) => this.onKccuKey(key, false)),
-      sub.on(`kccu_ccd_key_pressed_${side}`).handle((key) => this.onKccuKey(key, true)),
-    );
+    this.subs.push(sub.on(`kccu_key_pressed_${side}`).handle(this.onKccuKey));
   }
 
   public init(): void {
@@ -192,10 +189,9 @@ export class KccuCursor {
     display?.removeEventListener('blur', this.onBlur, true);
   }
 
-  private readonly accepts = (key: string, ccd: boolean): boolean =>
+  private readonly accepts = (key: string): boolean =>
     this.options.displayUnitOn.get() &&
-    (this.hasCursor.get() || this.options.actionKeys?.has(key) || this.destination(key) === this.displayName) &&
-    (ccd ? this.ccdOn : this.kbdOn).get();
+    (this.hasCursor.get() || this.options.actionKeys?.has(key) || this.destination(key) === this.displayName);
 
   private readonly mouseActs = (): boolean =>
     this.options.displayUnitOn.get() &&
@@ -237,12 +233,12 @@ export class KccuCursor {
     return this.cursorWidget;
   }
 
-  private onKccuKey(key: string, ccd: boolean): void {
-    if (this.accepts(key, ccd)) {
+  private readonly onKccuKey = (key: string): void => {
+    if (this.accepts(key)) {
       this.takeMouse();
       publishKey(this.bus, this.side, key, KeySource.Kccu);
     }
-  }
+  };
 
   private readonly onKey = (key: string): void => {
     const fromPilot = this.keySource.get() !== null;
