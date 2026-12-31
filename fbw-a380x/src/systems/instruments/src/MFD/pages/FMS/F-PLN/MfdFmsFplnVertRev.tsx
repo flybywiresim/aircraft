@@ -1101,7 +1101,7 @@ export class MfdFmsFplnVertRev extends FmsFlightPlanPage<MfdFmsFplnVertRevProps>
                       hEventConsumer={this.props.mfd.hEventConsumer}
                     />
                   </div>
-                  <div class="mfd-vert-rev-spd-cstr-line">
+                  <div class="mfd-vert-rev-spd-cstr-line" data-cursor-next-focused-widget="tmpy">
                     <InputField<number>
                       dataEntryFormat={new SpeedKnotsFormat(Subject.create(90), Subject.create(Vmo))}
                       onModified={(val) => {
@@ -1149,7 +1149,7 @@ export class MfdFmsFplnVertRev extends FmsFlightPlanPage<MfdFmsFplnVertRevProps>
                   <span class="mfd-vert-rev-spd-lim-header mfd-label bigger mfd-spacing-right">
                     {this.speedLimitText}
                   </span>
-                  <div class="mfd-vert-rev-spd-lim">
+                  <div class="mfd-vert-rev-spd-lim" data-cursor-next-focused-widget="tmpy">
                     <InputField<number>
                       dataEntryFormat={new SpeedKnotsFormat(Subject.create(90), Subject.create(Vmo))}
                       dataHandlerDuringValidation={(val) => this.tryUpdateSpeedLimitValue(val)}
@@ -1227,8 +1227,8 @@ export class MfdFmsFplnVertRev extends FmsFlightPlanPage<MfdFmsFplnVertRevProps>
                       hEventConsumer={this.props.mfd.hEventConsumer}
                     />
                   </div>
-                  <div class="mfd-vert-rev-alt-cstr-line">
-                    <div class="mfd-vert-rev-alt-cstr-rb">
+                  <div class="mfd-vert-rev-alt-cstr-line" data-cursor-next-focused-widget="tmpy">
+                    <div class="mfd-vert-rev-alt-cstr-rb" data-cursor-next-focused-widget="alt-cstr">
                       <RadioButtonGroup
                         idPrefix={`${this.props.mfd.uiService.captOrFo}_MFD_altCstrRadioButtons`}
                         selectedIndex={this.selectedAltitudeConstraintOption}
@@ -1244,7 +1244,7 @@ export class MfdFmsFplnVertRev extends FmsFlightPlanPage<MfdFmsFplnVertRevProps>
                         WINDOW
                       </div>
                     </div>
-                    <div class="mfd-vert-rev-alt-cstr-sel">
+                    <div class="mfd-vert-rev-alt-cstr-sel" data-cursor-widget-ident="alt-cstr">
                       <div class={{ invisible: this.selectedAltitudeConstraintInvisible }}>
                         <InputField<number>
                           dataEntryFormat={
@@ -1330,7 +1330,10 @@ export class MfdFmsFplnVertRev extends FmsFlightPlanPage<MfdFmsFplnVertRevProps>
                       </span>
                     </div>
                     <div style="width: 100%">
-                      <div style="display: grid; grid-template-columns: 35% 25% 20% 20%; grid-auto-rows: 60px;">
+                      <div
+                        style="display: grid; grid-template-columns: 35% 25% 20% 20%; grid-auto-rows: 60px;"
+                        data-cursor-next-focused-widget="tmpy"
+                      >
                         <div
                           class="mfd-label"
                           style="align-self: flex-end; padding-left: 60px; padding-bottom: 10px; border-bottom: 1px solid #777777;"
@@ -1358,7 +1361,7 @@ export class MfdFmsFplnVertRev extends FmsFlightPlanPage<MfdFmsFplnVertRevProps>
 
                         {[0, 1, 2, 3, 4].map((li) => (
                           <>
-                            <div class="fc aic jcc">
+                            <div class="fc aic jcc" data-cursor-next-focused-widget={`step-alt-${li}`}>
                               <div style={{ visibility: this.stepAltsLineVisibility[li] }}>
                                 <DropdownMenu
                                   idPrefix={`${this.props.mfd.uiService.captOrFo}_MFD_stepAltWpt${li}`}
@@ -1378,7 +1381,10 @@ export class MfdFmsFplnVertRev extends FmsFlightPlanPage<MfdFmsFplnVertRevProps>
                               </div>
                             </div>
                             <div class="fc aic jcc" style="border-right: 1px solid #777777;">
-                              <div style={{ visibility: this.stepAltsLineVisibility[li] }}>
+                              <div
+                                style={{ visibility: this.stepAltsLineVisibility[li] }}
+                                data-cursor-widget-ident={`step-alt-${li}`}
+                              >
                                 <InputField<number>
                                   dataEntryFormat={new AltitudeOrFlightLevelFormat(this.transitionAltitude)}
                                   value={this.stepAltsAltitude[li]}
@@ -1482,7 +1488,11 @@ export class MfdFmsFplnVertRev extends FmsFlightPlanPage<MfdFmsFplnVertRevProps>
             </TopTabNavigator>
             <div style={{ 'flex-grow': '1', display: this.fillPageDisplay }} />
             <div style="display: flex; flex-direction: row; justify-content: space-between;">
-              <div ref={this.returnButtonDiv} style="display: flex; justify-content: flex-end; padding: 2px;">
+              <div
+                ref={this.returnButtonDiv}
+                style="display: flex; justify-content: flex-end; padding: 2px;"
+                data-cursor-initial-focus
+              >
                 <Button
                   label="RETURN"
                   onClick={() => {
@@ -1491,7 +1501,12 @@ export class MfdFmsFplnVertRev extends FmsFlightPlanPage<MfdFmsFplnVertRevProps>
                   }}
                 />
               </div>
-              <div ref={this.tmpyInsertButtonDiv} style="display: flex; justify-content: flex-end; padding: 2px;">
+              <div
+                ref={this.tmpyInsertButtonDiv}
+                style="display: flex; justify-content: flex-end; padding: 2px;"
+                data-cursor-initial-focus
+                data-cursor-widget-ident="tmpy"
+              >
                 <Button
                   label="TMPY F-PLN"
                   onClick={() => {

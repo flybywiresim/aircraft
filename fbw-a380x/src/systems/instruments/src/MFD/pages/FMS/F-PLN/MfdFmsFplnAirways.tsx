@@ -63,6 +63,7 @@ export class MfdFmsFplnAirways extends FmsFlightPlanPage<MfdFmsFplnAirwaysProps>
             loadedFlightPlanIndex={this.loadedFlightPlanIndex}
             fromFix={fromFix}
             isFirstLine={false}
+            index={this.airwayLines.length}
             nextLineCallback={(fix) => this.renderNextLine(fix)}
           />
         );
@@ -100,6 +101,7 @@ export class MfdFmsFplnAirways extends FmsFlightPlanPage<MfdFmsFplnAirwaysProps>
           loadedFlightPlanIndex={this.loadedFlightPlanIndex}
           fromFix={revWpt}
           isFirstLine
+          index={0}
           nextLineCallback={(fix) => this.renderNextLine(fix)}
         />
       );
@@ -207,6 +209,7 @@ interface AirwayLineProps extends ComponentProps {
   loadedFlightPlanIndex: Subscribable<FlightPlanIndex>;
   fromFix: Fix;
   isFirstLine: boolean;
+  index: number;
   nextLineCallback: (f: Fix) => void;
 }
 
@@ -222,7 +225,11 @@ class AirwayLine extends DisplayComponent<AirwayLineProps> {
   render(): VNode {
     return (
       <div class="fr mfd-fms-awy-line-container">
-        <div class="fr aic">
+        <div
+          class="fr aic"
+          data-cursor-widget-ident={`via-${this.props.index}`}
+          data-cursor-next-focused-widget={`to-${this.props.index}`}
+        >
           <div class="mfd-label" style="margin-right: 5px;">
             VIA
           </div>
@@ -267,7 +274,11 @@ class AirwayLine extends DisplayComponent<AirwayLineProps> {
             hEventConsumer={this.props.mfd.hEventConsumer}
           />
         </div>
-        <div class="fr aic">
+        <div
+          class="fr aic"
+          data-cursor-widget-ident={`to-${this.props.index}`}
+          data-cursor-next-focused-widget={`via-${this.props.index + 1}`}
+        >
           <div class="mfd-label" style="margin-right: 5px;">
             TO
           </div>
