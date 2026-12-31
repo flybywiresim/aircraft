@@ -29,6 +29,7 @@ import {
   isButton,
   isEntryField,
   isTarget,
+  liesAt,
   nearestInDirection,
   nearestVisible,
   nextFocus,
@@ -182,6 +183,16 @@ export class KccuCursor {
     if (display && this.hasCursor.get()) {
       this.moveOn(display);
       this.draw();
+    }
+  }
+
+  public onMapLabelsMoved(): void {
+    const display = this.display.instance;
+    if (this.isDrawn(display) && !DropdownListNavigation.isOpenWithin(display)) {
+      if (this.cursorWidget && !liesAt(this.cursorWidget, this.cursorPosition)) {
+        this.cursorWidget = null;
+      }
+      this.highlight(this.target(display));
     }
   }
 

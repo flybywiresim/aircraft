@@ -1,4 +1,4 @@
-// Copyright (c) 2023-2024 FlyByWire Simulations
+// Copyright (c) 2023-2026 FlyByWire Simulations
 // SPDX-License-Identifier: GPL-3.0
 
 import { clampAngle } from 'msfs-geo';
@@ -8,6 +8,9 @@ import { MathUtils, OansFmsDataStore } from '@flybywiresim/fbw-sdk';
 import { filterLabel, labelStyle, OancLabelFilter } from './OancLabelFilter';
 import { Label, LabelStyle, LABEL_VISIBILITY_RULES, Oanc, OANC_RENDER_HEIGHT, OANC_RENDER_WIDTH } from './Oanc';
 import { intersectLineWithRectangle, isPointInRectangle, midPoint, pointAngle } from './OancMapUtils';
+
+const TOP_MASK_HEIGHT = 60;
+const BOTTOM_MASK_HEIGHT = 32;
 
 export class OancLabelManager<T extends number> {
   constructor(public oanc: Oanc<T>) {}
@@ -110,6 +113,14 @@ export class OancLabelManager<T extends number> {
           } else {
             element.style.transform = 'translate(-50%, -50%)';
           }
+
+          const offset = [LabelStyle.RunwayEnd, LabelStyle.BtvSelectedRunwayEnd].includes(label.style) ? 50 : 0;
+          const turn = (labelRotation - mapCurrentHeading) * MathUtils.DEGREES_TO_RADIANS;
+          const x = labelScreenX - offset * Math.sin(turn);
+          const y = labelScreenY + offset * Math.cos(turn);
+          const outOfView =
+            x < 0 || x > OANC_RENDER_WIDTH || y < TOP_MASK_HEIGHT || y > OANC_RENDER_HEIGHT - BOTTOM_MASK_HEIGHT;
+          element.classList.toggle('inactive', outOfView); // The cursor passes over inactive labels.
         } else {
           const runway = label.associatedFeature as Feature<LineString>;
 

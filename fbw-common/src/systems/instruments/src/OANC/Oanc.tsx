@@ -117,6 +117,14 @@ export enum LabelStyle {
   FlagSymbol = 'flag-symbol',
 }
 
+const INTERACTIVE_LABEL_STYLES = [
+  LabelStyle.ExitLine,
+  LabelStyle.RunwayEnd,
+  LabelStyle.BtvSelectedRunwayEnd,
+  LabelStyle.CrossSymbol,
+  LabelStyle.FlagSymbol,
+];
+
 export interface Label {
   text: string;
   style: LabelStyle;
@@ -786,6 +794,9 @@ export class Oanc<T extends number> extends DisplayComponent<OancProps<T>> {
     element.classList.add('oanc-label');
     element.classList.add(`oanc-label-style-${label.style}`);
     element.textContent = label.text;
+    if (INTERACTIVE_LABEL_STYLES.includes(label.style)) {
+      element.setAttribute('data-cursor-target', 'true');
+    }
 
     if (label.style === LabelStyle.RunwayEnd) {
       element.addEventListener('click', () => {

@@ -470,6 +470,9 @@ class NDInstrument implements FsInstrument {
     if (this.oansRef.getOrDefault()) {
       this.oansRef.instance.Update();
     }
+    if (this.oansShown.get()) {
+      this.kccuCursor.onMapLabelsMoved();
+    }
   }
 
   public onInteractionEvent(args: string[]): void {

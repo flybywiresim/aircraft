@@ -75,7 +75,7 @@
   outline-offset: 0px;
 }
 
-.oanc-label-style-exit-line:hover {
+.oanc-label-style-exit-line.has-cursor {
   outline: 3px solid $display-cyan;
   pointer-events: auto;
   outline-offset: 4px;
@@ -106,7 +106,7 @@
   background-size: cover;
 }
 
-.oanc-label-style-runway-end:hover {
+.oanc-label-style-runway-end.has-cursor {
   outline: 3px solid $display-cyan;
   pointer-events: auto;
   outline-offset: 0px !important;
@@ -210,7 +210,7 @@
   background-repeat: no-repeat;
 }
 
-.oanc-label-style-cross-symbol:hover {
+.oanc-label-style-cross-symbol.has-cursor {
   outline: 3px solid $display-cyan;
   pointer-events: auto;
   outline-offset: 0px !important;
@@ -227,7 +227,7 @@
   background-repeat: no-repeat;
 }
 
-.oanc-label-style-flag-symbol:hover {
+.oanc-label-style-flag-symbol.has-cursor {
   outline: 3px solid $display-cyan;
   pointer-events: auto;
   outline-offset: 0px !important;

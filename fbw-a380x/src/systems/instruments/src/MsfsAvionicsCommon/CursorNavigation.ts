@@ -152,11 +152,13 @@ export function nearestInDirection(display: HTMLElement, from: Box, key: string)
   });
 }
 
-export function targetAtPoint(display: HTMLElement, { x, y }: { x: number; y: number }): HTMLElement | undefined {
-  return nearestVisible(display, TARGET_SELECTOR, (widget) => {
-    const { left, right, top, bottom } = frameOf(widget).getBoundingClientRect();
-    return left <= x && x <= right && top <= y && y <= bottom ? 0 : Infinity;
-  });
+export function liesAt(widget: HTMLElement, { x, y }: { x: number; y: number }): boolean {
+  const { left, right, top, bottom } = frameOf(widget).getBoundingClientRect();
+  return left <= x && x <= right && top <= y && y <= bottom;
+}
+
+export function targetAtPoint(display: HTMLElement, point: { x: number; y: number }): HTMLElement | undefined {
+  return nearestVisible(display, TARGET_SELECTOR, (widget) => (liesAt(widget, point) ? 0 : Infinity));
 }
 
 function widgetNext(display: HTMLElement, widget: HTMLElement): HTMLElement | undefined {
