@@ -96,12 +96,12 @@ export class KccuCursor {
   private readonly subs: Subscription[] = [];
 
   // Cursor state
-  private cursorItem: HTMLElement | null = null;
+  private cursorWidget: HTMLElement | null = null;
   private cursorPosition: { x: number; y: number };
   private highlighted: HTMLElement | null = null;
 
   // State between events
-  private fieldBeingValidated: HTMLElement | null = null;
+  private widgetBeingValidated: HTMLElement | null = null;
   private revealCursor = false;
   private followsMouse = false;
   private mousePosition: { x: number; y: number } | null = null;
@@ -248,10 +248,10 @@ export class KccuCursor {
   }
 
   private target(display: HTMLElement): HTMLElement | null {
-    if (!this.cursorItem || !isTarget(this.cursorItem, display)) {
-      this.cursorItem = targetAtPoint(display, this.cursorPosition) ?? null;
+    if (!this.cursorWidget || !isTarget(this.cursorWidget, display)) {
+      this.cursorWidget = targetAtPoint(display, this.cursorPosition) ?? null;
     }
-    return this.cursorItem;
+    return this.cursorWidget;
   }
 
   private onKccuKey(key: string, ccd: boolean): void {
@@ -293,19 +293,19 @@ export class KccuCursor {
 
     if (key === Key.Ent) {
       const field = focusedField(display);
-      const item = this.target(display);
+      const widget = this.target(display);
       if (field) {
-        this.fieldBeingValidated = field;
-      } else if (item) {
+        this.widgetBeingValidated = field;
+      } else if (widget) {
         this.displayFocus?.press();
-        DropdownListNavigation.startOnFirstOption(item);
-        activate(item);
-        if (isButton(item) && !DropdownListNavigation.isOpenWithin(display)) {
-          this.moveOn(display, item);
+        DropdownListNavigation.startOnFirstOption(widget);
+        activate(widget);
+        if (isButton(widget) && !DropdownListNavigation.isOpenWithin(display)) {
+          this.moveOn(display, widget);
         }
       }
     } else if (isArrow(key) || isWheel(key)) {
-      if (this.displayFocus?.focusedItemUses(key)) {
+      if (this.displayFocus?.focusedWidgetUses(key)) {
         return;
       }
 
@@ -330,11 +330,11 @@ export class KccuCursor {
       this.takeMouse();
       this.takeCursor();
       this.followsMouse = true;
-      this.fieldBeingValidated = null;
-      this.cursorItem = e.target instanceof Element ? targetAt(e.target, this.display.instance) : null;
+      this.widgetBeingValidated = null;
+      this.cursorWidget = e.target instanceof Element ? targetAt(e.target, this.display.instance) : null;
       const cursorMoved = e.clientX !== this.cursorPosition.x || e.clientY !== this.cursorPosition.y;
       this.cursorPosition = { x: e.clientX, y: e.clientY };
-      this.highlight(this.cursorItem);
+      this.highlight(this.cursorWidget);
       const cursor = this.cursor.getOrDefault();
       if (this.options.panning?.()) {
         cursor?.hide();
@@ -345,7 +345,7 @@ export class KccuCursor {
   };
 
   private readonly onEntryValidated = (e: Event): void => {
-    const field = this.fieldBeingValidated;
+    const field = this.widgetBeingValidated;
     if (field && e.target === field && this.hasCursor.get()) {
       this.moveOn(this.display.instance, field);
     }
@@ -370,23 +370,23 @@ export class KccuCursor {
   }
 
   private move(display: HTMLElement, key: string): void {
-    const item = this.target(display);
+    const widget = this.target(display);
     const { x, y } = this.cursorPosition;
-    const from = item ? frameOf(item).getBoundingClientRect() : { left: x, right: x, top: y, bottom: y };
+    const from = widget ? frameOf(widget).getBoundingClientRect() : { left: x, right: x, top: y, bottom: y };
     const target = nearestInDirection(display, from, key);
     if (target) {
       this.moveCursorTo(display, target);
     }
   }
 
-  private moveCursorTo(display: HTMLElement, item: HTMLElement): void {
+  private moveCursorTo(display: HTMLElement, widget: HTMLElement): void {
     if (this.followsMouse) {
       return;
     }
 
-    this.cursorItem = item;
-    this.cursorPosition = centreOf(frameOf(item).getBoundingClientRect());
-    this.fieldBeingValidated = null;
+    this.cursorWidget = widget;
+    this.cursorPosition = centreOf(frameOf(widget).getBoundingClientRect());
+    this.widgetBeingValidated = null;
     this.displayFocus?.release();
     this.show(display);
   }
@@ -413,8 +413,8 @@ export class KccuCursor {
     return field !== null && isEntryField(field);
   }
 
-  private highlight(item: HTMLElement | null): void {
-    const frame = item && frameOf(item);
+  private highlight(widget: HTMLElement | null): void {
+    const frame = widget && frameOf(widget);
     if (frame !== this.highlighted) {
       this.highlighted?.classList.remove(CURSOR_CLASS);
       this.highlighted = frame;
@@ -471,7 +471,7 @@ export class MailboxKccus {
   public init(): void {
     this.kccus.L.init();
     this.kccus.R.init();
-    // Remove the inactive cursor's highlight first, as both cursors may be positioned over the same item.
+    // Remove the inactive cursor's highlight first, as both cursors may be positioned over the same widget.
     this.activeKccuSub = this.activeKccu.sub((active) => {
       this.kccus[OTHER_SIDE[active]].onActiveKccuChanged();
       this.kccus[active].onActiveKccuChanged();

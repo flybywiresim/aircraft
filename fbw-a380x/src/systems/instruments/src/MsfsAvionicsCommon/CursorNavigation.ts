@@ -13,7 +13,7 @@ const FIELD_FRAME = '[data-cursor-frame]';
 
 const OPTION_LIST = '[data-cursor-list]';
 
-// The cursor advances to the next item after ENT. Remains on scroll arrows.
+// The cursor advances to the next widget after ENT. Remains on scroll arrows.
 const BUTTON = '[data-cursor-button]';
 
 const DIALOG = '[data-cursor-dialog]';
@@ -24,7 +24,7 @@ const FIELD_SELECTOR = `${FIELD}${USABLE}`;
 
 const TARGET_SELECTOR = `${TARGET}${USABLE}`;
 
-// Placed on the initial item itself, or on its container.
+// Placed on the initial widget itself, or on its container.
 const INITIAL_FOCUS = '[data-cursor-initial-focus]';
 
 type Box = Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>;
@@ -36,7 +36,7 @@ const right: Gap = (from, to) => to.left - from.right;
 const up: Gap = (from, to) => from.top - to.bottom;
 const down: Gap = (from, to) => to.top - from.bottom;
 
-// Off-line items count as further away; rows align more closely than columns.
+// Off-line widgets count as further away; rows align more closely than columns.
 const offRow: Gap = (from, to) => 10 * Math.max(0, up(from, to), down(from, to));
 const offColumn: Gap = (from, to) => 2 * Math.max(0, left(from, to), right(from, to));
 
@@ -56,7 +56,7 @@ export function centreOf(box: Box): { x: number; y: number } {
 }
 
 function isVisible(element: HTMLElement): boolean {
-  // Some pages hide items with visibility rather than display.
+  // Some pages hide widgets with visibility rather than display.
   return element.offsetParent !== null && getComputedStyle(element).visibility === 'visible';
 }
 
@@ -75,8 +75,8 @@ function navigationRoot(display: HTMLElement): HTMLElement {
 }
 
 // nearestVisible resolves ties by document order.
-function after(from: Node): (item: Node) => number {
-  return (item) => (from.compareDocumentPosition(item) & Node.DOCUMENT_POSITION_FOLLOWING ? 0 : Infinity);
+function after(from: Node): (widget: Node) => number {
+  return (widget) => (from.compareDocumentPosition(widget) & Node.DOCUMENT_POSITION_FOLLOWING ? 0 : Infinity);
 }
 
 export function hasOpenDialog(display: HTMLElement): boolean {
@@ -85,39 +85,39 @@ export function hasOpenDialog(display: HTMLElement): boolean {
 
 export function targetAt(element: Element, display: HTMLElement): HTMLElement | null {
   const field = element.closest(`${OPTION_LIST}, ${FIELD_FRAME}`)?.querySelector(FIELD);
-  const item = (field ?? element).closest<HTMLElement>(TARGET_SELECTOR);
-  return item && isTarget(item, display) ? item : null;
+  const widget = (field ?? element).closest<HTMLElement>(TARGET_SELECTOR);
+  return widget && isTarget(widget, display) ? widget : null;
 }
 
-/** An item beneath an open dialog cannot be a target. */
-export function isTarget(item: HTMLElement, display: HTMLElement): boolean {
-  return item.matches(TARGET_SELECTOR) && navigationRoot(display).contains(item) && isVisible(item);
+/** A widget beneath an open dialog cannot be a target. */
+export function isTarget(widget: HTMLElement, display: HTMLElement): boolean {
+  return widget.matches(TARGET_SELECTOR) && navigationRoot(display).contains(widget) && isVisible(widget);
 }
 
-/** Determines whether the cursor advances past this item after an ENT press. */
-export function isButton(item: HTMLElement): boolean {
-  return item.matches(BUTTON);
+/** Determines whether the cursor advances past this widget after an ENT press. */
+export function isButton(widget: HTMLElement): boolean {
+  return widget.matches(BUTTON);
 }
 
-export function frameOf(item: HTMLElement): HTMLElement {
-  if (!item.matches(FIELD)) {
-    return item;
+export function frameOf(widget: HTMLElement): HTMLElement {
+  if (!widget.matches(FIELD)) {
+    return widget;
   }
 
-  return item.closest<HTMLElement>(OPTION_LIST) ?? item.closest<HTMLElement>(FIELD_FRAME) ?? item;
+  return widget.closest<HTMLElement>(OPTION_LIST) ?? widget.closest<HTMLElement>(FIELD_FRAME) ?? widget;
 }
 
-function isOptionList(item: HTMLElement): boolean {
-  return item.closest(OPTION_LIST) !== null;
+function isOptionList(widget: HTMLElement): boolean {
+  return widget.closest(OPTION_LIST) !== null;
 }
 
-function isField(item: HTMLElement): boolean {
-  return item.matches(FIELD_SELECTOR);
+function isField(widget: HTMLElement): boolean {
+  return widget.matches(FIELD_SELECTOR);
 }
 
-/** Whether `item` is an entry field. The field of an option list is not. */
-export function isEntryField(item: HTMLElement): boolean {
-  return item.matches(FIELD_SELECTOR) && !isOptionList(item);
+/** Whether `widget` is an entry field. The field of an option list is not. */
+export function isEntryField(widget: HTMLElement): boolean {
+  return widget.matches(FIELD_SELECTOR) && !isOptionList(widget);
 }
 
 export function nearestVisible(
@@ -145,43 +145,43 @@ export function nearestInDirection(display: HTMLElement, from: Box, key: string)
   }
 
   const [ahead, aside] = arrow;
-  return nearestVisible(display, TARGET_SELECTOR, (item) => {
-    const to = frameOf(item).getBoundingClientRect();
+  return nearestVisible(display, TARGET_SELECTOR, (widget) => {
+    const to = frameOf(widget).getBoundingClientRect();
     const gap = ahead(from, to);
     return gap >= 0 ? gap + aside(from, to) : Infinity;
   });
 }
 
 export function targetAtPoint(display: HTMLElement, { x, y }: { x: number; y: number }): HTMLElement | undefined {
-  return nearestVisible(display, TARGET_SELECTOR, (item) => {
-    const { left, right, top, bottom } = frameOf(item).getBoundingClientRect();
+  return nearestVisible(display, TARGET_SELECTOR, (widget) => {
+    const { left, right, top, bottom } = frameOf(widget).getBoundingClientRect();
     return left <= x && x <= right && top <= y && y <= bottom ? 0 : Infinity;
   });
 }
 
-function itemNext(display: HTMLElement, item: HTMLElement): HTMLElement | undefined {
+function widgetNext(display: HTMLElement, widget: HTMLElement): HTMLElement | undefined {
   const root = navigationRoot(display);
-  // If a dialog overlays the focused item, advance focus into the dialog.
-  if (root !== display && !root.contains(item)) {
+  // If a dialog overlays the focused widget, advance focus into the dialog.
+  if (root !== display && !root.contains(widget)) {
     return nearestVisible(display, TARGET_SELECTOR, () => 0);
   }
 
-  return isTarget(item, display) ? nearestVisible(display, TARGET_SELECTOR, after(item)) : undefined;
+  return isTarget(widget, display) ? nearestVisible(display, TARGET_SELECTOR, after(widget)) : undefined;
 }
 
 function initialFocus(display: HTMLElement): HTMLElement | undefined {
-  // Multiple tabs may mark an initial item; only the visible one is used.
+  // Multiple tabs may mark an initial widget; only the visible one is used.
   for (const marked of Array.from(display.querySelectorAll<HTMLElement>(INITIAL_FOCUS))) {
-    const item = marked.matches(TARGET_SELECTOR) ? marked : marked.querySelector<HTMLElement>(TARGET_SELECTOR);
-    if (item && isTarget(item, display)) {
-      return item;
+    const widget = marked.matches(TARGET_SELECTOR) ? marked : marked.querySelector<HTMLElement>(TARGET_SELECTOR);
+    if (widget && isTarget(widget, display)) {
+      return widget;
     }
   }
   return undefined;
 }
 
 export function nextFocus(display: HTMLElement, from?: HTMLElement): HTMLElement | undefined {
-  return from ? itemNext(display, from) : initialFocus(display);
+  return from ? widgetNext(display, from) : initialFocus(display);
 }
 
 export function focusedField(root: Node): HTMLElement | null {
@@ -189,15 +189,15 @@ export function focusedField(root: Node): HTMLElement | null {
   return field?.matches(FIELD_SELECTOR) ? field : null;
 }
 
-function focusLater(item: HTMLElement | undefined): void {
-  setTimeout(() => item && DisplayFocus.focus(item)); // Synchronous focus would forward the key to the widget.
+function focusLater(widget: HTMLElement | undefined): void {
+  setTimeout(() => widget && DisplayFocus.focus(widget)); // Synchronous focus would forward the key to the widget.
 }
 
-export function activate(item: HTMLElement): void {
-  if (isField(item)) {
-    focusLater(item);
+export function activate(widget: HTMLElement): void {
+  if (isField(widget)) {
+    focusLater(widget);
   } else {
-    item.click();
+    widget.click();
   }
 }
 

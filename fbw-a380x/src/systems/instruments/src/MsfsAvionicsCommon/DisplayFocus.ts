@@ -33,16 +33,16 @@ export function discardEdit(bus: EventBus, side: EfisSide, root: Node): void {
   }
 }
 
-function hiddenWithin(item: HTMLElement, display: HTMLElement): boolean {
-  for (let node: HTMLElement | null = item; node && node !== display; node = node.parentElement) {
+function hiddenWithin(widget: HTMLElement, display: HTMLElement): boolean {
+  for (let node: HTMLElement | null = widget; node && node !== display; node = node.parentElement) {
     if (getComputedStyle(node).display === 'none') {
       return true;
     }
   }
-  return getComputedStyle(item).visibility !== 'visible' && getComputedStyle(display).visibility === 'visible';
+  return getComputedStyle(widget).visibility !== 'visible' && getComputedStyle(display).visibility === 'visible';
 }
 
-interface KeyItem {
+interface KeyWidget {
   readonly uses: Subscribable<readonly KeyUse[]>;
   readonly defaultValue?: () => unknown;
 }
@@ -52,7 +52,7 @@ export class DisplayFocus {
   // Widgets find their display by containment, as both MFDs share one document.
   private static readonly displays = new Set<DisplayFocus>();
 
-  private static readonly items = new WeakMap<Element, KeyItem>();
+  private static readonly widgets = new WeakMap<Element, KeyWidget>();
 
   public static of(element: Element): DisplayFocus | undefined {
     return Array.from(DisplayFocus.displays).find((display) => display.element.contains(element) && display.operates());
@@ -63,7 +63,7 @@ export class DisplayFocus {
     uses: Subscribable<readonly KeyUse[]>,
     defaultValue?: () => unknown,
   ): void {
-    DisplayFocus.items.set(element, { uses, defaultValue });
+    DisplayFocus.widgets.set(element, { uses, defaultValue });
   }
 
   public static focus(element: HTMLElement): void {
@@ -89,7 +89,7 @@ export class DisplayFocus {
 
   public static forget(element: Element): void {
     for (const display of DisplayFocus.displays) {
-      if (display.focusedItem?.element === element) {
+      if (display.focusedWidget?.element === element) {
         display.stopServing();
       }
     }
@@ -99,7 +99,7 @@ export class DisplayFocus {
 
   private focusedDisplay: FocusDisplay | null = null;
 
-  private focusedItem: {
+  private focusedWidget: {
     readonly element: Element;
     readonly uses: Subscribable<readonly KeyUse[]>;
     readonly end: () => void;
@@ -170,15 +170,15 @@ export class DisplayFocus {
     }
   }
 
-  public focusedItemUses(key: string): boolean {
-    return this.focusedItem !== null && usesKey(this.focusedItem.uses.get(), key);
+  public focusedWidgetUses(key: string): boolean {
+    return this.focusedWidget !== null && usesKey(this.focusedWidget.uses.get(), key);
   }
 
   public takeKey(element: Element, key: string): boolean {
     return (
-      this.focusedItem?.element === element &&
+      this.focusedWidget?.element === element &&
       this.interactionMode.get() === InteractionMode.KeyboardOn &&
-      this.focusedItemUses(key)
+      this.focusedWidgetUses(key)
     );
   }
 
@@ -221,27 +221,27 @@ export class DisplayFocus {
   };
 
   private serve(element: Element): void {
-    const item = DisplayFocus.items.get(element);
-    if (!item) {
+    const widget = DisplayFocus.widgets.get(element);
+    if (!widget) {
       return;
     }
 
     const id = `DisplayFocus-${Utils.generateGUID()}`;
     const typing = MappedSubject.create(
       ([uses, mode]) => mode === InteractionMode.KeyboardOn && uses.includes(KeyUse.Entry),
-      item.uses,
+      widget.uses,
       this.interactionMode,
     );
     const capture = typing.sub((takes) => {
       if (takes) {
-        SimKeyboardFocus.focus(id, item.defaultValue?.() ?? '', element);
+        SimKeyboardFocus.focus(id, widget.defaultValue?.() ?? '', element);
       } else {
         SimKeyboardFocus.unfocus(id);
       }
     }, true);
-    this.focusedItem = {
+    this.focusedWidget = {
       element,
-      uses: item.uses,
+      uses: widget.uses,
       end: () => {
         capture.destroy();
         typing.destroy();
@@ -251,8 +251,8 @@ export class DisplayFocus {
   }
 
   private stopServing(): void {
-    this.focusedItem?.end();
-    this.focusedItem = null;
+    this.focusedWidget?.end();
+    this.focusedWidget = null;
   }
 
   private otherHasFocus(): boolean {
