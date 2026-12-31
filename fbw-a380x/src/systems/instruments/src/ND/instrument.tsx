@@ -34,7 +34,7 @@ import { NDComponent } from '@flybywiresim/navigation-display';
 import { a380EfisZoomRangeSettings, A380EfisZoomRangeValue, Oanc } from '@flybywiresim/oanc';
 
 import { ContextMenu, ContextMenuElement } from '../MsfsAvionicsCommon/UiWidgets/ContextMenu';
-import { CcdOffOverlay, MouseCursor, MouseCursorColor } from '../MsfsAvionicsCommon/UiWidgets/MouseCursor';
+import { MouseCursor, MouseCursorColor } from '../MsfsAvionicsCommon/UiWidgets/MouseCursor';
 import { EraseSymbolsDialog, OansControlPanel } from './OansControlPanel';
 import { FmsSymbolsPublisher } from './FmsSymbolsPublisher';
 import { NDSimvarPublisher, NDSimvars } from './NDSimvarPublisher';
@@ -333,7 +333,6 @@ class NDInstrument implements FsInstrument {
               togglePanel={() => this.controlPanelVisible.set(!this.controlPanelVisible.get())}
             />
           </div>
-          <CcdOffOverlay mouseUsable={this.kccuCursor.ccdOn} />
           <MouseCursor
             ref={this.mouseCursorRef}
             side={Subject.create(this.efisSide === 'L' ? 'CAPT' : 'FO')}

@@ -638,13 +638,9 @@ div.yellow-when-disabled > div > div > .mfd-input-field-text-input.disabled {
   z-index: 999;
 }
 
-.mfd-ccd-off-overlay {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 1000;
+// The display itself must receive each press to cancel it.
+.ccd-off * {
+  pointer-events: none !important;
 }
 
 .mfd-dialog {

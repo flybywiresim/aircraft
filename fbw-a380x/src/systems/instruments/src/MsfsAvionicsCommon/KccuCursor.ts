@@ -92,6 +92,7 @@ export class KccuCursor {
   // Input sources
   private readonly keySource: ConsumerSubject<KeySource | null>;
   public readonly lastMouseKccu: ConsumerSubject<EfisSide>;
+  private mouseKccu?: Subscribable<EfisSide | null>; // Null whilst every CCD that reaches this display is off.
   private displayFocus?: DisplayFocus;
   private readonly subs: Subscription[] = [];
 
@@ -158,7 +159,9 @@ export class KccuCursor {
     display.addEventListener(HIGHLIGHT_MOVED, this.onHighlightMoved, true);
     display.addEventListener('focus', this.draw, true);
     display.addEventListener('blur', this.onBlur, true);
+    this.mouseKccu = this.options.dual?.mouseKccu ?? this.ccdOn.map((on) => (on ? this.side : null));
     this.subs.push(
+      this.mouseKccu.sub((kccu) => display.classList.toggle('ccd-off', kccu === null), true),
       this.shown.sub(this.draw),
       this.hasCursor.sub((hasCursor) => {
         if (!hasCursor) {
@@ -193,9 +196,7 @@ export class KccuCursor {
     this.options.displayUnitOn.get() &&
     (this.hasCursor.get() || this.options.actionKeys?.has(key) || this.destination(key) === this.displayName);
 
-  private readonly mouseActs = (): boolean =>
-    this.options.displayUnitOn.get() &&
-    (this.options.dual ? this.options.dual.mouseKccu.get() === this.side : this.ccdOn.get());
+  private readonly mouseActs = (): boolean => this.options.displayUnitOn.get() && this.mouseKccu?.get() === this.side;
 
   private readonly isActive = (): boolean => (this.options.dual?.activeKccu.get() ?? this.side) === this.side;
 
@@ -300,6 +301,9 @@ export class KccuCursor {
   }
 
   private readonly onMouse = (e: MouseEvent): void => {
+    if (this.mouseKccu?.get() === null) {
+      e.preventDefault(); // With the CCD off, a press must neither move the focus nor close a list.
+    }
     const repeated =
       e.type === 'mousemove' && e.clientX === this.mousePosition?.x && e.clientY === this.mousePosition.y;
     this.mousePosition = { x: e.clientX, y: e.clientY };

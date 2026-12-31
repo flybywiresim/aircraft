@@ -26,43 +26,10 @@ interface MouseCursorProps extends ComponentProps {
   active?: Subscribable<boolean>;
 }
 
-interface CcdOffOverlayProps extends ComponentProps {
-  mouseUsable: Subscribable<boolean>;
-}
-
 const LOCATOR_RADII = [60, 50, 39, 18];
 const LOCATOR_STEP_MS = 150;
 
 const CANVAS_CENTRE = 63;
-
-// The press must neither move the focus nor close lists.
-function ignorePress(e: MouseEvent): void {
-  e.preventDefault();
-  e.stopPropagation();
-}
-
-/** Blocks mouse interaction on a display whose CCD is switched off. */
-export class CcdOffOverlay extends DisplayComponent<CcdOffOverlayProps> {
-  private readonly ref = FSComponent.createRef<HTMLDivElement>();
-
-  onAfterRender(node: VNode): void {
-    super.onAfterRender(node);
-
-    this.ref.instance.addEventListener('mousedown', ignorePress);
-    this.ref.instance.addEventListener('click', ignorePress);
-  }
-
-  render(): VNode {
-    return <div ref={this.ref} class={{ 'mfd-ccd-off-overlay': true, hidden: this.props.mouseUsable }} />;
-  }
-
-  destroy(): void {
-    this.ref.getOrDefault()?.removeEventListener('mousedown', ignorePress);
-    this.ref.getOrDefault()?.removeEventListener('click', ignorePress);
-
-    super.destroy();
-  }
-}
 
 export class MouseCursor extends DisplayComponent<MouseCursorProps> {
   private readonly subs: Subscription[] = [];

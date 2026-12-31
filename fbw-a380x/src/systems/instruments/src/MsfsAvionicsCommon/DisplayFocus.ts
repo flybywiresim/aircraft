@@ -148,7 +148,7 @@ export class DisplayFocus {
       }),
     ];
 
-    element.addEventListener('mousedown', this.onPress); // Bubble phase skips presses the CCD OFF overlay cancels.
+    element.addEventListener('mousedown', this.onPress);
     element.addEventListener('focus', this.onFocus, true);
     element.addEventListener('blur', this.onBlur, true);
     DisplayFocus.displays.add(this);

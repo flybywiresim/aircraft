@@ -12,7 +12,7 @@ import {
 } from '@microsoft/msfs-sdk';
 import { EfisSide } from '@flybywiresim/fbw-sdk';
 import { Button } from '../MsfsAvionicsCommon/UiWidgets/Button';
-import { CcdOffOverlay, MouseCursor } from '../MsfsAvionicsCommon/UiWidgets/MouseCursor';
+import { MouseCursor } from '../MsfsAvionicsCommon/UiWidgets/MouseCursor';
 import { MailboxKccus } from '../MsfsAvionicsCommon/KccuCursor';
 
 import './style.scss';
@@ -32,8 +32,6 @@ export class AtcMailbox extends DisplayComponent<AtcMailboxProps> {
 
   private readonly dual = new MailboxKccus(this.props.bus, this.topRef, this.cursorRefs, this.props.displayUnitOn);
 
-  private readonly mouseUsable = this.dual.mouseKccu.map((kccu) => kccu !== null);
-
   public onAfterRender(node: VNode): void {
     super.onAfterRender(node);
 
@@ -41,7 +39,6 @@ export class AtcMailbox extends DisplayComponent<AtcMailboxProps> {
   }
 
   destroy(): void {
-    this.mouseUsable.destroy();
     this.dual.destroy();
     this.cursorRefs.L.getOrDefault()?.destroy();
     this.cursorRefs.R.getOrDefault()?.destroy();
@@ -67,7 +64,6 @@ export class AtcMailbox extends DisplayComponent<AtcMailboxProps> {
             <Button label="CLOSE" onClick={() => {}} buttonStyle="height: 50px; justify-content: flex-end;"></Button>
             <Button label="PRINT" onClick={() => {}} buttonStyle="height: 50px; justify-content: flex-end;"></Button>
           </div>
-          <CcdOffOverlay mouseUsable={this.mouseUsable} />
         </div>
         <MouseCursor side={Subject.create('CAPT')} ref={this.cursorRefs.L} active={this.dual.cursorActive.L} />
         <MouseCursor side={Subject.create('FO')} ref={this.cursorRefs.R} active={this.dual.cursorActive.R} />

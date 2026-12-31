@@ -19,7 +19,7 @@ import {
 import { DatabaseItem, EfisSide, logTroubleshootingError, Waypoint } from '@flybywiresim/fbw-sdk';
 import { destroyTree } from '@flybywiresim/msfs-avionics-common';
 
-import { CcdOffOverlay, MouseCursor } from '../MsfsAvionicsCommon/UiWidgets/MouseCursor';
+import { MouseCursor } from '../MsfsAvionicsCommon/UiWidgets/MouseCursor';
 import { Key, keyEvents } from '../MsfsAvionicsCommon/KeyEvents';
 import { discardEdit } from '../MsfsAvionicsCommon/DisplayFocus';
 import { KccuCursor } from '../MsfsAvionicsCommon/KccuCursor';
@@ -385,7 +385,6 @@ export class MfdComponent
             fmcService={this.props.fmcService}
           />
           <div ref={this.activePageRef} class="mfd-navigator-container" style={{ display: this.activePageDisplay }} />
-          <CcdOffOverlay mouseUsable={this.kccuCursor.ccdOn} />
           <MouseCursor isDoubleScreenMfd side={Subject.create(this.props.captOrFo)} ref={this.mouseCursorRef} />
         </div>
       </CdsDisplayUnit>
