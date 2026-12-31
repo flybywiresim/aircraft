@@ -362,35 +362,45 @@ export class MfdFmsFplnDep extends FmsFlightPlanPage<MfdFmsFplnDepProps> {
           </div>
         </div>
         <div class="fr" style="margin-left: 50px;">
-          <Button
-            label="RWY"
-            onClick={() => {}}
-            buttonStyle="width: 250px;"
-            idPrefix={`${this.props.mfd.uiService.captOrFo}_MFD_f-pln-dep-rwy-btn`}
-            menuItems={this.rwyOptions}
-          />
+          <div data-cursor-initial-focus data-cursor-next-focused-widget="sid">
+            <Button
+              label="RWY"
+              onClick={() => {}}
+              buttonStyle="width: 250px;"
+              idPrefix={`${this.props.mfd.uiService.captOrFo}_MFD_f-pln-dep-rwy-btn`}
+              menuItems={this.rwyOptions}
+            />
+          </div>
           <div style="width: 100px;" />
-          <Button
-            label="SID"
-            onClick={() => {}}
-            disabled={this.sidDisabled}
-            buttonStyle="width: 140px;"
-            idPrefix={`${this.props.mfd.uiService.captOrFo}_MFD_f-pln-dep-sid-btn`}
-            menuItems={this.sidOptions}
-          />
+          <div data-cursor-widget-ident="sid" data-cursor-next-focused-widget="trans">
+            <Button
+              label="SID"
+              onClick={() => {}}
+              disabled={this.sidDisabled}
+              buttonStyle="width: 140px;"
+              idPrefix={`${this.props.mfd.uiService.captOrFo}_MFD_f-pln-dep-sid-btn`}
+              menuItems={this.sidOptions}
+            />
+          </div>
           <div style="width: 50px;" />
-          <Button
-            label="TRANS"
-            onClick={() => {}}
-            disabled={this.transDisabled}
-            buttonStyle="width: 130px;"
-            idPrefix={`${this.props.mfd.uiService.captOrFo}_MFD_f-pln-dep-trans-btn`}
-            menuItems={this.transOptions}
-          />
+          <div data-cursor-widget-ident="trans" data-cursor-next-focused-widget="tmpy">
+            <Button
+              label="TRANS"
+              onClick={() => {}}
+              disabled={this.transDisabled}
+              buttonStyle="width: 130px;"
+              idPrefix={`${this.props.mfd.uiService.captOrFo}_MFD_f-pln-dep-trans-btn`}
+              menuItems={this.transOptions}
+            />
+          </div>
         </div>
         <div style="flex-grow: 1;" />
         <div class="fr" style="justify-content: space-between;">
-          <div ref={this.returnButtonDiv} style="display: flex; justify-content: flex-end; padding: 2px;">
+          <div
+            ref={this.returnButtonDiv}
+            style="display: flex; justify-content: flex-end; padding: 2px;"
+            data-cursor-widget-ident="return"
+          >
             <Button
               label="RETURN"
               onClick={() => {
@@ -399,7 +409,12 @@ export class MfdFmsFplnDep extends FmsFlightPlanPage<MfdFmsFplnDepProps> {
               }}
             />
           </div>
-          <div ref={this.tmpyInsertButtonDiv} style="display: flex; justify-content: flex-end; padding: 2px;">
+          <div
+            ref={this.tmpyInsertButtonDiv}
+            style="display: flex; justify-content: flex-end; padding: 2px;"
+            data-cursor-widget-ident="tmpy"
+            data-cursor-next-focused-widget="return"
+          >
             <Button
               label="TMPY F-PLN"
               onClick={() => {
