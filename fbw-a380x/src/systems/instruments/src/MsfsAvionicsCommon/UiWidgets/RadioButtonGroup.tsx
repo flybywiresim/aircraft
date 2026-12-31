@@ -79,12 +79,11 @@ export class RadioButtonGroup extends DisplayComponent<RadioButtonGroupProps> {
     this.subs.push(
       this.props.valuesDisabled.sub((val) => {
         this.inputRefs.forEach((ref, index) => {
+          this.labelRefs[index].instance.setAttribute('data-cursor-target', `${!val[index]}`);
           if (val[index]) {
             ref.instance.setAttribute('disabled', 'disabled');
-            this.labelRefs[index].instance.removeAttribute('data-cursor-target');
           } else {
             ref.instance.removeAttribute('disabled');
-            this.labelRefs[index].instance.setAttribute('data-cursor-target', '');
           }
         });
       }, true),

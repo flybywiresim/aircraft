@@ -100,6 +100,12 @@ export class KccuCursor {
   private cursorWidget: HTMLElement | null = null;
   private cursorPosition: { x: number; y: number };
   private highlighted: HTMLElement | null = null;
+  // The F-PLN page may replace its lines beneath the cursor.
+  private readonly removalWatch = new MutationObserver(() => {
+    if (!this.highlighted?.isConnected) {
+      this.draw();
+    }
+  });
 
   // State between events
   private widgetBeingValidated: HTMLElement | null = null;
@@ -181,6 +187,7 @@ export class KccuCursor {
 
   public destroy(): void {
     clearTimeout(this.redrawTimer);
+    this.removalWatch.disconnect();
     this.subs.forEach((sub) => sub.destroy());
     this.displayFocus?.destroy();
     const display = this.display.getOrDefault();
@@ -277,7 +284,7 @@ export class KccuCursor {
         this.widgetBeingValidated = field;
       } else if (widget) {
         this.displayFocus?.press();
-        DropdownListNavigation.startOnFirstOption(widget);
+        DropdownListNavigation.startsOnFirstOption = true;
         activate(widget);
         if (isButton(widget) && !DropdownListNavigation.isOpenWithin(display)) {
           this.moveOn(display, widget);
@@ -312,6 +319,7 @@ export class KccuCursor {
       this.takeMouse();
       this.takeCursor();
       this.followsMouse = true;
+      DropdownListNavigation.startsOnFirstOption = false;
       this.widgetBeingValidated = null;
       this.cursorWidget = e.target instanceof Element ? targetAt(e.target, this.display.instance) : null;
       const cursorMoved = e.clientX !== this.cursorPosition.x || e.clientY !== this.cursorPosition.y;
@@ -399,6 +407,10 @@ export class KccuCursor {
       this.highlighted?.classList.remove(CURSOR_CLASS);
       this.highlighted = frame;
       this.highlighted?.classList.add(CURSOR_CLASS);
+      this.removalWatch.disconnect();
+      for (let node = frame?.parentElement; node; node = node.parentElement) {
+        this.removalWatch.observe(node, { childList: true });
+      }
     }
   }
 }

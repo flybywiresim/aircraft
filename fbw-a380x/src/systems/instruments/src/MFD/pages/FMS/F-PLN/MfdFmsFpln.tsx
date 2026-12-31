@@ -1454,14 +1454,17 @@ class FplnLegLine extends DisplayComponent<FplnLegLineProps> {
 
   private readonly identRef = FSComponent.createRef<HTMLDivElement | HTMLSpanElement>();
 
+  private readonly timeCellRef = FSComponent.createRef<HTMLDivElement>();
   private readonly timeRef = FSComponent.createRef<HTMLDivElement>();
   /** Only used for displaying HOLD SPD text */
   private readonly timeAnnotation = Subject.create('');
   private readonly timeClickable = Subject.create(true);
 
+  private readonly speedCellRef = FSComponent.createRef<HTMLDivElement>();
   private readonly speedRef = FSComponent.createRef<HTMLDivElement>();
   private readonly speedClickable = Subject.create(true);
 
+  private readonly altCellRef = FSComponent.createRef<HTMLDivElement>();
   private readonly altRef = FSComponent.createRef<HTMLDivElement>();
   private readonly altClickable = Subject.create(true);
 
@@ -1547,11 +1550,6 @@ class FplnLegLine extends DisplayComponent<FplnLegLineProps> {
     );
 
     this.subs.push(this.lineColor, this.lineColorIsTemporary, this.lineColorIsSecondary, this.lineColorIsAlternate);
-
-    this.identRef.getOrDefault()?.addEventListener('click', this.onIdentClickedHandler);
-    this.timeRef.getOrDefault()?.addEventListener('click', this.onTimeClickedHandler);
-    this.speedRef.getOrDefault()?.addEventListener('click', this.onSpeedClickedHandler);
-    this.altRef.getOrDefault()?.addEventListener('click', this.onAltClickedHandler);
   }
 
   private readonly onIdentClickedHandler = this.onIdentClicked.bind(this);
@@ -1564,9 +1562,9 @@ class FplnLegLine extends DisplayComponent<FplnLegLineProps> {
     this.lineColor.destroy();
 
     this.identRef.getOrDefault()?.removeEventListener('click', this.onIdentClickedHandler);
-    this.timeRef.getOrDefault()?.removeEventListener('click', this.onTimeClickedHandler);
-    this.speedRef.getOrDefault()?.removeEventListener('click', this.onSpeedClickedHandler);
-    this.altRef.getOrDefault()?.removeEventListener('click', this.onAltClickedHandler);
+    this.timeCellRef.getOrDefault()?.removeEventListener('click', this.onTimeClickedHandler);
+    this.speedCellRef.getOrDefault()?.removeEventListener('click', this.onSpeedClickedHandler);
+    this.altCellRef.getOrDefault()?.removeEventListener('click', this.onAltClickedHandler);
 
     super.destroy();
   }
@@ -1729,6 +1727,12 @@ class FplnLegLine extends DisplayComponent<FplnLegLineProps> {
         this.fpaRef.instance.innerText = '';
       }
     }
+
+    // A line that changes type has new elements.
+    this.identRef.getOrDefault()?.addEventListener('click', this.onIdentClickedHandler);
+    this.timeCellRef.getOrDefault()?.addEventListener('click', this.onTimeClickedHandler);
+    this.speedCellRef.getOrDefault()?.addEventListener('click', this.onSpeedClickedHandler);
+    this.altCellRef.getOrDefault()?.addEventListener('click', this.onAltClickedHandler);
   }
 
   // FIXME make the leg data fields subscribable so we don't have to do heavy DOM thrashing
@@ -2038,9 +2042,14 @@ class FplnLegLine extends DisplayComponent<FplnLegLineProps> {
           {!(FplnLineFlags.FirstLine === (this.props.flags.get() & FplnLineFlags.FirstLine)) && (
             <div class="mfd-fms-fpln-line-annotation">{this.annotationText}</div>
           )}
-          <div ref={this.identRef} class="mfd-fms-fpln-line-ident" />
+          <div ref={this.identRef} class="mfd-fms-fpln-line-ident" data-cursor-target />
         </div>
-        <div class={{ 'mfd-fms-fpln-label-small': true, clickable: this.timeClickable }} style="width: 11.5%;">
+        <div
+          ref={this.timeCellRef}
+          class={{ 'mfd-fms-fpln-label-small': true, clickable: this.timeClickable }}
+          data-cursor-target={this.timeClickable}
+          style="width: 11.5%;"
+        >
           {!(FplnLineFlags.FirstLine === (this.props.flags.get() & FplnLineFlags.FirstLine)) && (
             <div class="mfd-fms-fpln-line-annotation">{this.timeAnnotation}</div>
           )}
@@ -2049,7 +2058,9 @@ class FplnLegLine extends DisplayComponent<FplnLegLineProps> {
           </div>
         </div>
         <div
+          ref={this.speedCellRef}
           class={{ 'mfd-fms-fpln-label-small': true, clickable: this.speedClickable }}
+          data-cursor-target={this.speedClickable}
           style="width: 15%; align-items: flex-start; padding-left: 40px;"
         >
           {!(FplnLineFlags.FirstLine === (this.props.flags.get() & FplnLineFlags.FirstLine)) && (
@@ -2058,7 +2069,9 @@ class FplnLegLine extends DisplayComponent<FplnLegLineProps> {
           <div ref={this.speedRef} class="mfd-fms-fpln-leg-lower-row" />
         </div>
         <div
+          ref={this.altCellRef}
           class={{ 'mfd-fms-fpln-label-small': true, clickable: this.altClickable }}
+          data-cursor-target={this.altClickable}
           style="width: 21%; align-items: flex-start; padding-left: 20px;"
         >
           {!(FplnLineFlags.FirstLine === (this.props.flags.get() & FplnLineFlags.FirstLine)) && (
@@ -2095,6 +2108,7 @@ class FplnLegLine extends DisplayComponent<FplnLegLineProps> {
       <div
         ref={this.identRef}
         class="mfd-fms-fpln-line mfd-fms-fpln-line-special"
+        data-cursor-target
         style={`font-size: 30px; ${FplnLineFlags.FirstLine === (this.props.flags.get() & FplnLineFlags.FirstLine) ? 'height: 40px; margin-top: 16px;' : 'height: 72px;'}`}
       >
         {delimiter}

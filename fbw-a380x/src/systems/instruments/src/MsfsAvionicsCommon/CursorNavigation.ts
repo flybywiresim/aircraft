@@ -4,7 +4,7 @@
 import { Key } from './KeyEvents';
 import { DisplayFocus, focusedWithin } from './DisplayFocus';
 
-const TARGET = '[data-cursor-target]';
+const TARGET = '[data-cursor-target="true"]';
 
 const FIELD = '[data-cursor-field]';
 

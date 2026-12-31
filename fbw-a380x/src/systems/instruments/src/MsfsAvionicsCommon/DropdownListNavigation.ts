@@ -12,11 +12,7 @@ const LIST_KEYS: Subscribable<readonly KeyUse[]> = SubscribableUtils.toSubscriba
 export class DropdownListNavigation {
   private static readonly openLists = new Set<DropdownListNavigation>();
 
-  private static openingByKey: Element | null = null;
-
-  public static startOnFirstOption(item: Element): void {
-    DropdownListNavigation.openingByKey = item;
-  }
+  public static startsOnFirstOption = false;
 
   public static isOpenWithin(root: Node): boolean {
     return DropdownListNavigation.openWithin(root) !== undefined;
@@ -125,9 +121,7 @@ export class DropdownListNavigation {
     this.list.addEventListener('click', this.onListClick);
     this.list.addEventListener('mouseover', this.onListMouseOver);
 
-    const openingByKey = DropdownListNavigation.openingByKey;
-    DropdownListNavigation.openingByKey = null;
-    if (openingByKey && this.container.contains(openingByKey)) {
+    if (DropdownListNavigation.startsOnFirstOption) {
       this.move(1);
     } else {
       this.highlight(this.optionElements.item(this.config.highlightOnOpen?.() ?? -1));
@@ -159,7 +153,6 @@ export class DropdownListNavigation {
 
   // The press retains the focus, or the list would close before the click.
   private readonly onContainerMouseDown = (e: MouseEvent): void => {
-    DropdownListNavigation.openingByKey = null; // A mouse-opened list retains its usual start.
     if (this.isOpen.get() || this.config.canOpen?.()) {
       e.preventDefault();
     }
