@@ -53,6 +53,7 @@ render(
           autoStepClimb: false,
           pilotAvatars: true,
           eclSoftKeys: false,
+          autoCursorSwitching: false,
         },
         sim: {
           cones: true,

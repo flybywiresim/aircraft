@@ -45,6 +45,7 @@ interface RealismOptions {
   autoStepClimb: boolean;
   pilotAvatars: boolean;
   eclSoftKeys: boolean;
+  autoCursorSwitching: boolean;
 }
 
 interface SimOptions {
@@ -102,6 +103,7 @@ export const AircraftContext = createContext<AircraftEfbContext>({
       autoStepClimb: false,
       pilotAvatars: false,
       eclSoftKeys: false,
+      autoCursorSwitching: false,
     },
     sim: {
       cones: false,

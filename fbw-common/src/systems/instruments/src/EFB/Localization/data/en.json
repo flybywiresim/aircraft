@@ -654,6 +654,7 @@
     "Real": "Real",
     "Realism": {
       "AdirsAlignTime": "ADIRS Align Time",
+      "AutoCursorSwitching": "Automatic Cursor Switching",
       "AutofillChecklists": "Autofill Checklists",
       "AutoStepClimb": "Automatic Step Climb",
       "BoardingTime": "Boarding Time",

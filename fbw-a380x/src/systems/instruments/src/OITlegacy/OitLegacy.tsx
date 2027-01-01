@@ -108,6 +108,7 @@ export const OitEfbWrapper: React.FC<OitEfbWrapperProps> = ({ eventBus }) => {
             pauseOnTod: true,
             pilotAvatars: false,
             eclSoftKeys: true,
+            autoCursorSwitching: true,
             autoStepClimb: true,
           },
           sim: {

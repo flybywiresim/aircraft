@@ -12,7 +12,7 @@ import {
   SubscribableMapFunctions,
   Subscription,
 } from '@microsoft/msfs-sdk';
-import { EfisSide } from '@flybywiresim/fbw-sdk';
+import { EfisSide, NXDataStore } from '@flybywiresim/fbw-sdk';
 import { Key, KeyEvents, keyEvents, KeySource, publishKey } from './KeyEvents';
 import { KccuEvents } from './providers/KccuPublisher';
 import { DisplayFocus, DisplayName, focusedWithin, InteractionMode } from './DisplayFocus';
@@ -91,6 +91,7 @@ export class KccuCursor {
   public readonly hasCursor: MappedSubscribable<boolean>;
   private readonly shown: MappedSubscribable<boolean>;
   private readonly cursorDisplay: ConsumerSubject<CursorDisplay>;
+  private readonly autoCursorSwitching = NXDataStore.getSetting('CONFIG_A380X_AUTO_CURSOR_SWITCHING');
 
   // Input sources
   private readonly keySource: ConsumerSubject<KeySource | null>;
@@ -332,7 +333,8 @@ export class KccuCursor {
     const repeated =
       e.type === 'mousemove' && e.clientX === this.mousePosition?.x && e.clientY === this.mousePosition.y;
     this.mousePosition = { x: e.clientX, y: e.clientY };
-    if (this.mouseActs() && !repeated) {
+    const bringsCursor = e.type === 'mousedown' || this.autoCursorSwitching.get();
+    if (this.mouseActs() && !repeated && (this.hasCursor.get() || bringsCursor)) {
       this.use();
       this.takeMouse();
       this.takeCursor();
