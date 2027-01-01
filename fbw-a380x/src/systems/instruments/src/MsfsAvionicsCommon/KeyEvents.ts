@@ -1,4 +1,4 @@
-// Copyright (c) 2026 FlyByWire Simulations
+// Copyright (c) 2027 FlyByWire Simulations
 // SPDX-License-Identifier: GPL-3.0
 
 import { Consumer, EventBus } from '@microsoft/msfs-sdk';

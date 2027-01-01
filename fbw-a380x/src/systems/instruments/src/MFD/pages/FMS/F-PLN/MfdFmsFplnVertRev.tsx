@@ -1,4 +1,4 @@
-// Copyright (c) 2024-2026 FlyByWire Simulations
+// Copyright (c) 2024-2027 FlyByWire Simulations
 //
 // SPDX-License-Identifier: GPL-3.0
 import { TopTabNavigator, TopTabNavigatorPage } from '../../../../MsfsAvionicsCommon/UiWidgets/TopTabNavigator';
