@@ -1,4 +1,4 @@
-// Copyright (c) 2024-2026 FlyByWire Simulations
+// Copyright (c) 2024-2027 FlyByWire Simulations
 //
 // SPDX-License-Identifier: GPL-3.0
 import { ArraySubject, FSComponent, MappedSubject, MappedSubscribable, Subject, VNode } from '@microsoft/msfs-sdk';
@@ -96,6 +96,8 @@ export class MfdFmsInit extends FmsFlightPlanPage<MfdFmsInitProps> {
 
   private readonly crzFlIsMandatory = Subject.create(true);
 
+  private readonly crzFlNoLongerRequired = Subject.create(false);
+
   private readonly costIndex = Subject.create<number | null>(null);
 
   private readonly costIndexMode = Subject.create<CostIndexMode>(CostIndexMode.ECON);
@@ -159,6 +161,8 @@ export class MfdFmsInit extends FmsFlightPlanPage<MfdFmsInitProps> {
   );
 
   private readonly flightNumber = Subject.create<string | null>(null);
+
+  private readonly validatedPages = Subject.create(this.props.fmcService.master.fmgc.getValidatedInitPages());
 
   /** FIXME workaround as newCity pair deletes the flightplan and we don't want to show ---- on the FROM/TO pair */
   private creationInProgress = false;
@@ -281,6 +285,7 @@ export class MfdFmsInit extends FmsFlightPlanPage<MfdFmsInitProps> {
     }
 
     this.loadFlightPlanPerformanceData();
+    this.validatedPages.set(this.props.fmcService.master.fmgc.getValidatedInitPages());
 
     // Update internal subjects for display purposes or input fields
     if (this.loadedFlightPlan.originAirport) {
@@ -302,6 +307,7 @@ export class MfdFmsInit extends FmsFlightPlanPage<MfdFmsInitProps> {
       this.props.fmcService.master.fmgc.getFlightPhase() < FmgcFlightPhase.Descent &&
         this.fpIsActiveOrCopyOfActive.get(),
     );
+    this.crzFlNoLongerRequired.set(this.fpIsActiveOrCopyOfActive.get() && !this.crzFlIsMandatory.get());
     const cruiseLevel = this.loadedFlightPlan.performanceData.cruiseFlightLevel.get();
     const cruiseTemp = this.loadedFlightPlan.performanceData.cruiseTemperature.get();
 
@@ -418,26 +424,33 @@ export class MfdFmsInit extends FmsFlightPlanPage<MfdFmsInitProps> {
           <div class="mfd-page-container">
             <div class="mfd-fms-init-line">
               <div class="mfd-label init-input-field">FLT NBR</div>
-              <InputField<string, string, false>
-                dataEntryFormat={new LongAlphanumericFormat()}
-                disabled={this.noFlightPlan}
-                dataHandlerDuringValidation={async (v) => {
-                  this.props.flightPlanInterface.get(this.loadedFlightPlanIndex.get()).setFlightNumber(v!);
-                }}
-                mandatory={this.mandatoryAndActiveFpln}
-                readonlyValue={this.flightNumber}
-                containerStyle="width: 200px; margin-right: 5px;"
-                alignText="center"
-                canBeCleared={false}
-                errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                hEventConsumer={this.props.mfd.hEventConsumer}
-                interactionMode={this.props.mfd.interactionMode}
-              />
-              <Button
-                label="ACFT STATUS"
-                onClick={() => this.props.mfd.uiService.navigateTo('fms/data/status')}
-                buttonStyle="margin-right: 10px; width: 200px;"
-              />
+              <div data-cursor-initial-focus data-cursor-next-focused-widget="acft-status">
+                <InputField<string, string, false>
+                  dataEntryFormat={new LongAlphanumericFormat()}
+                  disabled={this.noFlightPlan}
+                  dataHandlerDuringValidation={async (v) => {
+                    this.props.flightPlanInterface.get(this.loadedFlightPlanIndex.get()).setFlightNumber(v!);
+                  }}
+                  mandatory={this.mandatoryAndActiveFpln}
+                  readonlyValue={this.flightNumber}
+                  containerStyle="width: 200px; margin-right: 5px;"
+                  alignText="center"
+                  canBeCleared={false}
+                  errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
+                  hEventConsumer={this.props.mfd.hEventConsumer}
+                />
+              </div>
+              <div
+                data-cursor-widget-ident="acft-status"
+                data-cursor-next-focused-widget="from"
+                data-cursor-widget-validated // Optional, so INIT never starts on it.
+              >
+                <Button
+                  label="ACFT STATUS"
+                  onClick={() => this.props.mfd.uiService.navigateTo(`fms/data/status/${showReturnButtonUriExtra}`)}
+                  buttonStyle="margin-right: 10px; width: 200px;"
+                />
+              </div>
               <div style="flex-grow: 1" />
               <Button
                 label={this.cpnyFplnButtonLabel}
@@ -451,78 +464,81 @@ export class MfdFmsInit extends FmsFlightPlanPage<MfdFmsInitProps> {
             </div>
             <div class="mfd-fms-init-line second-line">
               <div class="mfd-label init-input-field">FROM</div>
-              <InputField<string>
-                dataEntryFormat={new AirportFormat()}
-                onModified={async (v) => {
-                  if (v) {
-                    const airport = await NavigationDatabaseService.activeDatabase.searchAirport(v);
-                    if (!airport) {
-                      throw new FmsError(FmsErrorType.NotInDatabase);
-                    }
-                    this.fromIcao.set(v);
-                    this.cityPairModified();
-                  }
-                }}
-                mandatory={this.mandatoryAndActiveFpln}
-                canBeCleared={false}
-                value={this.fromIcao}
-                alignText="center"
-                disabled={this.cityPairDisabled}
-                errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                hEventConsumer={this.props.mfd.hEventConsumer}
-                interactionMode={this.props.mfd.interactionMode}
-              />
-              <div class="mfd-label init-space-lr">TO</div>
-              <InputField<string>
-                dataEntryFormat={new AirportFormat()}
-                onModified={async (v) => {
-                  if (v) {
-                    const airport = await NavigationDatabaseService.activeDatabase.searchAirport(v);
-                    if (!airport) {
-                      throw new FmsError(FmsErrorType.NotInDatabase);
-                    }
-                    this.toIcao.set(v);
-                    this.cityPairModified();
-                  }
-                }}
-                mandatory={this.mandatoryAndActiveFpln}
-                canBeCleared={false}
-                value={this.toIcao}
-                alignText="center"
-                disabled={this.cityPairDisabled}
-                errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                hEventConsumer={this.props.mfd.hEventConsumer}
-                interactionMode={this.props.mfd.interactionMode}
-              />
-              <div class="mfd-label init-space-lr">ALTN</div>
-              <InputField<string>
-                dataEntryFormat={new AirportFormat()}
-                onModified={async (v) => {
-                  const isClear = !v || v === 'NONE';
-                  this.altnIcao.set(isClear ? null : v);
-                  if (v) {
-                    if (!isClear) {
+              <div data-cursor-widget-ident="from" data-cursor-next-focused-widget="to">
+                <InputField<string>
+                  dataEntryFormat={new AirportFormat()}
+                  onModified={async (v) => {
+                    if (v) {
                       const airport = await NavigationDatabaseService.activeDatabase.searchAirport(v);
                       if (!airport) {
                         throw new FmsError(FmsErrorType.NotInDatabase);
                       }
+                      this.fromIcao.set(v);
+                      this.cityPairModified();
                     }
-                    await this.props.flightPlanInterface.setAlternate(
-                      isClear ? undefined : v,
-                      this.loadedFlightPlanIndex.get(),
-                    );
-                    this.props.fmcService.master.acInterface.updateFmsData();
-                  }
-                }}
-                mandatory={this.mandatoryAndActiveFpln}
-                disabled={this.altnDisabled}
-                canBeCleared={true}
-                value={this.altnIcao}
-                alignText="center"
-                errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                hEventConsumer={this.props.mfd.hEventConsumer}
-                interactionMode={this.props.mfd.interactionMode}
-              />
+                  }}
+                  mandatory={this.mandatoryAndActiveFpln}
+                  canBeCleared={false}
+                  value={this.fromIcao}
+                  alignText="center"
+                  disabled={this.cityPairDisabled}
+                  errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
+                  hEventConsumer={this.props.mfd.hEventConsumer}
+                />
+              </div>
+              <div class="mfd-label init-space-lr">TO</div>
+              <div data-cursor-widget-ident="to" data-cursor-next-focused-widget="altn">
+                <InputField<string>
+                  dataEntryFormat={new AirportFormat()}
+                  onModified={async (v) => {
+                    if (v) {
+                      const airport = await NavigationDatabaseService.activeDatabase.searchAirport(v);
+                      if (!airport) {
+                        throw new FmsError(FmsErrorType.NotInDatabase);
+                      }
+                      this.toIcao.set(v);
+                      this.cityPairModified();
+                    }
+                  }}
+                  mandatory={this.mandatoryAndActiveFpln}
+                  canBeCleared={false}
+                  value={this.toIcao}
+                  alignText="center"
+                  disabled={this.cityPairDisabled}
+                  errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
+                  hEventConsumer={this.props.mfd.hEventConsumer}
+                />
+              </div>
+              <div class="mfd-label init-space-lr">ALTN</div>
+              <div data-cursor-widget-ident="altn" data-cursor-next-focused-widget="crz-fl">
+                <InputField<string>
+                  dataEntryFormat={new AirportFormat()}
+                  onModified={async (v) => {
+                    const isClear = !v || v === 'NONE';
+                    if (v) {
+                      if (!isClear) {
+                        const airport = await NavigationDatabaseService.activeDatabase.searchAirport(v);
+                        if (!airport) {
+                          throw new FmsError(FmsErrorType.NotInDatabase);
+                        }
+                      }
+                      await this.props.flightPlanInterface.setAlternate(
+                        isClear ? undefined : v,
+                        this.loadedFlightPlanIndex.get(),
+                      );
+                      this.props.fmcService.master.acInterface.updateFmsData();
+                    }
+                    this.altnIcao.set(isClear ? null : v);
+                  }}
+                  mandatory={this.mandatoryAndActiveFpln}
+                  disabled={this.altnDisabled}
+                  canBeCleared={true}
+                  value={this.altnIcao}
+                  alignText="center"
+                  errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
+                  hEventConsumer={this.props.mfd.hEventConsumer}
+                />
+              </div>
             </div>
             <div class="mfd-fms-init-line">
               <div class="mfd-label init-input-field">CPNY RTE</div>
@@ -536,7 +552,6 @@ export class MfdFmsInit extends FmsFlightPlanPage<MfdFmsInitProps> {
                 disabled={Subject.create(true)} // TODO
                 errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
                 hEventConsumer={this.props.mfd.hEventConsumer}
-                interactionMode={this.props.mfd.interactionMode}
               />
               <Button
                 disabled={true}
@@ -556,7 +571,6 @@ export class MfdFmsInit extends FmsFlightPlanPage<MfdFmsInitProps> {
                 alignText="center"
                 errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
                 hEventConsumer={this.props.mfd.hEventConsumer}
-                interactionMode={this.props.mfd.interactionMode}
               />
               <Button
                 label="ALTN RTE SEL"
@@ -565,22 +579,27 @@ export class MfdFmsInit extends FmsFlightPlanPage<MfdFmsInitProps> {
                 buttonStyle="margin-right: 10px; width: 200px;"
               />
             </div>
-            <div class="mfd-fms-init-line">
+            <div class="mfd-fms-init-line" data-cursor-next-focused-widget="ci">
               <div class="mfd-label init-input-field">CRZ FL</div>
-              <InputField<number>
-                dataEntryFormat={new FlightLevelFormat(Subject.create(0), Subject.create(maxCertifiedAlt / 100))}
-                dataHandlerDuringValidation={async (v) =>
-                  v ? this.props.fmcService.master.trySetCruiseFl(v, this.loadedFlightPlanIndex.get()) : false
-                }
-                mandatory={this.crzFlIsMandatory}
-                disabled={this.altnDisabled}
-                canBeCleared={Subject.create(false)}
-                value={this.crzFl}
-                class="mfd-init-crz-fl"
-                errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                hEventConsumer={this.props.mfd.hEventConsumer}
-                interactionMode={this.props.mfd.interactionMode}
-              />
+              <div
+                data-cursor-widget-ident="crz-fl"
+                data-cursor-next-focused-widget="ci"
+                data-cursor-widget-validated={this.crzFlNoLongerRequired}
+              >
+                <InputField<number>
+                  dataEntryFormat={new FlightLevelFormat(Subject.create(0), Subject.create(maxCertifiedAlt / 100))}
+                  dataHandlerDuringValidation={async (v) =>
+                    v ? this.props.fmcService.master.trySetCruiseFl(v, this.loadedFlightPlanIndex.get()) : false
+                  }
+                  mandatory={this.crzFlIsMandatory}
+                  disabled={this.altnDisabled}
+                  canBeCleared={Subject.create(false)}
+                  value={this.crzFl}
+                  class="mfd-init-crz-fl"
+                  errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
+                  hEventConsumer={this.props.mfd.hEventConsumer}
+                />
+              </div>
               <div class="mfd-label init-input-field" style="width: auto;">
                 CRZ TEMP
               </div>
@@ -600,11 +619,10 @@ export class MfdFmsInit extends FmsFlightPlanPage<MfdFmsInitProps> {
                 alignText="center"
                 errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
                 hEventConsumer={this.props.mfd.hEventConsumer}
-                interactionMode={this.props.mfd.interactionMode}
               />
             </div>
 
-            <div class="mfd-fms-init-line" style="margin-top: 10px;">
+            <div class="mfd-fms-init-line" style="margin-top: 10px;" data-cursor-next-focused-widget="ci">
               <div class="mfd-label init-input-field">MODE</div>
               <DropdownMenu
                 disabled={this.costIndexModeDisabled}
@@ -623,7 +641,6 @@ export class MfdFmsInit extends FmsFlightPlanPage<MfdFmsInitProps> {
                 numberOfDigitsForInputField={7}
                 alignLabels="center"
                 hEventConsumer={this.props.mfd.hEventConsumer}
-                interactionMode={this.props.mfd.interactionMode}
               />
               <div class="mfd-label init-input-field" style="width: auto;">
                 TROPO
@@ -644,7 +661,6 @@ export class MfdFmsInit extends FmsFlightPlanPage<MfdFmsInitProps> {
                 alignText="flex-end"
                 errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
                 hEventConsumer={this.props.mfd.hEventConsumer}
-                interactionMode={this.props.mfd.interactionMode}
               />
             </div>
             <div class="mfd-fms-init-line trip-wind">
@@ -655,52 +671,60 @@ export class MfdFmsInit extends FmsFlightPlanPage<MfdFmsInitProps> {
                 </div>
               </div>
               <div class="fc" style="align-self: flex-start; margin-top: 5px;">
-                <InputField<number>
-                  dataEntryFormat={new CostIndexFormat()}
-                  dataHandlerDuringValidation={async (v) => {
-                    this.props.flightPlanInterface?.setPerformanceData(
-                      'costIndex',
-                      v,
-                      this.loadedFlightPlanIndex.get(),
-                    );
-                  }}
-                  mandatory={this.mandatoryAndActiveFpln}
-                  disabled={this.costIndexDisabled}
-                  value={this.costIndex}
-                  containerStyle="width: 70px; margin-right: 90px; justify-content: center;"
-                  alignText="center"
-                  errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                  hEventConsumer={this.props.mfd.hEventConsumer}
-                  interactionMode={this.props.mfd.interactionMode}
-                />
-                <InputField<number, number, false>
-                  dataEntryFormat={new TripWindFormat()}
-                  dataHandlerDuringValidation={async (v) =>
-                    this.props.flightPlanInterface.setPerformanceData(
-                      'pilotTripWind',
-                      v,
-                      this.loadedFlightPlanIndex.get(),
+                <div data-cursor-widget-ident="ci" data-cursor-next-focused-widget="trip-wind">
+                  <InputField<number>
+                    dataEntryFormat={new CostIndexFormat()}
+                    dataHandlerDuringValidation={async (v) => {
+                      this.props.flightPlanInterface?.setPerformanceData(
+                        'costIndex',
+                        v,
+                        this.loadedFlightPlanIndex.get(),
+                      );
+                    }}
+                    mandatory={this.mandatoryAndActiveFpln}
+                    disabled={this.costIndexDisabled}
+                    value={this.costIndex}
+                    containerStyle="width: 70px; margin-right: 90px; justify-content: center;"
+                    alignText="center"
+                    errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
+                    hEventConsumer={this.props.mfd.hEventConsumer}
+                  />
+                </div>
+                <div data-cursor-widget-ident="trip-wind" data-cursor-next-focused-widget="wind">
+                  <InputField<number, number, false>
+                    dataEntryFormat={new TripWindFormat()}
+                    dataHandlerDuringValidation={async (v) =>
+                      this.props.flightPlanInterface.setPerformanceData(
+                        'pilotTripWind',
+                        v,
+                        this.loadedFlightPlanIndex.get(),
+                      )
+                    }
+                    disabled={this.tripWindDisabled}
+                    readonlyValue={this.tripWind}
+                    enteredByPilot={this.tripWindEnteredByPilot}
+                    containerStyle="width: 125px; margin-right: 80px; margin-top: 10px;"
+                    alignText={this.tripWindTextAlign}
+                    errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
+                    hEventConsumer={this.props.mfd.hEventConsumer}
+                  />
+                </div>
+              </div>
+              <div
+                data-cursor-widget-ident="wind"
+                data-cursor-next-focused-widget="irs"
+                data-cursor-widget-validated // Optional, so INIT never starts on it.
+              >
+                <Button
+                  label="WIND"
+                  onClick={() =>
+                    this.props.mfd.uiService.navigateTo(
+                      `fms/${this.props.mfd.uiService.activeUri.get().category}/wind/${showReturnButtonUriExtra}`,
                     )
                   }
-                  disabled={this.tripWindDisabled}
-                  readonlyValue={this.tripWind}
-                  enteredByPilot={this.tripWindEnteredByPilot}
-                  containerStyle="width: 125px; margin-right: 80px; margin-top: 10px;"
-                  alignText={this.tripWindTextAlign}
-                  errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
-                  hEventConsumer={this.props.mfd.hEventConsumer}
-                  interactionMode={this.props.mfd.interactionMode}
+                  buttonStyle="margin-right: 10px; margin-top: 52px;"
                 />
               </div>
-              <Button
-                label="WIND"
-                onClick={() =>
-                  this.props.mfd.uiService.navigateTo(
-                    `fms/${this.props.mfd.uiService.activeUri.get().category}/wind/${showReturnButtonUriExtra}`,
-                  )
-                }
-                buttonStyle="margin-right: 10px; margin-top: 52px;"
-              />
               <div style="flex-grow: 1" />
               <CpnyWindRequestButton
                 fmc={this.props.fmcService.master}
@@ -710,22 +734,35 @@ export class MfdFmsInit extends FmsFlightPlanPage<MfdFmsInitProps> {
               />
             </div>
             <div style={{ visibility: this.visibilityOnlyInActive }}>
-              <Button
-                label="IRS"
-                onClick={() => this.props.mfd.uiService.navigateTo('fms/position/irs')}
-                buttonStyle="width: 160px; margin-left: 150px; margin-bottom: 10px;"
-              />
-              <div class="fr">
+              <div
+                data-cursor-widget-ident="irs"
+                data-cursor-next-focused-widget="departure"
+                data-cursor-widget-validated={this.validatedPages.map((pages) => pages.irs)}
+              >
                 <Button
-                  label="DEPARTURE"
-                  disabled={this.departureButtonDisabled}
-                  onClick={() =>
-                    this.props.mfd.uiService.navigateTo(
-                      `fms/${this.props.mfd.uiService.activeUri.get().category}/f-pln-departure`,
-                    )
-                  }
+                  label="IRS"
+                  onClick={() => this.props.mfd.uiService.navigateTo('fms/position/irs')}
                   buttonStyle="width: 160px; margin-left: 150px; margin-bottom: 10px;"
                 />
+              </div>
+              <div class="fr">
+                <div
+                  data-cursor-widget-ident="departure"
+                  data-cursor-next-focused-widget="navaids"
+                  data-cursor-widget-validated={this.validatedPages.map((pages) => pages.departure)}
+                >
+                  <Button
+                    label="DEPARTURE"
+                    disabled={this.departureButtonDisabled}
+                    onClick={() => {
+                      this.props.fmcService.master.resetRevisedWaypoint();
+                      this.props.mfd.uiService.navigateTo(
+                        `fms/${this.props.mfd.uiService.activeUri.get().category}/f-pln-departure`,
+                      );
+                    }}
+                    buttonStyle="width: 160px; margin-left: 150px; margin-bottom: 10px;"
+                  />
+                </div>
                 <Button
                   disabled={true}
                   label="RTE SUMMARY"
@@ -733,30 +770,50 @@ export class MfdFmsInit extends FmsFlightPlanPage<MfdFmsInitProps> {
                   buttonStyle="margin-left: 50px; margin-bottom: 10px;"
                 />
               </div>
-              <Button
-                label="NAVAIDS"
-                onClick={() => this.props.mfd.uiService.navigateTo(`fms/position/navaids/${showReturnButtonUriExtra}`)}
-                buttonStyle="width: 160px; margin-left: 150px; margin-bottom: 10px;"
-              />
-              <Button
-                label="FUEL&LOAD"
-                onClick={() =>
-                  this.props.mfd.uiService.navigateTo(
-                    `fms/${this.props.mfd.uiService.activeUri.get().category}/fuel-load`,
-                  )
-                }
-                buttonStyle="width: 160px; margin-left: 150px; margin-bottom: 10px;"
-              />
-              <div style="display: flex; flex-direction: row;">
+              <div
+                data-cursor-widget-ident="navaids"
+                data-cursor-next-focused-widget="fuel-load"
+                data-cursor-widget-validated={this.validatedPages.map((pages) => pages.navaids)}
+              >
                 <Button
-                  label="T.O. PERF"
+                  label="NAVAIDS"
+                  onClick={() =>
+                    this.props.mfd.uiService.navigateTo(`fms/position/navaids/${showReturnButtonUriExtra}`)
+                  }
+                  buttonStyle="width: 160px; margin-left: 150px; margin-bottom: 10px;"
+                />
+              </div>
+              <div
+                data-cursor-widget-ident="fuel-load"
+                data-cursor-next-focused-widget="to-perf"
+                data-cursor-widget-validated={this.validatedPages.map((pages) => pages.fuelLoad)}
+              >
+                <Button
+                  label="FUEL&LOAD"
                   onClick={() =>
                     this.props.mfd.uiService.navigateTo(
-                      `fms/${this.props.mfd.uiService.activeUri.get().category}/perf/to`,
+                      `fms/${this.props.mfd.uiService.activeUri.get().category}/fuel-load`,
                     )
                   }
-                  buttonStyle="width: 160px; margin-left: 150px; margin-bottom: 10px; height: 40px;"
+                  buttonStyle="width: 160px; margin-left: 150px; margin-bottom: 10px;"
                 />
+              </div>
+              <div style="display: flex; flex-direction: row;">
+                <div
+                  data-cursor-widget-ident="to-perf"
+                  data-cursor-next-focused-widget="return"
+                  data-cursor-widget-validated={this.validatedPages.map((pages) => pages.toPerf)}
+                >
+                  <Button
+                    label="T.O. PERF"
+                    onClick={() =>
+                      this.props.mfd.uiService.navigateTo(
+                        `fms/${this.props.mfd.uiService.activeUri.get().category}/perf/to`,
+                      )
+                    }
+                    buttonStyle="width: 160px; margin-left: 150px; margin-bottom: 10px; height: 40px;"
+                  />
+                </div>
                 <div style="flex-grow: 1" />
                 <Button
                   disabled={true}
@@ -766,7 +823,7 @@ export class MfdFmsInit extends FmsFlightPlanPage<MfdFmsInitProps> {
                 />
               </div>
             </div>
-            <div style={{ visibility: this.visibleInSec }}>
+            <div style={{ visibility: this.visibleInSec }} data-cursor-widget-ident="return">
               <Button
                 label="RETURN"
                 onClick={() =>

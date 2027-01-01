@@ -1,5 +1,5 @@
 // @ts-strict-ignore
-//  Copyright (c) 2024 FlyByWire Simulations
+//  Copyright (c) 2024-2027 FlyByWire Simulations
 //  SPDX-License-Identifier: GPL-3.0
 
 import { createContext } from 'react';
@@ -45,6 +45,7 @@ interface RealismOptions {
   autoStepClimb: boolean;
   pilotAvatars: boolean;
   eclSoftKeys: boolean;
+  autoCursorSwitching: boolean;
 }
 
 interface SimOptions {
@@ -102,6 +103,7 @@ export const AircraftContext = createContext<AircraftEfbContext>({
       autoStepClimb: false,
       pilotAvatars: false,
       eclSoftKeys: false,
+      autoCursorSwitching: false,
     },
     sim: {
       cones: false,

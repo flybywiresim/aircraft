@@ -297,7 +297,6 @@ export class MfdSurvControls extends DisplayComponent<MfdSurvControlsProps> {
                     }
                   }}
                   hEventConsumer={this.props.mfd.hEventConsumer}
-                  interactionMode={this.props.mfd.interactionMode}
                   alignText={'center'}
                 />
                 <Button

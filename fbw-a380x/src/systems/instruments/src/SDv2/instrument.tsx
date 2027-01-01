@@ -14,6 +14,8 @@ import { FcuEfisCpBusPublisher } from '@shared/publishers/EfisCpBusPublisher';
 import { FqmsBusPublisher } from '@shared/publishers/FqmsBusPublisher';
 import { FcdcBusPublisher } from '@shared/publishers/FcdcPublisher';
 import { FcdcChoiceProvider } from './shared/FcdcChoiceProvider';
+import { KccuPublisher } from '../MsfsAvionicsCommon/providers/KccuPublisher';
+import { PcKeyboardPublisher } from '../MsfsAvionicsCommon/providers/PcKeyboardPublisher';
 
 class SdInstrument implements FsInstrument {
   private readonly bus = new ArincEventBus();
@@ -38,6 +40,8 @@ class SdInstrument implements FsInstrument {
 
   private readonly fcdcChoiceProvider = new FcdcChoiceProvider(this.bus);
 
+  private readonly pcKeyboardPublisher = new PcKeyboardPublisher(this.bus);
+
   private readonly failuresConsumer = new FailuresConsumer();
 
   constructor(public readonly instrument: BaseInstrument) {
@@ -50,6 +54,8 @@ class SdInstrument implements FsInstrument {
     this.backplane.addPublisher('fcuBus', this.fcuBusPublisher);
     this.backplane.addPublisher('fqms', this.fqmsPublisher);
     this.backplane.addPublisher('fcdc', this.fcdcPublisher);
+    this.backplane.addPublisher('kccuL', new KccuPublisher(this.bus, 'L'), true);
+    this.backplane.addPublisher('kccuR', new KccuPublisher(this.bus, 'R'), true);
     this.backplane.addInstrument('fcdcChoiceProvider', this.fcdcChoiceProvider);
 
     this.doInit();

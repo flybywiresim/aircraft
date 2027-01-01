@@ -1,9 +1,10 @@
-//  Copyright (c) 2026 FlyByWire Simulations
+//  Copyright (c) 2026-2027 FlyByWire Simulations
 //  SPDX-License-Identifier: GPL-3.0
 import {
   FSComponent,
   LifecycleComponent,
   MappedSubject,
+  SimVarValueType,
   Subject,
   SubscribableMapFunctions,
   Subscription,
@@ -12,6 +13,7 @@ import {
 import { AbstractMfdPageProps } from '../../MFD';
 import { dataStatusUri, flightPlanUriPage, fuelAndLoadPage, lateralRevisionHoldPage } from '../../shared/utils';
 import { ActivePageTitleBar } from './ActivePageTitleBar';
+import { Key } from '../../../MsfsAvionicsCommon/KeyEvents';
 
 export abstract class FmsPage<T extends AbstractMfdPageProps = AbstractMfdPageProps> extends LifecycleComponent<T> {
   // Make sure to collect all subscriptions here, otherwise page navigation doesn't work.
@@ -26,7 +28,7 @@ export abstract class FmsPage<T extends AbstractMfdPageProps = AbstractMfdPagePr
   /** Penalty is only displayed in DATA STATUS, FUEL & LOAD, F-PLN, HOLD, ALTERNATE & WHAT IF Pages */
   private readonly penaltyUri = this.props.mfd.uiService.activeUri.map(
     (uri) =>
-      uri.uri === dataStatusUri ||
+      uri.uri.startsWith(dataStatusUri) ||
       uri.page === fuelAndLoadPage ||
       uri.page === flightPlanUriPage ||
       uri.page === lateralRevisionHoldPage,
@@ -43,11 +45,15 @@ export abstract class FmsPage<T extends AbstractMfdPageProps = AbstractMfdPagePr
     this.subs.push(
       this.props.mfd.uiService.activeUri.sub((val) => {
         this.activePageTitle.set(`${val.category.toUpperCase()}/${this.props.pageTitle}`);
+        // Whilst the FMS is failed, FMS PAGE NOT AVAIL hides the page.
+        if (!SimVar.GetSimVarValue(`L:A32NX_FMS_${this.props.mfd.side}_FAILED`, SimVarValueType.Bool)) {
+          this.props.fmcService.master.fmgc.data.openedPageUris.add(`${val.sys}/${val.category}/${val.page}`);
+        }
       }, true),
       this.props.fmcService.masterFmcChanged.sub(() => {
         // Check if master FMC exists, re-route subjects
-        this.props.fmcService.master.fmgc.data.engineOut.pipe(this.eoActive);
-        this.props.fmcService.master.fmgc.data.fuelPenaltyActive.pipe(this.penaltyActive);
+        this.register(this.props.fmcService.master.fmgc.data.engineOut.pipe(this.eoActive));
+        this.register(this.props.fmcService.master.fmgc.data.fuelPenaltyActive.pipe(this.penaltyActive));
       }, true),
     );
   }
@@ -59,6 +65,11 @@ export abstract class FmsPage<T extends AbstractMfdPageProps = AbstractMfdPagePr
     }
 
     super.destroy();
+  }
+
+  /** Lets a page (e.g. F-PLN) claim the KCCU arrow keys and wheel; true prevents the KCCU's own move or scroll. */
+  public onKccuNavigation(_key: Key): boolean {
+    return false;
   }
 
   render(): VNode {

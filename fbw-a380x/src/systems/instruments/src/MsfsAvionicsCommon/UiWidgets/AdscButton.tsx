@@ -1,4 +1,4 @@
-//  Copyright (c) 2024-2025 FlyByWire Simulations
+//  Copyright (c) 2024-2027 FlyByWire Simulations
 //  SPDX-License-Identifier: GPL-3.0
 
 import {
@@ -95,7 +95,11 @@ export class AdscButton extends DisplayComponent<AdscButtonProps> {
 
   public render(): VNode {
     return (
-      <div class={{ 'mfd-adsc-button': true, disabled: this.props.disabled ?? false }} ref={this.topRef}>
+      <div
+        class={{ 'mfd-adsc-button': true, disabled: this.props.disabled ?? false }}
+        data-cursor-target
+        ref={this.topRef}
+      >
         <div
           class={{
             'mfd-adsc-label-off': this.upperLabelGreen.map((it) => !it),

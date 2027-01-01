@@ -1,6 +1,7 @@
 import { DisplayComponent, FSComponent, Subscription, Subject, VNode } from '@microsoft/msfs-sdk';
 import { AbstractMfdPageProps } from '../../MFD';
 import { Button } from '../../../MsfsAvionicsCommon/UiWidgets/Button';
+import { Key } from '../../../MsfsAvionicsCommon/KeyEvents';
 
 export class Footer extends DisplayComponent<AbstractMfdPageProps> {
   // Make sure to collect all subscriptions here, otherwise page navigation doesn't work.
@@ -41,6 +42,11 @@ export class Footer extends DisplayComponent<AbstractMfdPageProps> {
             this.buttonText.set('MSG\nLIST');
           }
         }, true),
+        this.props.mfd.hEventConsumer.handle((key) => {
+          if (key === Key.ClrInfo) {
+            this.props.fmcService.master.clearLatestFmsErrorMessage();
+          }
+        }),
       );
     }
   }

@@ -1,4 +1,4 @@
-// Copyright (c) 2024-2026 FlyByWire Simulations
+// Copyright (c) 2024-2027 FlyByWire Simulations
 // SPDX-License-Identifier: GPL-3.0
 import {
   FSComponent,
@@ -249,7 +249,6 @@ export class MfdFmsDataAirport extends FmsPage<MfdFmsDataAirportProps> {
                       alignText="center"
                       errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
                       hEventConsumer={this.props.mfd.hEventConsumer}
-                      interactionMode={this.props.mfd.interactionMode}
                       containerStyle="position: relative; right: 60px;"
                     />
                   </div>

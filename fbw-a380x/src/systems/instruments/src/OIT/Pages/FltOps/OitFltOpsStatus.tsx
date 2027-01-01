@@ -1,4 +1,4 @@
-//  Copyright (c) 2025 FlyByWire Simulations
+//  Copyright (c) 2025-2027 FlyByWire Simulations
 //  SPDX-License-Identifier: GPL-3.0
 
 import { ArraySubject, DisplayComponent, FSComponent, Subject, Subscription, VNode } from '@microsoft/msfs-sdk';
@@ -47,7 +47,6 @@ export class OitFltOpsStatus extends DisplayComponent<OitFltOpsStatusPageProps> 
                   numberOfDigitsForInputField={8}
                   tmpyActive={Subject.create(false)}
                   hEventConsumer={this.props.container.hEventConsumer}
-                  interactionMode={this.props.container.interactionMode}
                 />
                 <div style="width: 40px;" />
                 <Button
@@ -78,7 +77,6 @@ export class OitFltOpsStatus extends DisplayComponent<OitFltOpsStatusPageProps> 
                   containerStyle="width: 600px; margin-right: 5px;"
                   alignText="center"
                   hEventConsumer={this.props.container.hEventConsumer}
-                  interactionMode={this.props.container.interactionMode}
                   overrideEmptyMandatoryPlaceholder="[]"
                   errorHandler={() => {}}
                 />
@@ -95,7 +93,6 @@ export class OitFltOpsStatus extends DisplayComponent<OitFltOpsStatusPageProps> 
                   containerStyle="width: 250px; margin-right: 5px;"
                   alignText="center"
                   hEventConsumer={this.props.container.hEventConsumer}
-                  interactionMode={this.props.container.interactionMode}
                   overrideEmptyMandatoryPlaceholder="[]"
                   errorHandler={() => {}}
                 />
@@ -109,7 +106,6 @@ export class OitFltOpsStatus extends DisplayComponent<OitFltOpsStatusPageProps> 
                   containerStyle="width: 250px; margin-right: 5px;"
                   alignText="center"
                   hEventConsumer={this.props.container.hEventConsumer}
-                  interactionMode={this.props.container.interactionMode}
                   overrideEmptyMandatoryPlaceholder="[]"
                   errorHandler={() => {}}
                 />

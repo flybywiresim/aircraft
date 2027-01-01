@@ -96,7 +96,6 @@ export class MfdFmsFplnFixInfo extends FmsFlightPlanPage {
                   dataEntryFormat={new FixFormat()}
                   tmpyActive={this.flightPlanManager.temporaryPlanExists}
                   hEventConsumer={this.props.mfd.hEventConsumer}
-                  interactionMode={this.props.mfd.interactionMode}
                 />
               </div>
 
@@ -148,7 +147,6 @@ export class MfdFmsFplnFixInfo extends FmsFlightPlanPage {
                       dataEntryFormat={new RadialFormat()}
                       tmpyActive={this.flightPlanManager.temporaryPlanExists}
                       hEventConsumer={this.props.mfd.hEventConsumer}
-                      interactionMode={this.props.mfd.interactionMode}
                     />
 
                     <InputField<number, number, false>
@@ -186,7 +184,6 @@ export class MfdFmsFplnFixInfo extends FmsFlightPlanPage {
                       dataEntryFormat={new RadialFormat()}
                       tmpyActive={this.flightPlanManager.temporaryPlanExists}
                       hEventConsumer={this.props.mfd.hEventConsumer}
-                      interactionMode={this.props.mfd.interactionMode}
                     />
                   </span>
                   <span class="fc mfd-fms-fpln-fix-info-table-col-right">
@@ -226,7 +223,6 @@ export class MfdFmsFplnFixInfo extends FmsFlightPlanPage {
                       dataEntryFormat={new RadiusFormat()}
                       tmpyActive={this.flightPlanManager.temporaryPlanExists}
                       hEventConsumer={this.props.mfd.hEventConsumer}
-                      interactionMode={this.props.mfd.interactionMode}
                     />
                   </span>
                   <span class="mfd-fms-fpln-fix-info-table-col-right"></span>

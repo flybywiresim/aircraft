@@ -1,4 +1,4 @@
-// Copyright (c) 2024-2026 FlyByWire Simulations
+// Copyright (c) 2024-2027 FlyByWire Simulations
 // SPDX-License-Identifier: GPL-3.0
 
 import { ClockEvents, FSComponent, Subject, VNode } from '@microsoft/msfs-sdk';
@@ -16,6 +16,7 @@ import { NavigationDatabaseService } from '@fmgc/flightplanning/NavigationDataba
 import './MfdFmsDataStatus.scss';
 import { FuelPenaltyPercentFormat } from '../../common/DataEntryFormats';
 import { InputField } from '../../../../MsfsAvionicsCommon/UiWidgets/InputField';
+import { showReturnButtonUriExtra } from '../../../shared/utils';
 
 interface MfdFmsDataStatusProps extends AbstractMfdPageProps {}
 
@@ -35,6 +36,8 @@ const DB_MONTHS: Record<string, string> = {
 };
 
 export class MfdFmsDataStatus extends FmsPage<MfdFmsDataStatusProps> {
+  private readonly returnButtonVisible = this.props.mfd.uiService.activeUri.get().extra === showReturnButtonUriExtra;
+
   private readonly selectedPageIndex = Subject.create<number>(0);
 
   private readonly navDatabase = Subject.create('');
@@ -153,7 +156,6 @@ export class MfdFmsDataStatus extends FmsPage<MfdFmsDataStatusProps> {
                   alignText="center"
                   errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type)}
                   hEventConsumer={this.props.mfd.hEventConsumer}
-                  interactionMode={this.props.mfd.interactionMode}
                 />
               </div>
 
@@ -252,6 +254,14 @@ export class MfdFmsDataStatus extends FmsPage<MfdFmsDataStatusProps> {
           </TopTabNavigator>
           <div style="flex-grow: 1;" />
           {/* fill space vertically */}
+          <div style="width: 150px;" data-cursor-initial-focus>
+            <Button
+              label="RETURN"
+              onClick={() => this.props.mfd.uiService.navigateTo('back')}
+              buttonStyle="margin-right: 5px;"
+              visible={this.returnButtonVisible}
+            />
+          </div>
         </div>
         <Footer
           bus={this.props.bus}

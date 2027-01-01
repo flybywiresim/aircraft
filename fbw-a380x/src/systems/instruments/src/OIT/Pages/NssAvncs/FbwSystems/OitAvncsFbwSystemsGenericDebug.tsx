@@ -1,4 +1,4 @@
-//  Copyright (c) 2025 FlyByWire Simulations
+//  Copyright (c) 2025-2027 FlyByWire Simulations
 //  SPDX-License-Identifier: GPL-3.0
 
 import { FSComponent, Subscribable, VNode, ConsumerSubject, Subject, ArraySubject } from '@microsoft/msfs-sdk';
@@ -93,7 +93,6 @@ export abstract class OitAvncsFbwSystemsGenericDebug extends DestroyableComponen
               numberOfDigitsForInputField={5}
               alignLabels="center"
               hEventConsumer={this.props.container.hEventConsumer}
-              interactionMode={this.props.container.interactionMode}
             />
           </div>
         </div>

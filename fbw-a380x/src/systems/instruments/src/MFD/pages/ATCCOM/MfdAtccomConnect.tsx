@@ -53,7 +53,6 @@ export class MfdAtccomConnect extends DisplayComponent<MfdAtccomConnectProps> {
                 numberOfDigitsForInputField={4}
                 tmpyActive={Subject.create(false)}
                 hEventConsumer={this.props.mfd.hEventConsumer}
-                interactionMode={this.props.mfd.interactionMode}
               />
             </div>
             <div class="mfd-atccom-connect-col-3">

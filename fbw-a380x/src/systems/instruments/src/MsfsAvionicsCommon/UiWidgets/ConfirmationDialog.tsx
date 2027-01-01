@@ -1,4 +1,4 @@
-//  Copyright (c) 2024-2025 FlyByWire Simulations
+//  Copyright (c) 2024-2027 FlyByWire Simulations
 //  SPDX-License-Identifier: GPL-3.0
 
 import { ComponentProps, DisplayComponent, FSComponent, Subscribable, Subscription, VNode } from '@microsoft/msfs-sdk';
@@ -43,7 +43,7 @@ export class ConfirmationDialog extends DisplayComponent<ConfirmationDialogProps
   render(): VNode {
     return (
       <div ref={this.topRef} style="position: relative;">
-        <div class="mfd-dialog" style={`${this.props.contentContainerStyle ?? ''}`}>
+        <div class="mfd-dialog" data-cursor-dialog style={`${this.props.contentContainerStyle ?? ''}`}>
           <div class="mfd-dialog-title">
             <span class={`mfd-label ${this.props.amberLabel ? 'amber' : ''}`}>{this.props.children}</span>
           </div>

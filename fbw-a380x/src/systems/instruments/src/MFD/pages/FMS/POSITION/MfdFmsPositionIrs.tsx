@@ -351,7 +351,6 @@ export class MfdFmsPositionIrs extends FmsPage<MfdFmsPositionIrsProps> {
               containerStyle="width: 150px; margin-left: 10px;"
               errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
               hEventConsumer={this.props.mfd.hEventConsumer}
-              interactionMode={this.props.mfd.interactionMode}
             />
           </div>
           <div class="mfd-position-irs-irs-button-row">
@@ -456,7 +455,7 @@ export class MfdFmsPositionIrs extends FmsPage<MfdFmsPositionIrsProps> {
           </div>
           <div style="flex-grow: 1;" />
           {/* fill space vertically */}
-          <div style="width: 150px;">
+          <div style="width: 150px;" data-cursor-initial-focus>
             <Button
               label="RETURN"
               onClick={() => this.props.mfd.uiService.navigateTo('back')}

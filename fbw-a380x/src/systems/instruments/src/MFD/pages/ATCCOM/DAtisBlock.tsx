@@ -1,5 +1,5 @@
 // @ts-strict-ignore
-// Copyright (c) 2025-2026 FlyByWire Simulations
+// Copyright (c) 2025-2027 FlyByWire Simulations
 // SPDX-License-Identifier: GPL-3.0
 
 import {
@@ -224,7 +224,6 @@ export class DAtisBlock extends DisplayComponent<DAtisBlockProps> {
             alignText="center"
             errorHandler={(e) => this.props.atcService?.showAtcErrorMessage(e.type, e.details)}
             hEventConsumer={this.props.mfd.hEventConsumer}
-            interactionMode={this.props.mfd.interactionMode}
           />
           <DropdownMenu
             ref={this.dropdownMenuRef}
@@ -237,7 +236,6 @@ export class DAtisBlock extends DisplayComponent<DAtisBlockProps> {
             numberOfDigitsForInputField={3}
             tmpyActive={Subject.create(false)}
             hEventConsumer={this.props.mfd.hEventConsumer}
-            interactionMode={this.props.mfd.interactionMode}
           />
           <div class="mfd-label atis-version">
             <span>{this.atisCode}</span>

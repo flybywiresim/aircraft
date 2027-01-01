@@ -1,5 +1,5 @@
 // @ts-strict-ignore
-// Copyright (c) 2023-2024 FlyByWire Simulations
+// Copyright (c) 2023-2027 FlyByWire Simulations
 // SPDX-License-Identifier: GPL-3.0
 
 import React, { useContext } from 'react';
@@ -7,6 +7,7 @@ import {
   usePersistentBooleanProperty,
   usePersistentNumberProperty,
   usePersistentProperty,
+  usePersistentSetting,
   useSimVar,
 } from '@flybywiresim/fbw-sdk-react';
 
@@ -43,6 +44,7 @@ export const RealismPage = () => {
     0,
   );
   const [eclSoftKeys, setEclSoftKeys] = usePersistentNumberProperty('CONFIG_A380X_SHOW_ECL_SOFTKEYS', 0);
+  const [autoCursorSwitching, setAutoCursorSwitching] = usePersistentSetting('CONFIG_A380X_AUTO_CURSOR_SWITCHING');
 
   const adirsAlignTimeButtons: (ButtonType & SimVarButton)[] = [
     { name: t('Settings.Instant'), setting: 'INSTANT', simVarValue: 1 },
@@ -191,6 +193,12 @@ export const RealismPage = () => {
       {aircraftContext.settingsPages.realism.eclSoftKeys && (
         <SettingItem name={t('Settings.Realism.EclSoftKeys')} unrealistic>
           <Toggle value={!!eclSoftKeys} onToggle={(value) => setEclSoftKeys(value ? 1 : 0)} />
+        </SettingItem>
+      )}
+
+      {aircraftContext.settingsPages.realism.autoCursorSwitching && (
+        <SettingItem name={t('Settings.Realism.AutoCursorSwitching')} unrealistic>
+          <Toggle value={autoCursorSwitching} onToggle={(value) => setAutoCursorSwitching(value)} />
         </SettingItem>
       )}
     </SettingsPage>

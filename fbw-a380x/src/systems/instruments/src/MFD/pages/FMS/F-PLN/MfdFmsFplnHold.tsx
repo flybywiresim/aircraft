@@ -203,7 +203,6 @@ export class MfdFmsFplnHold extends FmsFlightPlanPage<MfdFmsFplnHoldProps> {
                 tmpyActive={this.tmpyActive}
                 errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
                 hEventConsumer={this.props.mfd.hEventConsumer}
-                interactionMode={this.props.mfd.interactionMode}
               />
             </div>
             <span class="mfd-label" style="margin-top: 50px; margin-bottom: 20px;">
@@ -235,7 +234,6 @@ export class MfdFmsFplnHold extends FmsFlightPlanPage<MfdFmsFplnHoldProps> {
                     tmpyActive={this.tmpyActive}
                     errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
                     hEventConsumer={this.props.mfd.hEventConsumer}
-                    interactionMode={this.props.mfd.interactionMode}
                   />
                 </div>
                 <div ref={this.legDistanceRef}>
@@ -245,7 +243,6 @@ export class MfdFmsFplnHold extends FmsFlightPlanPage<MfdFmsFplnHoldProps> {
                     tmpyActive={this.tmpyActive}
                     errorHandler={(e) => this.props.fmcService.master.showFmsErrorMessage(e.type, e.details)}
                     hEventConsumer={this.props.mfd.hEventConsumer}
-                    interactionMode={this.props.mfd.interactionMode}
                   />
                 </div>
               </div>

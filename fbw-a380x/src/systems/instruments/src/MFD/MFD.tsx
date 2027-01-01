@@ -1,4 +1,4 @@
-//  Copyright (c) 2024-2025 FlyByWire Simulations
+//  Copyright (c) 2024-2027 FlyByWire Simulations
 //  SPDX-License-Identifier: GPL-3.0
 
 import './pages/common/style.scss';
@@ -11,18 +11,21 @@ import {
   DisplayComponent,
   EventBus,
   FSComponent,
-  HEvent,
   MappedSubject,
   Subject,
-  Subscribable,
   Subscription,
   VNode,
 } from '@microsoft/msfs-sdk';
 import { DatabaseItem, EfisSide, logTroubleshootingError, Waypoint } from '@flybywiresim/fbw-sdk';
+import { destroyTree } from '@flybywiresim/msfs-avionics-common';
 
 import { MouseCursor } from '../MsfsAvionicsCommon/UiWidgets/MouseCursor';
+import { Key, keyEvents } from '../MsfsAvionicsCommon/KeyEvents';
+import { discardEdit } from '../MsfsAvionicsCommon/DisplayFocus';
+import { KccuCursor } from '../MsfsAvionicsCommon/KccuCursor';
 
 import { MfdMsgList } from './pages/FMS/MfdMsgList';
+import { FmsPage } from './pages/common/FmsPage';
 import { ActiveUriInformation, MfdUiService } from './pages/common/MfdUiService';
 import { MfdFmsFplnDuplicateNames } from './pages/FMS/F-PLN/MfdFmsFplnDuplicateNames';
 import { headerForSystem, pageForUrl } from './MfdPageDirectory';
@@ -30,12 +33,31 @@ import { FmsDisplayInterface } from '@fmgc/flightplanning/interface/FmsDisplayIn
 import { FmsErrorType } from '@fmgc/FmsError';
 import { FmcServiceInterface } from './FMC/FmcServiceInterface';
 import { CdsDisplayUnit, DisplayUnitID } from '../MsfsAvionicsCommon/CdsDisplayUnit';
-import { InternalKccuKeyEvent, MfdSimvars } from './shared/MFDSimvarPublisher';
+import { MfdSimvars } from './shared/MFDSimvarPublisher';
 import { MfdFmsPageNotAvail } from './pages/FMS/MfdFmsPageNotAvail';
 
-import { InteractionMode } from '../MsfsAvionicsCommon/UiWidgets/InputField';
 import { AtcDatalinkSystem } from './ATCCOM/AtcDatalinkSystem';
 import { FlightPlanInterface } from '@fmgc/flightplanning/FlightPlanInterface';
+import {
+  activeFlightPlanPageUri,
+  dirToUri,
+  fmsActivePagePrefix,
+  initPage,
+  performancePage,
+  secIndexPageUri,
+} from './shared/utils';
+
+const PAGE_KEYS: Partial<Record<string, string>> = {
+  [Key.Dir]: dirToUri,
+  [Key.Perf]: fmsActivePagePrefix + performancePage,
+  [Key.Init]: fmsActivePagePrefix + initPage,
+  [Key.Navaid]: 'fms/position/navaids',
+  [Key.Fpln]: `${activeFlightPlanPageUri}/top`,
+  [Key.Dest]: `${activeFlightPlanPageUri}/dest`,
+  [Key.SecIndex]: secIndexPageUri,
+  [Key.Surv]: 'surv/controls',
+  [Key.Atccom]: 'atccom/connect',
+};
 
 export const getDisplayIndex = () => {
   const url = document.getElementsByTagName('a380x-mfd')[0].getAttribute('url');
@@ -70,9 +92,7 @@ export interface MfdDisplayInterface {
 
   get uiService(): MfdUiService;
 
-  hEventConsumer: Consumer<[EfisSide, string]>;
-
-  interactionMode: Subscribable<InteractionMode>;
+  hEventConsumer: Consumer<string>;
 
   openMessageList(): void;
 }
@@ -93,9 +113,7 @@ export class MfdComponent
     return this.#uiService;
   }
 
-  public readonly hEventConsumer = this.props.bus.getSubscriber<InternalKccuKeyEvent>().on('kccuKeyEvent');
-
-  public readonly interactionMode = Subject.create<InteractionMode>(InteractionMode.Touchscreen);
+  public readonly hEventConsumer = keyEvents(this.props.bus, this.side);
 
   private readonly fmsDataKnob = ConsumerSubject.create(this.sub.on('fmsDataKnob').whenChanged(), 0);
 
@@ -128,7 +146,21 @@ export class MfdComponent
 
   private readonly topRef = FSComponent.createRef<HTMLDivElement>();
 
+  private readonly displayUnitOn = Subject.create(false);
+
+  private readonly kccuCursor = new KccuCursor(this.props.bus, this.side, 'MFD', this.topRef, this.mouseCursorRef, {
+    displayUnitOn: this.displayUnitOn,
+    pageKeys: new Set(Object.keys(PAGE_KEYS)),
+    actionKeys: new Set([Key.ClrInfo]),
+    kccuNavigationHandler: (key) => {
+      const page = this.activePage?.instance;
+      return page instanceof FmsPage && page.onKccuNavigation(key);
+    },
+  });
+
   private readonly activePageRef = FSComponent.createRef<HTMLDivElement>();
+
+  private readonly activePageDisplay = Subject.create('');
 
   private activePage: VNode | null = null;
 
@@ -141,6 +173,8 @@ export class MfdComponent
   private readonly duplicateNamesOpened = Subject.create<boolean>(false);
 
   private readonly duplicateNamesRef = FSComponent.createRef<MfdFmsFplnDuplicateNames>();
+
+  private readonly pageNotAvailRef = FSComponent.createRef<MfdFmsPageNotAvail>();
 
   // Necessary to enable mouse interaction
   get isInteractive(): boolean {
@@ -188,7 +222,9 @@ export class MfdComponent
    */
   async deduplicateFacilities<T extends DatabaseItem<any>>(items: T[]): Promise<T | undefined> {
     if (items.length > 1) {
-      return this.duplicateNamesRef.instance.deduplicateFacilities(items);
+      const selection = this.duplicateNamesRef.instance.deduplicateFacilities(items);
+      this.kccuCursor.onPageShown();
+      return selection;
     }
     return items[0];
   }
@@ -218,68 +254,15 @@ export class MfdComponent
   public async onAfterRender(node: VNode): Promise<void> {
     super.onAfterRender(node);
 
-    const isCaptainSide = this.props.captOrFo === 'CAPT';
+    this.kccuCursor.init();
 
     this.subs.push(
-      this.props.bus
-        .getSubscriber<MfdSimvars>()
-        .on(isCaptainSide ? 'kccuOnL' : 'kccuOnR')
-        .whenChanged()
-        .handle((it) => this.interactionMode.set(it ? InteractionMode.Kccu : InteractionMode.Touchscreen)),
-    );
-
-    this.subs.push(
-      this.props.bus
-        .getSubscriber<HEvent>()
-        .on('hEvent')
-        .handle((eventName) => {
-          if (eventName.startsWith(this.props.captOrFo === 'CAPT' ? 'A32NX_KCCU_L' : 'A32NX_KCCU_R')) {
-            const key = eventName.substring(13);
-
-            this.props.bus
-              .getPublisher<InternalKccuKeyEvent>()
-              .pub('kccuKeyEvent', [this.props.captOrFo === 'CAPT' ? 'L' : 'R', key]);
-
-            switch (key) {
-              case 'DIR':
-                this.uiService.navigateTo('fms/active/f-pln-direct-to');
-                break;
-              case 'PERF':
-                this.uiService.navigateTo('fms/active/perf');
-                break;
-              case 'INIT':
-                this.uiService.navigateTo('fms/active/init');
-                break;
-              case 'NAVAID':
-                this.uiService.navigateTo('fms/position/navaids');
-                break;
-              case 'MAILBOX': // Move cursor to SD mail box
-                break;
-              case 'FPLN':
-                this.uiService.navigateTo('fms/active/f-pln/top');
-                break;
-              case 'DEST':
-                this.uiService.navigateTo('fms/active/f-pln/dest');
-                break;
-              case 'SECINDEX':
-                this.uiService.navigateTo('fms/sec/index');
-                break;
-              case 'SURV':
-                this.uiService.navigateTo('surv/controls');
-                break;
-              case 'ATCCOM':
-                this.uiService.navigateTo('atccom/connect');
-                break;
-              case 'ND': // Move cursor to ND
-                break;
-              case 'CLRINFO':
-                this.props.fmcService.master.clearLatestFmsErrorMessage();
-                break;
-              default:
-                break;
-            }
-          }
-        }),
+      this.hEventConsumer.handle((key) => {
+        const page = PAGE_KEYS[key];
+        if (page !== undefined) {
+          this.uiService.navigateTo(page);
+        }
+      }),
     );
 
     this.subs.push(
@@ -288,21 +271,20 @@ export class MfdComponent
       }),
     );
 
-    this.topRef.instance.addEventListener('mousemove', this.onMouseMoveHandler);
+    // The cursor must not land on the FMS page whilst PAGE NOT AVAIL is shown.
+    this.subs.push(this.pageNotAvailRef.instance.shown.pipe(this.activePageDisplay, (shown) => (shown ? 'none' : '')));
 
     this.subs.push(this.fmsDataKnob, this.fmcAIsHealthy, this.fmcBIsHealthy, this.activeFmsSource);
   }
-
-  private onMouseMove(ev: MouseEvent) {
-    this.mouseCursorRef.getOrDefault()?.updatePosition(ev.clientX, ev.clientY);
-  }
-
-  private onMouseMoveHandler = this.onMouseMove.bind(this);
 
   private activeUriChanged(uri: ActiveUriInformation) {
     if (!this.props.fmcService.master) {
       return;
     }
+
+    discardEdit(this.props.bus, this.side, this.topRef.instance);
+    this.messageListOpened.set(false);
+    this.duplicateNamesOpened.set(false);
 
     // Remove and destroy old header
     if (this.activeHeaderRef.getOrDefault()) {
@@ -310,10 +292,7 @@ export class MfdComponent
         this.activeHeaderRef.instance.removeChild(this.activeHeaderRef.instance.firstChild);
       }
     }
-
-    if (this.activeHeader && this.activeHeader.instance instanceof DisplayComponent) {
-      this.activeHeader.instance.destroy();
-    }
+    destroyTree(this.activeHeader);
 
     // Remove and destroy old MFD page
     if (this.activePageRef.getOrDefault()) {
@@ -321,9 +300,7 @@ export class MfdComponent
         this.activePageRef.instance.removeChild(this.activePageRef.instance.firstChild);
       }
     }
-    if (this.activePage && this.activePage.instance instanceof DisplayComponent) {
-      this.activePage.instance.destroy();
-    }
+    destroyTree(this.activePage);
 
     // Different systems use different navigation bars
     this.activeHeader = headerForSystem(
@@ -354,7 +331,10 @@ export class MfdComponent
     }
 
     FSComponent.render(this.activeHeader, this.activeHeaderRef.getOrDefault());
+    this.activePageDisplay.set(''); // Each menu measures its height as the page is rendered.
     FSComponent.render(this.activePage, this.activePageRef?.getOrDefault());
+    this.activePageDisplay.set(this.pageNotAvailRef.instance.shown.get() ? 'none' : '');
+    this.kccuCursor.onPageShown();
 
     SimVar.SetSimVarValue(`L:A380X_MFD_${this.props.captOrFo === 'CAPT' ? 'L' : 'R'}_ACTIVE_PAGE`, 'string', uri.uri);
   }
@@ -368,9 +348,10 @@ export class MfdComponent
   }
 
   destroy(): void {
-    this.topRef.getOrDefault()?.removeEventListener('mousemove', this.onMouseMoveHandler);
+    this.kccuCursor.destroy();
     this.mouseCursorRef.getOrDefault()?.destroy();
     this.duplicateNamesRef.getOrDefault()?.destroy();
+    this.pageNotAvailRef.getOrDefault()?.destroy();
 
     for (const s of this.subs) {
       s.destroy();
@@ -379,12 +360,8 @@ export class MfdComponent
     this.mouseCursorRef.instance.destroy();
     this.duplicateNamesRef.instance.destroy();
 
-    if (this.activeHeader && this.activeHeader.instance instanceof DisplayComponent) {
-      this.activeHeader.instance.destroy();
-    }
-    if (this.activePage && this.activePage.instance instanceof DisplayComponent) {
-      this.activePage.instance.destroy();
-    }
+    destroyTree(this.activeHeader);
+    destroyTree(this.activePage);
 
     super.destroy();
   }
@@ -394,10 +371,12 @@ export class MfdComponent
       <CdsDisplayUnit
         bus={this.props.bus}
         displayUnitId={this.props.captOrFo === 'CAPT' ? DisplayUnitID.CaptMfd : DisplayUnitID.FoMfd}
+        isOn={this.displayUnitOn}
       >
         <div class="mfd-main" ref={this.topRef}>
           <div ref={this.activeHeaderRef} />
           <MfdFmsPageNotAvail
+            ref={this.pageNotAvailRef}
             bus={this.props.bus}
             fmcService={this.props.fmcService}
             captOrFo={this.props.captOrFo}
@@ -409,7 +388,7 @@ export class MfdComponent
             visible={this.duplicateNamesOpened}
             fmcService={this.props.fmcService}
           />
-          <div ref={this.activePageRef} class="mfd-navigator-container" />
+          <div ref={this.activePageRef} class="mfd-navigator-container" style={{ display: this.activePageDisplay }} />
           <MouseCursor isDoubleScreenMfd side={Subject.create(this.props.captOrFo)} ref={this.mouseCursorRef} />
         </div>
       </CdsDisplayUnit>

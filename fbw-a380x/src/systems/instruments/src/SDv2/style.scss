@@ -1,8 +1,10 @@
-// Copyright (c) 2024 FlyByWire Simulations
+// Copyright (c) 2024-2027 FlyByWire Simulations
 // SPDX-License-Identifier: GPL-3.0
 
 @import "../MsfsAvionicsCommon/definitions.scss";
 @import "../MFD/pages/common/widget-style.scss"; // Re-use MFD widget style
+
+@include IconButtonHover;
 
 @font-face {
   font-family: "Ecam";

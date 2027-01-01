@@ -563,50 +563,64 @@ export class MfdFmsFplnArr extends FmsFlightPlanPage<MfdFmsFplnArrProps> {
           </div>
         </div>
         <div class="fr" style="justify-content: space-between;">
-          <Button
-            label="RWY"
-            onClick={() => {}}
-            buttonStyle="width: 190px;"
-            idPrefix={`${this.props.mfd.uiService.captOrFo}_MFD_f-pln-arr-rwy-btn`}
-            menuItems={this.rwyOptions}
-          />
-          <Button
-            label="APPR"
-            onClick={() => {}}
-            disabled={this.apprDisabled}
-            buttonStyle="width: 160px;"
-            idPrefix={`${this.props.mfd.uiService.captOrFo}_MFD_f-pln-arr-appr-btn`}
-            menuItems={this.apprOptions}
-            scrollToMenuItem={this.apprButtonScrollTo}
-          />
-          <Button
-            label="VIA"
-            onClick={() => {}}
-            disabled={this.viaDisabled}
-            buttonStyle="width: 125px;"
-            idPrefix={`${this.props.mfd.uiService.captOrFo}_MFD_f-pln-arr-via-btn`}
-            menuItems={this.viaOptions}
-          />
-          <Button
-            label="STAR"
-            onClick={() => {}}
-            disabled={this.starDisabled}
-            buttonStyle="width: 125px;"
-            idPrefix={`${this.props.mfd.uiService.captOrFo}_MFD_f-pln-arr-star-btn`}
-            menuItems={this.starOptions}
-          />
-          <Button
-            label="TRANS"
-            onClick={() => {}}
-            disabled={this.transDisabled}
-            buttonStyle="width: 125px;"
-            idPrefix={`${this.props.mfd.uiService.captOrFo}_MFD_f-pln-arr-trans-btn`}
-            menuItems={this.transOptions}
-          />
+          <div data-cursor-initial-focus data-cursor-next-focused-widget="appr">
+            <Button
+              label="RWY"
+              onClick={() => {}}
+              buttonStyle="width: 190px;"
+              idPrefix={`${this.props.mfd.uiService.captOrFo}_MFD_f-pln-arr-rwy-btn`}
+              menuItems={this.rwyOptions}
+            />
+          </div>
+          <div data-cursor-widget-ident="appr" data-cursor-next-focused-widget="star">
+            <Button
+              label="APPR"
+              onClick={() => {}}
+              disabled={this.apprDisabled}
+              buttonStyle="width: 160px;"
+              idPrefix={`${this.props.mfd.uiService.captOrFo}_MFD_f-pln-arr-appr-btn`}
+              menuItems={this.apprOptions}
+              scrollToMenuItem={this.apprButtonScrollTo}
+            />
+          </div>
+          <div data-cursor-widget-ident="via" data-cursor-next-focused-widget="trans">
+            <Button
+              label="VIA"
+              onClick={() => {}}
+              disabled={this.viaDisabled}
+              buttonStyle="width: 125px;"
+              idPrefix={`${this.props.mfd.uiService.captOrFo}_MFD_f-pln-arr-via-btn`}
+              menuItems={this.viaOptions}
+            />
+          </div>
+          <div data-cursor-widget-ident="star" data-cursor-next-focused-widget="via">
+            <Button
+              label="STAR"
+              onClick={() => {}}
+              disabled={this.starDisabled}
+              buttonStyle="width: 125px;"
+              idPrefix={`${this.props.mfd.uiService.captOrFo}_MFD_f-pln-arr-star-btn`}
+              menuItems={this.starOptions}
+            />
+          </div>
+          <div data-cursor-widget-ident="trans" data-cursor-next-focused-widget="tmpy">
+            <Button
+              label="TRANS"
+              onClick={() => {}}
+              disabled={this.transDisabled}
+              buttonStyle="width: 125px;"
+              idPrefix={`${this.props.mfd.uiService.captOrFo}_MFD_f-pln-arr-trans-btn`}
+              menuItems={this.transOptions}
+            />
+          </div>
         </div>
         <div style="flex-grow: 1;" />
         <div class="fr" style="justify-content: space-between;">
-          <div ref={this.returnButtonDiv} style="display: flex; justify-content: flex-end; padding: 2px;">
+          <div
+            ref={this.returnButtonDiv}
+            style="display: flex; justify-content: flex-end; padding: 2px;"
+            data-cursor-widget-ident="return"
+          >
             <Button
               label="RETURN"
               onClick={() => {
@@ -615,7 +629,12 @@ export class MfdFmsFplnArr extends FmsFlightPlanPage<MfdFmsFplnArrProps> {
               }}
             />
           </div>
-          <div ref={this.tmpyInsertButtonDiv} style="display: flex; justify-content: flex-end; padding: 2px;">
+          <div
+            ref={this.tmpyInsertButtonDiv}
+            style="display: flex; justify-content: flex-end; padding: 2px;"
+            data-cursor-widget-ident="tmpy"
+            data-cursor-next-focused-widget="return"
+          >
             <Button
               label="TMPY F-PLN"
               onClick={() => {

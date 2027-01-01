@@ -10,6 +10,7 @@ Please keep all IEs under the correct ATA chapter where they relate to aircraft 
 
 - [A380X Input Events](#a380x-input-events)
   - [23 - Communications](#23---communications)
+  - [31 - Indicating/Recording Systems](#31---indicatingrecording-systems)
 
 ## 23 - Communications
 
@@ -438,3 +439,28 @@ Please keep all IEs under the correct ATA chapter where they relate to aircraft 
         - `B:A380X_{rmp_prefix}_VOICE_PB_Push`: pushes the button
         - `B:A380X_{rmp_prefix}_VOICE_PB_Release`: releases the button
         - `B:A380X_{rmp_prefix}_VOICE_PB_Set`: meaningless
+
+## 31 - Indicating/Recording Systems
+
+### Placeholder Types
+
+- `{side}`: `L` or `R`
+
+### KCCU Input Events
+
+- `B:A380X_PED_KCCU_{side}_VALIDATION_PB`
+    - This represents the validation pushbutton of the KCCU cursor control device, which acts as the ENT key.
+    - Value: meaningless
+    - Bindings:
+        - `B:A380X_PED_KCCU_{side}_VALIDATION_PB_Inc`: meaningless
+        - `B:A380X_PED_KCCU_{side}_VALIDATION_PB_Dec`: meaningless
+        - `B:A380X_PED_KCCU_{side}_VALIDATION_PB_Push`: pushes the button
+        - `B:A380X_PED_KCCU_{side}_VALIDATION_PB_Set`: meaningless
+
+- `B:A380X_PED_KCCU_{side}_WHEEL`
+    - This represents the wheel of the KCCU cursor control device, which turns without end stops.
+    - Value: meaningless
+    - Bindings:
+        - `B:A380X_PED_KCCU_{side}_WHEEL_Inc`: turns the wheel one step up
+        - `B:A380X_PED_KCCU_{side}_WHEEL_Dec`: turns the wheel one step down
+        - `B:A380X_PED_KCCU_{side}_WHEEL_Set`: meaningless

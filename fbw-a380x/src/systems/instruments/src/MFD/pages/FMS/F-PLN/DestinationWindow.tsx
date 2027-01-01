@@ -75,7 +75,7 @@ export class DestinationWindow extends DisplayComponent<DestinationWindowProps> 
   render(): VNode {
     return (
       <div ref={this.topRef} style="position: relative;">
-        <div class="mfd-dialog mfd-fms-new-dest-box">
+        <div class="mfd-dialog mfd-fms-new-dest-box" data-cursor-dialog>
           <div class="mfd-fms-new-dest-box-inner">
             <span class="mfd-label">
               NEW DEST FROM{' '}
@@ -94,7 +94,6 @@ export class DestinationWindow extends DisplayComponent<DestinationWindowProps> 
                 alignText="center"
                 errorHandler={(e) => this.props.mfd.showFmsErrorMessage(e.type)}
                 hEventConsumer={this.props.mfd.hEventConsumer}
-                interactionMode={this.props.mfd.interactionMode}
               />
             </div>
           </div>
@@ -102,7 +101,6 @@ export class DestinationWindow extends DisplayComponent<DestinationWindowProps> 
             <Button
               label="CANCEL"
               onClick={() => {
-                Coherent.trigger('UNFOCUS_INPUT_FIELD');
                 this.props.fmcService.master.resetRevisedWaypoint();
                 this.props.visible.set(false);
               }}

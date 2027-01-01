@@ -1,5 +1,5 @@
 // @ts-strict-ignore
-// Copyright (c) 2023-2024 FlyByWire Simulations
+// Copyright (c) 2023-2027 FlyByWire Simulations
 // SPDX-License-Identifier: GPL-3.0
 
 import React, { useEffect, useState } from 'react';
@@ -108,6 +108,7 @@ export const OitEfbWrapper: React.FC<OitEfbWrapperProps> = ({ eventBus }) => {
             pauseOnTod: true,
             pilotAvatars: false,
             eclSoftKeys: true,
+            autoCursorSwitching: true,
             autoStepClimb: true,
           },
           sim: {

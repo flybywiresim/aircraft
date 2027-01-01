@@ -1,4 +1,4 @@
-﻿// Copyright (c) 2024-2026 FlyByWire Simulations
+﻿// Copyright (c) 2024-2027 FlyByWire Simulations
 //
 // SPDX-License-Identifier: GPL-3.
 import {
@@ -29,6 +29,7 @@ import { Footer } from '../../common/Footer';
 
 import { Button, ButtonMenuItem } from '../../../../MsfsAvionicsCommon/UiWidgets/Button';
 import { IconButton } from '../../../../MsfsAvionicsCommon/UiWidgets/IconButton';
+import { Key, listStep } from '../../../../MsfsAvionicsCommon/KeyEvents';
 import { ContextMenu, ContextMenuElement } from '../../../../MsfsAvionicsCommon/UiWidgets/ContextMenu';
 import { FplnRevisionsMenuType, getRevisionsMenu } from './FplnRevisionsMenu';
 import { DestinationWindow } from './DestinationWindow';
@@ -50,7 +51,6 @@ import {
 } from '@flybywiresim/fbw-sdk';
 import { MfdFmsFplnVertRev } from './MfdFmsFplnVertRev';
 import { ConditionalComponent } from '../../../../MsfsAvionicsCommon/UiWidgets/ConditionalComponent';
-import { InternalKccuKeyEvent } from '../../../shared/MFDSimvarPublisher';
 import { FlightPlanIndex } from '@fmgc/flightplanning/FlightPlanManager';
 import {
   formatWindPredictionDirection,
@@ -195,6 +195,8 @@ export class MfdFmsFpln extends FmsFlightPlanPage<MfdFmsFplnProps> {
     this.loadedFlightPlanIndex,
   );
 
+  private readonly initIncomplete = Subject.create(true);
+
   private readonly flightplanTimeHeader = this.activeFlightPhase.map((v) =>
     v === FmgcFlightPhase.Preflight || v === FmgcFlightPhase.Done ? 'TIME' : 'UTC',
   );
@@ -236,6 +238,8 @@ export class MfdFmsFpln extends FmsFlightPlanPage<MfdFmsFplnProps> {
     if (!this.loadedFlightPlan) {
       return;
     }
+
+    this.initIncomplete.set(Object.values(this.props.fmcService.master.fmgc.getValidatedInitPages()).includes(false));
 
     // update(...) is the most costly function. First performance improvement: Don't render everything completely new every time, just update with refs
     // Delete and re-render FPLN lines only if:
@@ -798,7 +802,7 @@ export class MfdFmsFpln extends FmsFlightPlanPage<MfdFmsFplnProps> {
       this.scrollToDest();
     }
 
-    const sub = this.props.bus.getSubscriber<ClockEvents & InternalKccuKeyEvent>();
+    const sub = this.props.bus.getSubscriber<ClockEvents>();
     this.subs.push(
       sub
         .on('realTime')
@@ -806,16 +810,6 @@ export class MfdFmsFpln extends FmsFlightPlanPage<MfdFmsFplnProps> {
         .handle(() => {
           this.onNewData();
         }),
-    );
-
-    this.subs.push(
-      sub.on('kccuKeyEvent').handle((k) => {
-        if (k[0] === this.props.mfd.side && k[1] === 'UP') {
-          this.displayFplnFromLineIndex.set(this.displayFplnFromLineIndex.get() - 1);
-        } else if (k[0] === this.props.mfd.side && k[1] === 'DOWN') {
-          this.displayFplnFromLineIndex.set(Math.min(this.displayFplnFromLineIndex.get() + 1, this.lineData.length));
-        }
-      }),
     );
 
     this.subs.push(
@@ -985,6 +979,14 @@ export class MfdFmsFpln extends FmsFlightPlanPage<MfdFmsFplnProps> {
     }
   }
 
+  public onKccuNavigation(key: Key): boolean {
+    const step = listStep(key);
+    if (step !== undefined) {
+      this.displayFplnFromLineIndex.set(Math.min(this.displayFplnFromLineIndex.get() + step, this.lineData.length));
+    }
+    return step !== undefined;
+  }
+
   private scrollPage(up: boolean) {
     if (!this.loadedFlightPlan) {
       return;
@@ -1084,20 +1086,25 @@ export class MfdFmsFpln extends FmsFlightPlanPage<MfdFmsFplnProps> {
               onClick={() => this.props.flightPlanInterface.temporaryDelete()}
               buttonStyle="color: #e68000; padding-right: 2px;"
             />
-            <Button
-              label={
-                <div style="display: flex; flex-direction: row; justify-content: space-between;">
-                  <span style="text-align: center; vertical-align: center; margin-right: 10px;">
-                    INSERT
-                    <br />
-                    TMPY
-                  </span>
-                  <span style="display: flex; align-items: center; justify-content: center;">*</span>
-                </div>
-              }
-              onClick={() => this.props.flightPlanInterface.temporaryInsert()}
-              buttonStyle="color: #e68000; padding-right: 2px;"
-            />
+            <div
+              data-cursor-initial-focus
+              data-cursor-next-focused-widget={this.initIncomplete.map((incomplete) => (incomplete ? 'init' : ''))}
+            >
+              <Button
+                label={
+                  <div style="display: flex; flex-direction: row; justify-content: space-between;">
+                    <span style="text-align: center; vertical-align: center; margin-right: 10px;">
+                      INSERT
+                      <br />
+                      TMPY
+                    </span>
+                    <span style="display: flex; align-items: center; justify-content: center;">*</span>
+                  </div>
+                }
+                onClick={() => this.props.flightPlanInterface.temporaryInsert()}
+                buttonStyle="color: #e68000; padding-right: 2px;"
+              />
+            </div>
           </div>
           <div style="flex-grow: 1;" />
           {/* fill space vertically */}
@@ -1204,15 +1211,17 @@ export class MfdFmsFpln extends FmsFlightPlanPage<MfdFmsFplnProps> {
                   condition={this.showInitButton}
                   width={125}
                   componentIfTrue={
-                    <Button
-                      label="INIT"
-                      onClick={() =>
-                        this.props.mfd.uiService.navigateTo(
-                          `fms/${this.props.mfd.uiService.activeUri.get().category}/init`,
-                        )
-                      }
-                      buttonStyle="width: 125px;"
-                    />
+                    <div data-cursor-initial-focus={this.initIncomplete} data-cursor-widget-ident="init">
+                      <Button
+                        label="INIT"
+                        onClick={() =>
+                          this.props.mfd.uiService.navigateTo(
+                            `fms/${this.props.mfd.uiService.activeUri.get().category}/init`,
+                          )
+                        }
+                        buttonStyle="width: 125px;"
+                      />
+                    </div>
                   }
                   componentIfFalse={<></>}
                 ></ConditionalComponent>
@@ -1456,14 +1465,17 @@ class FplnLegLine extends DisplayComponent<FplnLegLineProps> {
 
   private readonly identRef = FSComponent.createRef<HTMLDivElement | HTMLSpanElement>();
 
+  private readonly timeCellRef = FSComponent.createRef<HTMLDivElement>();
   private readonly timeRef = FSComponent.createRef<HTMLDivElement>();
   /** Only used for displaying HOLD SPD text */
   private readonly timeAnnotation = Subject.create('');
   private readonly timeClickable = Subject.create(true);
 
+  private readonly speedCellRef = FSComponent.createRef<HTMLDivElement>();
   private readonly speedRef = FSComponent.createRef<HTMLDivElement>();
   private readonly speedClickable = Subject.create(true);
 
+  private readonly altCellRef = FSComponent.createRef<HTMLDivElement>();
   private readonly altRef = FSComponent.createRef<HTMLDivElement>();
   private readonly altClickable = Subject.create(true);
 
@@ -1549,11 +1561,6 @@ class FplnLegLine extends DisplayComponent<FplnLegLineProps> {
     );
 
     this.subs.push(this.lineColor, this.lineColorIsTemporary, this.lineColorIsSecondary, this.lineColorIsAlternate);
-
-    this.identRef.getOrDefault()?.addEventListener('click', this.onIdentClickedHandler);
-    this.timeRef.getOrDefault()?.addEventListener('click', this.onTimeClickedHandler);
-    this.speedRef.getOrDefault()?.addEventListener('click', this.onSpeedClickedHandler);
-    this.altRef.getOrDefault()?.addEventListener('click', this.onAltClickedHandler);
   }
 
   private readonly onIdentClickedHandler = this.onIdentClicked.bind(this);
@@ -1566,9 +1573,9 @@ class FplnLegLine extends DisplayComponent<FplnLegLineProps> {
     this.lineColor.destroy();
 
     this.identRef.getOrDefault()?.removeEventListener('click', this.onIdentClickedHandler);
-    this.timeRef.getOrDefault()?.removeEventListener('click', this.onTimeClickedHandler);
-    this.speedRef.getOrDefault()?.removeEventListener('click', this.onSpeedClickedHandler);
-    this.altRef.getOrDefault()?.removeEventListener('click', this.onAltClickedHandler);
+    this.timeCellRef.getOrDefault()?.removeEventListener('click', this.onTimeClickedHandler);
+    this.speedCellRef.getOrDefault()?.removeEventListener('click', this.onSpeedClickedHandler);
+    this.altCellRef.getOrDefault()?.removeEventListener('click', this.onAltClickedHandler);
 
     super.destroy();
   }
@@ -1731,6 +1738,12 @@ class FplnLegLine extends DisplayComponent<FplnLegLineProps> {
         this.fpaRef.instance.innerText = '';
       }
     }
+
+    // A line that changes type has new elements.
+    this.identRef.getOrDefault()?.addEventListener('click', this.onIdentClickedHandler);
+    this.timeCellRef.getOrDefault()?.addEventListener('click', this.onTimeClickedHandler);
+    this.speedCellRef.getOrDefault()?.addEventListener('click', this.onSpeedClickedHandler);
+    this.altCellRef.getOrDefault()?.addEventListener('click', this.onAltClickedHandler);
   }
 
   // FIXME make the leg data fields subscribable so we don't have to do heavy DOM thrashing
@@ -2040,9 +2053,14 @@ class FplnLegLine extends DisplayComponent<FplnLegLineProps> {
           {!(FplnLineFlags.FirstLine === (this.props.flags.get() & FplnLineFlags.FirstLine)) && (
             <div class="mfd-fms-fpln-line-annotation">{this.annotationText}</div>
           )}
-          <div ref={this.identRef} class="mfd-fms-fpln-line-ident" />
+          <div ref={this.identRef} class="mfd-fms-fpln-line-ident" data-cursor-target />
         </div>
-        <div class={{ 'mfd-fms-fpln-label-small': true, clickable: this.timeClickable }} style="width: 11.5%;">
+        <div
+          ref={this.timeCellRef}
+          class={{ 'mfd-fms-fpln-label-small': true, clickable: this.timeClickable }}
+          data-cursor-target={this.timeClickable}
+          style="width: 11.5%;"
+        >
           {!(FplnLineFlags.FirstLine === (this.props.flags.get() & FplnLineFlags.FirstLine)) && (
             <div class="mfd-fms-fpln-line-annotation">{this.timeAnnotation}</div>
           )}
@@ -2051,7 +2069,9 @@ class FplnLegLine extends DisplayComponent<FplnLegLineProps> {
           </div>
         </div>
         <div
+          ref={this.speedCellRef}
           class={{ 'mfd-fms-fpln-label-small': true, clickable: this.speedClickable }}
+          data-cursor-target={this.speedClickable}
           style="width: 15%; align-items: flex-start; padding-left: 40px;"
         >
           {!(FplnLineFlags.FirstLine === (this.props.flags.get() & FplnLineFlags.FirstLine)) && (
@@ -2060,7 +2080,9 @@ class FplnLegLine extends DisplayComponent<FplnLegLineProps> {
           <div ref={this.speedRef} class="mfd-fms-fpln-leg-lower-row" />
         </div>
         <div
+          ref={this.altCellRef}
           class={{ 'mfd-fms-fpln-label-small': true, clickable: this.altClickable }}
+          data-cursor-target={this.altClickable}
           style="width: 21%; align-items: flex-start; padding-left: 20px;"
         >
           {!(FplnLineFlags.FirstLine === (this.props.flags.get() & FplnLineFlags.FirstLine)) && (
@@ -2097,6 +2119,7 @@ class FplnLegLine extends DisplayComponent<FplnLegLineProps> {
       <div
         ref={this.identRef}
         class="mfd-fms-fpln-line mfd-fms-fpln-line-special"
+        data-cursor-target
         style={`font-size: 30px; ${FplnLineFlags.FirstLine === (this.props.flags.get() & FplnLineFlags.FirstLine) ? 'height: 40px; margin-top: 16px;' : 'height: 72px;'}`}
       >
         {delimiter}

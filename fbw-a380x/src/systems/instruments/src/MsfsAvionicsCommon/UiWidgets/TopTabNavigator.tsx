@@ -1,4 +1,4 @@
-// Copyright (c) 2024-2026 FlyByWire Simulations
+// Copyright (c) 2024-2027 FlyByWire Simulations
 // SPDX-License-Identifier: GPL-3.0
 import {
   ComponentProps,
@@ -82,6 +82,7 @@ class TopTabElement extends DisplayComponent<TopTabElementProps> {
         <span
           ref={this.textRef}
           class={`mfd-top-tab-navigator-bar-element-label${this.props.isSelected ? ' active' : ''}`}
+          data-cursor-target
           // eslint-disable-next-line max-len
           style={`font-size: ${this.props.smallFont ? Math.round(this.props.height * 0.58) : Math.round(this.props.height * 0.66)}px;`}
         >

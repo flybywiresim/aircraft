@@ -1,4 +1,4 @@
-// Copyright (c) 2024-2026 FlyByWire Simulations
+// Copyright (c) 2024-2027 FlyByWire Simulations
 // SPDX-License-Identifier: GPL-3.0
 
 import {
@@ -160,7 +160,11 @@ export class InsertNextWptFromWindow extends DisplayComponent<InsertNextWptFromW
   render(): VNode {
     return (
       <div style={{ position: 'relative', display: this.display }}>
-        <div class="mfd-dialog mfd-fms-insert-next-wpt-box" style={`${this.props.contentContainerStyle ?? ''}`}>
+        <div
+          class="mfd-dialog mfd-fms-insert-next-wpt-box"
+          data-cursor-dialog
+          style={`${this.props.contentContainerStyle ?? ''}`}
+        >
           <div class="mfd-fms-insert-next-wpt-box-inner">
             <span class="mfd-label">
               INSERT NEXT WPT FROM <span class="mfd-value bigger">{this.waypointIdent}</span>
@@ -179,7 +183,6 @@ export class InsertNextWptFromWindow extends DisplayComponent<InsertNextWptFromW
                 onModified={(i, text) => this.onModified(i, text)}
                 numberOfDigitsForInputField={7}
                 hEventConsumer={this.props.mfd.hEventConsumer}
-                interactionMode={this.props.mfd.interactionMode}
               />
             </div>
           </div>
@@ -187,7 +190,6 @@ export class InsertNextWptFromWindow extends DisplayComponent<InsertNextWptFromW
             <Button
               label="CANCEL"
               onClick={() => {
-                Coherent.trigger('UNFOCUS_INPUT_FIELD');
                 this.props.fmcService.master.resetRevisedWaypoint();
                 this.props.visible.set(false);
               }}

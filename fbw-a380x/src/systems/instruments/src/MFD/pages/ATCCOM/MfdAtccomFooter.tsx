@@ -1,9 +1,10 @@
-// Copyright (c) 2025-2026 FlyByWire Simulations
+// Copyright (c) 2025-2027 FlyByWire Simulations
 // SPDX-License-Identifier: GPL-3.0
 
 import { DisplayComponent, FSComponent, Subscription, Subject, VNode } from '@microsoft/msfs-sdk';
 import { AtccomMfdPageProps } from '../../MFD';
 import { Button } from '../../../MsfsAvionicsCommon/UiWidgets/Button';
+import { Key } from '../../../MsfsAvionicsCommon/KeyEvents';
 
 export class AtccomFooter extends DisplayComponent<AtccomMfdPageProps> {
   // Make sure to collect all subscriptions here, otherwise page navigation doesn't work.
@@ -40,6 +41,11 @@ export class AtccomFooter extends DisplayComponent<AtccomMfdPageProps> {
             this.messageRef.instance.style.backgroundColor = 'none';
           }
         }, true),
+        this.props.mfd.hEventConsumer.handle((key) => {
+          if (key === Key.ClrInfo) {
+            this.props.atcService.clearLatestAtcErrorMessage();
+          }
+        }),
       );
     }
   }

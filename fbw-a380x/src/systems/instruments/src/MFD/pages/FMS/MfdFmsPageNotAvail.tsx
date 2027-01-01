@@ -1,11 +1,11 @@
 import {
+  ComponentProps,
   ConsumerSubject,
-  DisplayComponent,
   EventBus,
   FSComponent,
+  LifecycleComponent,
   MappedSubject,
   Subscribable,
-  Subscription,
   VNode,
 } from '@microsoft/msfs-sdk';
 
@@ -14,38 +14,28 @@ import { FmcServiceInterface } from '../../FMC/FmcServiceInterface';
 import { MfdSimvars } from '../../shared/MFDSimvarPublisher';
 import { MfdSystem } from '../common/MfdUiService';
 
-interface MfdFmsPageNotAvailProps {
+interface MfdFmsPageNotAvailProps extends ComponentProps {
   bus: EventBus;
   fmcService: FmcServiceInterface;
   captOrFo: 'CAPT' | 'FO';
   requestedSystem: Subscribable<MfdSystem>;
 }
 
-export class MfdFmsPageNotAvail extends DisplayComponent<MfdFmsPageNotAvailProps> {
-  // Make sure to collect all subscriptions here, otherwise page navigation doesn't work.
-  private subs = [] as Subscription[];
-
+export class MfdFmsPageNotAvail extends LifecycleComponent<MfdFmsPageNotAvailProps> {
   private readonly fmsFailed = ConsumerSubject.create(
     this.props.bus.getSubscriber<MfdSimvars>().on(this.props.captOrFo === 'FO' ? 'fmsFoFailed' : 'fmsCaptFailed'),
     false,
-  );
+  ).withLifecycle(this.defaultLifecycle);
 
-  private readonly warningDisplay = MappedSubject.create(
-    ([failed, sys]) => (failed && sys === MfdSystem.Fms ? 'inherit' : 'none'),
+  public readonly shown = MappedSubject.create(
+    ([failed, sys]) => failed && sys === MfdSystem.Fms,
     this.fmsFailed,
     this.props.requestedSystem,
-  );
+  ).withLifecycle(this.defaultLifecycle);
 
-  public onAfterRender(node: VNode): void {
-    super.onAfterRender(node);
-  }
-
-  public destroy(): void {
-    // Destroy all subscriptions to remove all references to this instance.
-    this.subs.forEach((x) => x.destroy());
-
-    super.destroy();
-  }
+  private readonly warningDisplay = this.shown
+    .map((shown) => (shown ? 'inherit' : 'none'))
+    .withLifecycle(this.defaultLifecycle);
 
   render(): VNode {
     return (

@@ -1,4 +1,4 @@
-//  Copyright (c) 2024-2025 FlyByWire Simulations
+//  Copyright (c) 2024-2027 FlyByWire Simulations
 //  SPDX-License-Identifier: GPL-3.0
 
 import {
@@ -79,6 +79,7 @@ export class RadioButtonGroup extends DisplayComponent<RadioButtonGroupProps> {
     this.subs.push(
       this.props.valuesDisabled.sub((val) => {
         this.inputRefs.forEach((ref, index) => {
+          this.labelRefs[index].instance.setAttribute('data-cursor-target', `${!val[index]}`);
           if (val[index]) {
             ref.instance.setAttribute('disabled', 'disabled');
           } else {
@@ -119,6 +120,7 @@ export class RadioButtonGroup extends DisplayComponent<RadioButtonGroupProps> {
           <label
             ref={this.labelRefs[idx]}
             class="mfd-radio-button"
+            data-cursor-target
             htmlFor={`${this.props.idPrefix}_${idx}`}
             style={this.props.additionalVerticalSpacing ? `margin-top: ${this.props.additionalVerticalSpacing}px;` : ''}
             id={`${this.props.idPrefix}_label_${idx}`}

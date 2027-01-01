@@ -1,12 +1,13 @@
 // @ts-strict-ignore
-//  Copyright (c) 2024-2025 FlyByWire Simulations
+//  Copyright (c) 2024-2027 FlyByWire Simulations
 //  SPDX-License-Identifier: GPL-3.0
 
 import {
+  Animator,
   ComponentProps,
   DisplayComponent,
   FSComponent,
-  Subject,
+  MappedSubject,
   Subscribable,
   SubscribableUtils,
   Subscription,
@@ -21,9 +22,14 @@ export enum MouseCursorColor {
 interface MouseCursorProps extends ComponentProps {
   side: Subscribable<'CAPT' | 'FO'>;
   isDoubleScreenMfd?: boolean;
-  visible?: Subject<boolean>;
   color?: Subscribable<MouseCursorColor> | MouseCursorColor;
+  active?: Subscribable<boolean>;
 }
+
+const LOCATOR_RADII = [60, 50, 39, 18];
+const LOCATOR_STEP_MS = 150;
+
+const CANVAS_CENTRE = 63;
 
 export class MouseCursor extends DisplayComponent<MouseCursorProps> {
   private readonly subs: Subscription[] = [];
@@ -35,66 +41,108 @@ export class MouseCursor extends DisplayComponent<MouseCursorProps> {
     true,
   );
 
-  private readonly fillColor = this.color.map((c) => (c === MouseCursorColor.Magenta ? '#ff94ff' : '#ffff00'));
+  private readonly active: Subscribable<boolean> = SubscribableUtils.toSubscribable(this.props.active ?? true, true);
 
-  private readonly rotation = this.props.side.map((side) => `rotate(${side === 'FO' ? 90 : 0},40,40)`);
+  private readonly fillColor = MappedSubject.create(
+    ([color, active]) => {
+      if (!active) {
+        return '#e68000';
+      }
+      return color === MouseCursorColor.Magenta ? '#ff94ff' : '#ffff00';
+    },
+    this.color,
+    this.active,
+  );
 
-  private hideTimer: ReturnType<typeof setTimeout> | undefined = undefined;
+  private readonly activeVisibility = this.active.map((active) => (active ? 'inherit' : 'hidden'));
 
-  updatePosition(x: number, y: number) {
+  private readonly inactiveVisibility = this.active.map((active) => (active ? 'hidden' : 'inherit'));
+
+  private readonly rotation = this.props.side.map((side) => `rotate(${side === 'FO' ? 90 : 0})`);
+
+  private readonly locatorRadius = new Animator();
+
+  private readonly symbolVisibility = this.locatorRadius.value.map((r) => (r > 0 ? 'hidden' : 'inherit'));
+
+  private readonly locatorVisibility = this.locatorRadius.value.map((r) => (r > 0 ? 'visible' : 'hidden'));
+
+  moveTo(x: number, y: number) {
     if (this.divRef.instance.style.display !== 'block') {
       this.divRef.instance.style.display = 'block';
     }
 
-    const xOffset = this.props.side.get() === 'FO' && this.props.isDoubleScreenMfd ? x - 40 - 878 : x - 40;
+    const xOffset =
+      this.props.side.get() === 'FO' && this.props.isDoubleScreenMfd ? x - CANVAS_CENTRE - 878 : x - CANVAS_CENTRE;
     this.divRef.instance.style.left = `${xOffset}px`;
-    this.divRef.instance.style.top = `${y - 40}px`;
-
-    if (this.hideTimer) {
-      clearTimeout(this.hideTimer);
-    }
-    this.hideTimer = setTimeout(() => this.hide(), 5000);
-  }
-
-  show() {
-    this.divRef.instance.style.display = 'block';
-    this.hideTimer = setTimeout(() => this.hide(), 5000);
+    this.divRef.instance.style.top = `${y - CANVAS_CENTRE}px`;
   }
 
   hide() {
+    this.locatorRadius.set(0);
     this.divRef.instance.style.display = 'none';
+  }
 
-    if (this.hideTimer) {
-      clearTimeout(this.hideTimer);
-    }
+  locate() {
+    this.locatorRadius.set(LOCATOR_RADII[0]);
+    this.locatorRadius.start(
+      0,
+      LOCATOR_RADII.length * LOCATOR_STEP_MS,
+      (_start, _stop, progress) => LOCATOR_RADII[Math.floor(progress * LOCATOR_RADII.length)],
+    );
   }
 
   onAfterRender(node: VNode): void {
     super.onAfterRender(node);
 
-    if (this.props.visible) {
-      this.subs.push(this.props.visible.sub((vis) => (vis ? this.show() : this.hide()), true));
-    }
-
-    this.subs.push(this.fillColor, this.rotation);
+    this.subs.push(
+      this.fillColor,
+      this.activeVisibility,
+      this.inactiveVisibility,
+      this.rotation,
+      this.symbolVisibility,
+      this.locatorVisibility,
+    );
   }
 
   render(): VNode {
     return (
-      <div ref={this.divRef} class="mfd-mouse-cursor">
-        <svg width="80" height="80" xmlns="http://www.w3.org/2000/svg">
-          <g transform={this.rotation}>
-            <polyline points="0,0 40,35 80,0" style={{ fill: 'none', stroke: this.fillColor, 'stroke-width': '3' }} />
-            <line x1="40" y1="39" x2="40" y2="41" style={{ stroke: this.fillColor, 'stroke-width': '2' }} />
-            <line x1="39" y1="40" x2="41" y2="40" style={{ stroke: this.fillColor, 'stroke-width': '2' }} />
-            <polyline points="0,80 40,45 80,80" style={{ fill: 'none', stroke: this.fillColor, 'stroke-width': '3' }} />
+      <div ref={this.divRef} class="mfd-mouse-cursor" style="display: none">
+        <svg
+          width="126"
+          height="126"
+          viewBox="-63 -63 126 126"
+          xmlns="http://www.w3.org/2000/svg"
+          style={{ fill: 'none', stroke: this.fillColor }}
+        >
+          <g visibility={this.symbolVisibility}>
+            <g transform={this.rotation} style="stroke-width: 3; stroke-linejoin: round;">
+              <polyline points="-42,-54 0,-12 42,-54" />
+              <g visibility={this.activeVisibility} style="stroke-width: 1;">
+                <line x1="-3" y1="0" x2="3" y2="0" />
+                <line x1="0" y1="-3" x2="0" y2="3" />
+              </g>
+              <polyline points="-42,54 0,12 42,54" />
+            </g>
+            <g visibility={this.inactiveVisibility} style="stroke: #ff0000; stroke-width: 3;">
+              <circle cx="0" cy="0" r="15" />
+              <line x1="-10.5" y1="10.5" x2="10.5" y2="-10.5" />
+            </g>
           </g>
+          <circle
+            cx="0"
+            cy="0"
+            r={this.locatorRadius.value}
+            visibility={this.locatorVisibility}
+            style="stroke-width: 5;"
+          />
         </svg>
       </div>
     );
   }
 
   destroy(): void {
+    this.locatorRadius.stop();
+
     for (const s of this.subs) {
       s.destroy();
     }
