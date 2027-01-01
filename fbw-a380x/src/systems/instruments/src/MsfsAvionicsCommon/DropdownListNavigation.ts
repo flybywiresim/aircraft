@@ -111,7 +111,7 @@ export class DropdownListNavigation {
   public restoreHighlight(): void {
     if (this.isOpen.get()) {
       const { index, label } = this.lastHighlighted;
-      const labels = Array.from(this.optionElements, (option) => option.textContent);
+      const labels: (string | null)[] = Array.from(this.optionElements, (option) => option.textContent);
       const atOrBefore = labels.lastIndexOf(label, index); // A flight plan can contain the same waypoint twice.
       this.move(1, atOrBefore !== -1 ? atOrBefore : labels.indexOf(label));
     }
