@@ -78,9 +78,7 @@ export const formatWindPredictionMagnitude = (prediction: WindVector | TailwindC
 export const areWindEntriesTheSame = (one: WindEntry, two: WindEntry) =>
   MathUtils.isAboutEqual(one.altitude ?? 0, two.altitude ?? 0) && areWindVectorsTheSame(one.vector, two.vector);
 export const areWindVectorsTheSame = (one: WindVector | undefined, two: WindVector | undefined) =>
-  (one === undefined && two === undefined) ||
-  (one === undefined && two!.direction === undefined && two!.magnitude === undefined) ||
-  (two === undefined && one!.direction === undefined && one!.magnitude === undefined) ||
+  (isEmptyWindVector(one) && isEmptyWindVector(two)) ||
   (MathUtils.isAboutEqual(one?.direction!, two?.direction!) &&
     MathUtils.isAboutEqual(one?.magnitude!, two?.magnitude!));
 
@@ -133,3 +131,6 @@ export function isPartlyFilledWindVector(vector: WindVector) {
     (vector.direction === undefined && vector.magnitude !== undefined)
   );
 }
+
+export const isEmptyWindVector = (vector: WindVector | undefined) =>
+  vector == undefined || (vector.direction === undefined && vector.magnitude === undefined);

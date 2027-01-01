@@ -118,9 +118,7 @@ export class MfdFmsFplnEquiTimePoint extends FmsPage {
       ),
     );
     this.ref1Fix.set(etp.referenceFix1 ?? null);
-    this.ref1FixEnteredByPilot.set(etp.referenceFix1 !== undefined && etp.isReferenceFix1PilotEntered);
-    this.ref1WindDirection.set(etp.getWindToReferenceFix1().direction ?? null);
-    this.ref1WindSpeed.set(etp.getWindToReferenceFix1().magnitude ?? null);
+    this.ref1FixEnteredByPilot.set(etp.isReferenceFix1PilotEntered);
     this.etpToRef1Bearing.set(etp.etpBearingToReferenceFix1 ?? null);
     this.etpToRef1Distance.set(etp.etpDistanceToReferenceFix1 ?? null);
     this.etpToRef1Time.set(
@@ -137,9 +135,7 @@ export class MfdFmsFplnEquiTimePoint extends FmsPage {
       ),
     );
     this.ref2Fix.set(etp.referenceFix2 ?? null);
-    this.ref2FixEnteredByPilot.set(etp.referenceFix2 !== undefined && etp.isReferenceFix2PilotEntered);
-    this.ref2WindDirection.set(etp.getWindToReferenceFix2().direction ?? null);
-    this.ref2WindSpeed.set(etp.getWindToReferenceFix2().magnitude ?? null);
+    this.ref2FixEnteredByPilot.set(etp.isReferenceFix2PilotEntered);
     this.etpToRef2Bearing.set(etp.etpBearingToReferenceFix2 ?? null);
     this.etpToRef2Distance.set(etp.etpDistanceToReferenceFix2 ?? null);
     this.etpToRef2Time.set(
@@ -147,6 +143,17 @@ export class MfdFmsFplnEquiTimePoint extends FmsPage {
         etp.etpTimeToReferenceFix2 !== undefined ? etp.etpTimeToReferenceFix2 * 3600 : null,
       ),
     );
+    // Partial entries are not stored in the FMS (UI only) so we can't set it if the vector is empty.
+    const fix1Wind = etp.getWindToReferenceFix1();
+    if (isWindVectorComplete(fix1Wind)) {
+      this.ref1WindDirection.set(fix1Wind.direction ?? null);
+      this.ref1WindSpeed.set(fix1Wind.magnitude ?? null);
+    }
+    const fix2Wind = etp.getWindToReferenceFix2();
+    if (isWindVectorComplete(fix2Wind)) {
+      this.ref2WindDirection.set(fix2Wind.direction ?? null);
+      this.ref2WindSpeed.set(fix2Wind.magnitude ?? null);
+    }
     const etpData = etp.get();
     const flightplan = this.props.fmcService.master.flightPlanInterface.hasActive
       ? this.props.fmcService.master.flightPlanInterface.active
@@ -188,7 +195,7 @@ export class MfdFmsFplnEquiTimePoint extends FmsPage {
     if (fix !== null) {
       try {
         if (direction !== null && speed !== null) {
-          const windVector = createVectorFromMagnitudeAndDirection(direction, speed);
+          const windVector = createVectorFromMagnitudeAndDirection(speed, direction);
           if (number === 1) {
             await etp.setPilotEnteredWindToReferenceFix1(windVector);
           } else {
@@ -198,9 +205,21 @@ export class MfdFmsFplnEquiTimePoint extends FmsPage {
           // If wind vector was fully filled before and one of the values is now null, clear the wind vector, otherwise do nothing.
           if (isWindVectorComplete(windVector)) {
             if (number === 1) {
-              await etp.setPilotEnteredWindToReferenceFix1({ direction: undefined, magnitude: undefined });
+              await etp.setPilotEnteredWindToReferenceFix1(undefined);
+              this.ref1WindSpeed.set(null);
+              this.ref1WindDirection.set(null);
             } else {
-              await etp.setPilotEnteredWindToReferenceFix2({ direction: undefined, magnitude: undefined });
+              await etp.setPilotEnteredWindToReferenceFix2(undefined);
+              this.ref2WindSpeed.set(null);
+              this.ref2WindDirection.set(null);
+            }
+          } else {
+            if (number === 1) {
+              this.ref1WindSpeed.set(speed);
+              this.ref1WindDirection.set(direction);
+            } else {
+              this.ref2WindSpeed.set(speed);
+              this.ref2WindDirection.set(direction);
             }
           }
         }
