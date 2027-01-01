@@ -190,8 +190,7 @@ class IlsCaptureOverlay extends DisplayComponent<IlsCaptureOverlayProps> {
   onAfterRender(node: VNode): void {
     super.onAfterRender(node);
 
-    // The MMR outputs the localizer deviation at a rate of 20 Hz
-    const lagFilterSub = this.sub.on('realTime').atFrequency(20).handle(this.handleNavRadialError.bind(this), true);
+    const lagFilterSub = this.sub.on('realTime').handle(this.handleNavRadialError.bind(this), true);
 
     this.props.available.sub((hasLoc) => {
       if (hasLoc) {

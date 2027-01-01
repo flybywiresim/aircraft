@@ -81,8 +81,7 @@ export class GlideSlope extends DisplayComponent<GlideSlopeProps> {
   onAfterRender(node: VNode): void {
     super.onAfterRender(node);
 
-    // The MMR outputs the glideslope deviation at a rate of 20 Hz
-    const lagFilterSub = this.sub.on('realTime').atFrequency(20).handle(this.handleGsDeviation.bind(this), true);
+    const lagFilterSub = this.sub.on('realTime').handle(this.handleGsDeviation.bind(this), true);
 
     this.glideSlopeValid.sub((valid) => {
       if (valid) {

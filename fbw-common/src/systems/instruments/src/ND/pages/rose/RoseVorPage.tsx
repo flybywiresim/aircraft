@@ -208,9 +208,7 @@ class VorCaptureOverlay extends DisplayComponent<VorCaptureOverlayProps> {
   onAfterRender(node: VNode): void {
     super.onAfterRender(node);
 
-    // TODO figure out the correct update frequency here. We use 20 Hz because it's 20 Hz for the ILS deviations coming
-    // from the MMR
-    const lagFilterSub = this.sub.on('realTime').atFrequency(20).handle(this.handleNavRadialError.bind(this), true);
+    const lagFilterSub = this.sub.on('realTime').handle(this.handleNavRadialError.bind(this), true);
 
     this.props.vorAvailable.sub((hasLoc) => {
       if (hasLoc) {
