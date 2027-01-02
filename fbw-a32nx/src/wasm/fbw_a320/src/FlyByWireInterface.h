@@ -480,6 +480,9 @@ class FlyByWireInterface {
   std::unique_ptr<LocalVariable> idFacRudderTrimPos[2];
   std::unique_ptr<LocalVariable> idFacRudderTravelLimitReset[2];
 
+  std::unique_ptr<LocalVariable> idSpeedsVs;
+  std::unique_ptr<LocalVariable> idSpeedsVfeNext;
+
   std::unique_ptr<LocalVariable> idLeftAileronPosition;
   std::unique_ptr<LocalVariable> idRightAileronPosition;
   std::unique_ptr<LocalVariable> idLeftElevatorPosition;
@@ -703,6 +706,8 @@ class FlyByWireInterface {
   bool updateFcuShim();
 
   bool updateFac(double sampleTime, int facIndex);
+
+  void updateLegacySpeedVars();
 
   bool updateServoSolenoidStatus();
 

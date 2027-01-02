@@ -185,8 +185,12 @@ bool FlyByWireInterface::update(double sampleTime) {
     result &= updateSec(calculatedSampleTime, i);
   }
 
-  for (int i = 0; i < 2; i++) {
-    result &= updateFac(calculatedSampleTime, i);
+  // do not process FAC when active pause is on
+  if (!simConnectInterface.isSimInActivePause()) {
+    for (int i = 0; i < 2; i++) {
+      result &= updateFac(calculatedSampleTime, i);
+    }
+    updateLegacySpeedVars();
   }
 
   for (int i = 0; i < 2; i++) {
@@ -628,6 +632,11 @@ void FlyByWireInterface::setupLocalVariables() {
     idFacRudderTrimPos[i] = std::make_unique<LocalVariable>("A32NX_FAC_" + idString + "_RUDDER_TRIM_POS");
     idFacRudderTravelLimitReset[i] = std::make_unique<LocalVariable>("A32NX_FAC_" + idString + "_RTL_EMER_RESET");
   }
+
+  idSpeedsVs = std::make_unique<LocalVariable>("A32NX_SPEEDS_VS");
+  idSpeedsVfeNext = std::make_unique<LocalVariable>("A32NX_SPEEDS_VFEN");
+  idSpeedsVs->set(0);
+  idSpeedsVfeNext->set(0);
 
   for (int i = 0; i < 2; i++) {
     std::string aileronStringLeft = i == 0 ? "BLUE" : "GREEN";
@@ -2416,11 +2425,6 @@ bool FlyByWireInterface::updateFcuShim() {
 }
 
 bool FlyByWireInterface::updateFac(double sampleTime, int facIndex) {
-  // do not further process when active pause is on
-  if (simConnectInterface.isSimInActivePause()) {
-    return true;
-  }
-
   const int oppFacIndex = facIndex == 0 ? 1 : 0;
   SimData simData = simConnectInterface.getSimData();
   SimInputRudderTrim trimInput = simConnectInterface.getSimInputRudderTrim();
@@ -2532,6 +2536,20 @@ bool FlyByWireInterface::updateFac(double sampleTime, int facIndex) {
   idFacRudderTravelLimitReset[facIndex]->set(facsDiscreteOutputs[facIndex].rudder_travel_lim_emergency_reset);
 
   return true;
+}
+
+void FlyByWireInterface::updateLegacySpeedVars() {
+  for (int i = 0; i < 2; i++) {
+    const auto& bus = facsBusOutputs[i];
+    if (facsDiscreteOutputs[i].fac_healthy && !Arinc429Utils::isFw(bus.v_alpha_lim_kn)) {
+      idSpeedsVs->set(Arinc429Utils::isNo(bus.v_stall_kn) ? bus.v_stall_kn.Data : 0);
+      idSpeedsVfeNext->set(Arinc429Utils::isNo(bus.v_fe_next_kn) ? bus.v_fe_next_kn.Data : 0);
+      return;
+    }
+  }
+
+  idSpeedsVs->set(0);
+  idSpeedsVfeNext->set(0);
 }
 
 bool FlyByWireInterface::updateServoSolenoidStatus() {

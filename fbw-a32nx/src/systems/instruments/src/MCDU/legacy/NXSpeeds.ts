@@ -349,23 +349,6 @@ function _getdiffAngle(a: number, b: number) {
 }
 
 /**
- * Get next flaps index for vfeFS table
- * @param fi {number} current flaps index
- * @returns {number} vfeFS table index
- * @private
- */
-function _getVfeNIdx(fi) {
-  switch (fi) {
-    case 0:
-      return 4;
-    case 5:
-      return 1;
-    default:
-      return fi;
-  }
-}
-
-/**
  * Convert degrees Celsius into Kelvin
  * @param T {number} degrees Celsius
  * @returns {number} degrees Kelvin
@@ -450,17 +433,15 @@ function _getVmo() {
 
 export class NXSpeeds {
   private readonly cm = _correctMass(this.m);
-  public vs = vs[this.fPos][this.cm](this.m, this.gPos);
   public vls = (this.isTo ? vlsTo : vls)[this.fPos][this.cm](this.m, this.gPos);
   public readonly vapp = this.vls + _addWindComponent(this.wind);
   public readonly f = f[this.cm](this.m);
   public readonly s = s[this.cm](this.m);
   public gd = _computeGD(this.m);
   public readonly vmax = this.fPos === 0 ? _getVmo() : vfeFS[this.fPos - 1];
-  public readonly vfeN = this.fPos === 4 ? 0 : vfeFS[_getVfeNIdx(this.fPos)];
 
   /**
-   * Computes Vs, Vls, Vapp, F, S and GD
+   * Computes VLS, VAPP, F, S, GD and VMAX
    * @param m mass: gross weight in t
    * @param fPos flaps position
    * @param gPos landing gear position
@@ -476,7 +457,6 @@ export class NXSpeeds {
   ) {}
 
   compensateForMachEffect(alt: number) {
-    this.vs = _compensateForMachEffect(this.vs, alt);
     this.vls = _compensateForMachEffect(this.vls, alt);
     this.gd = _compensateForMachEffect(this.gd, alt);
   }

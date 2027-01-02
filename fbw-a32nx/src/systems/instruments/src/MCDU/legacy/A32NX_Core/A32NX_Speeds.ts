@@ -2,7 +2,7 @@ import { NXSpeeds } from '../NXSpeeds';
 import { FmgcFlightPhase } from '@shared/flightphase';
 
 /**
- * Calculates and shares Vs, Vls, F, S and GD.
+ * Calculates and shares VLS, F, S, GD and VMAX.
  */
 export class A32NX_Speeds {
   private lastGw = 50;
