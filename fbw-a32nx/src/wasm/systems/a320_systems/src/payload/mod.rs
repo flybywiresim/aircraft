@@ -308,6 +308,11 @@ impl A320Payload {
     fn sound_pax_ambience_playing(&self) -> bool {
         self.payload_manager.sound_pax_ambience_playing()
     }
+
+    #[cfg(test)]
+    fn sound_announcements_active(&self) -> bool {
+        self.payload_manager.sound_announcements_active()
+    }
 }
 
 impl NumberOfPassengers for A320Payload {
