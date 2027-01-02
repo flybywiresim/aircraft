@@ -55,7 +55,7 @@ export class Footer extends LifecycleComponent<FooterProps> {
       <div class={{ 'mfd-footer': true, fixed: this.props.positionFixed ?? false, legacy: !this.props.positionFixed }}>
         <Button
           buttonStyle={`width: 100px; ${
-            this.props.positionFixed ? 'height= 60px; position:absolute; left: 4.5px; top: 1px;' : ''
+            this.props.positionFixed ? 'height: 60px; position:absolute; left: 4.5px; top: 1px;' : ''
           }`}
           label={<span style="white-space: pre">{this.buttonText}</span>}
           onClick={() => {
