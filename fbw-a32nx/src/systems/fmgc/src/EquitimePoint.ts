@@ -115,13 +115,16 @@ export class EquitimePoint {
     const { managedCruiseSpeed, managedCruiseSpeedMach } =
       this.guidanceController.verticalProfileComputationParametersObserver.get();
     const time = this.clock.get();
-
     // Reset FIX data and ETP if the airport has changed. e.g. flpln revisions.
-    if (this.originAirport != origin) {
+    const originChanged = this.originAirport != origin;
+    const destChanged = this.destinationAirport != dest;
+    if (originChanged) {
       this.onFixChange(1);
-    } else if (this.destinationAirport != dest) {
+    }
+    if (destChanged) {
       this.onFixChange(2);
-    } else {
+    }
+    if (!originChanged && !destChanged) {
       if (!ref1 || !ref2 || !ppos || !plan || !this.geometry || !cruiseLevel || !predictions?.isReadyToDisplay) {
         this.reset(false, time, NoEtpReason.NO_DATA);
         this.resetPposTimeToRef(undefined);
