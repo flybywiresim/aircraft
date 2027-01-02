@@ -1,4 +1,4 @@
-// Copyright (c) 2026 FlyByWire Simulations
+// Copyright (c) 2026-2027 FlyByWire Simulations
 //
 // SPDX-License-Identifier: GPL-3.0
 import { FmsPage } from '../../../common/FmsPage';
@@ -24,6 +24,7 @@ import { FmsError } from '@fmgc/FmsError';
 import { ReturnButtonFooter } from '../../../common/ReturnButtonFooter';
 import { Footer } from '../../../common/Footer';
 import { NoEtpReason } from '@fmgc/EquitimePoint';
+import { isLeg } from '@fmgc/flightplanning/legs/FlightPlanLeg';
 
 enum EtpMessage {
   NO_ETP = 'ETP NOT FOUND',
@@ -159,9 +160,8 @@ export class MfdFmsFplnEquiTimePoint extends FmsPage {
       ? this.props.fmcService.master.flightPlanInterface.active
       : null;
     this.etpComputed.set(etpData !== undefined);
-    this.etpWaypointIdent.set(
-      (etpData !== undefined && flightplan ? flightplan.legElementAt(etpData[2]).ident : '-------') + '/',
-    );
+    const fix = etpData !== undefined && flightplan ? flightplan.maybeElementAt(etpData[2]) : undefined;
+    this.etpWaypointIdent.set((isLeg(fix) ? fix.ident : '-------') + '/');
     this.etpWaypointDistance.set(etpData !== undefined ? (-etpData[1]).toFixed(1) + '\xa0NM' : '-----.-');
     this.etpMessage.set(MfdFmsFplnEquiTimePoint.noEtpReasonToEtpMessage(etp.getNoEtpReason().get()));
   }
