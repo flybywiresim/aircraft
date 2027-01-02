@@ -35,6 +35,7 @@ import {
   NXDataStore,
   NXLogicPulseNode,
   RegisteredSimVar,
+  TimeFormatters,
   Units,
   UpdateThrottler,
   VerticalPathCheckpoint,
@@ -80,11 +81,12 @@ import { formatWindRequest } from '@fmgc/flightplanning/uplink/WindUplinkUtilts'
 import { FmsToDatalinkSubsystemEvents } from '../../../../shared/src/publishers/A380XFmsAtcBusPublisher';
 import { FlightPlanOperationEvents } from '@fmgc/events/FlightPlanOperationEvents';
 import { FlightPlanEvents } from '@fmgc/flightplanning/sync/FlightPlanEvents';
+import { EquitimePoint } from '@fmgc/EquitimePoint';
 
 export interface FmsErrorMessage {
   message: McduMessage;
   messageText: string;
-  backgroundColor: 'white' | 'amber' | 'cyan'; // Whether the message should be colored.
+  backgroundAmber?: boolean; // Whether the message should be colored as amber, otherwise as white.
   cleared: boolean; // If message has been cleared from footer
   isResolvedOverride: () => boolean;
   onClearOverride: () => void;
@@ -380,6 +382,7 @@ export class FlightManagementComputer implements FmcInterface {
       this.efisInterfaces,
       a380EfisRangeSettings,
       A380AircraftConfig,
+      this.#navigation,
     );
     this.efisSymbolsLeft = new EfisSymbols(
       this.bus,
@@ -952,10 +955,8 @@ export class FlightManagementComputer implements FmcInterface {
       this.addMessageToQueue(NXFictionalMessages.noNavigraphUser, undefined, undefined);
       throw new Error('No Navigraph username provided');
     }
-
-    this.simBriefOfp = await SimBriefUplinkAdapter.downloadOfpForUserID(navigraphUsername, overrideSimBriefUserID);
-
     try {
+      this.simBriefOfp = await SimBriefUplinkAdapter.downloadOfpForUserID(navigraphUsername, overrideSimBriefUserID);
       this.cpnyFplnRequestedForPlan.set(intoPlan);
       await SimBriefUplinkAdapter.uplinkFlightPlanFromSimbrief(
         this,
@@ -1378,7 +1379,7 @@ export class FlightManagementComputer implements FmcInterface {
     const msg: FmsErrorMessage = {
       message: _message,
       messageText: details ? message.text.concat('\n').concat(details) : message.text,
-      backgroundColor: message.isAmber ? 'amber' : 'white',
+      backgroundAmber: message.isAmber,
       cleared: false,
       onClearOverride: isTypeIIMessage(message) ? message.onClear : () => {},
       isResolvedOverride: isTypeIIMessage(message) ? message.isResolved : () => false,
@@ -2236,5 +2237,46 @@ export class FlightManagementComputer implements FmcInterface {
       active.pendingWindUplink.onUplinkAborted();
       this.windUplinkRecievedActive.set(false);
     }
+  }
+
+  formatEta(secondsFromPresent: number | null, forPlan = FlightPlanIndex.Active): string {
+    if (secondsFromPresent === null) {
+      return '--:--';
+    }
+    const phase = this.flightPhase.get();
+    const plan = this.flightPlanInterface.has(forPlan) ? this.flightPlanInterface.get(forPlan) : null;
+    let time: number | null = null;
+    if (plan?.isActiveOrCopiedFromActive() && phase > FmgcFlightPhase.Preflight && phase < FmgcFlightPhase.Done) {
+      time = this.acInterface.getTime();
+    } else {
+      const ett = plan ? plan.performanceData.estimatedTakeoffTime.get() : null;
+      if (ett !== null) {
+        time = plan?.performanceData.estimatedTakeoffTimeExpired.get() ? this.acInterface.getTime() : ett;
+      }
+    }
+    if (time !== null) {
+      return TimeFormatters.milisecondsTohhmm(time + secondsFromPresent * 1000, true);
+    } else {
+      return TimeFormatters.secondsTohhmm(secondsFromPresent, true);
+    }
+  }
+
+  getTimePredictionHeader(forPlan = FlightPlanIndex.Active): 'UTC' | 'TIME' {
+    const phase = this.flightPhase.get();
+    const plan = this.flightPlanInterface.has(forPlan) ? this.flightPlanInterface.get(forPlan) : null;
+    const ett = plan?.performanceData.estimatedTakeoffTime.get() ?? null;
+    if (
+      (plan?.isActiveOrCopiedFromActive() && phase > FmgcFlightPhase.Preflight && phase < FmgcFlightPhase.Done) ||
+      ett !== null
+    ) {
+      //TODO check for valid clock signal
+      return 'UTC';
+    } else {
+      return 'TIME';
+    }
+  }
+
+  public getEquitimePoint(): EquitimePoint {
+    return this.guidanceController.equitimePoint;
   }
 }
