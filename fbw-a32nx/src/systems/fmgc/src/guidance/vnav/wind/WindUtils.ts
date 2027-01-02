@@ -84,8 +84,16 @@ export class WindUtils {
       v0.magnitude === undefined || v1.magnitude === undefined ? v0.magnitude ?? v1.magnitude : undefined;
     return copyWindVector(
       {
-        direction: vectorDirectionToUse ?? WindUtils.interpolateDirection(x, x0, x1, v0.direction!, v1.direction!),
-        magnitude: vectorMagnitudeToUse ?? MathUtils.interpolate(x, x0, x1, v0.magnitude!, v1.magnitude!),
+        direction:
+          vectorDirectionToUse ??
+          (v0.direction !== undefined && v1.direction !== undefined
+            ? WindUtils.interpolateDirection(x, x0, x1, v0.direction, v1.direction)
+            : undefined),
+        magnitude:
+          vectorMagnitudeToUse ??
+          (v0.magnitude !== undefined && v1.magnitude !== undefined
+            ? MathUtils.interpolate(x, x0, x1, v0.magnitude, v1.magnitude!)
+            : undefined),
       },
       out,
     );

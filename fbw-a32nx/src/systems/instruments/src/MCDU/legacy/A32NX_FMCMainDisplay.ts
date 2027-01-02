@@ -826,6 +826,7 @@ export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInte
     if (this.fmsUpdateThrottler.canUpdate(deltaTime) !== -1) {
       this.checkSpeedLimit();
       this.navigation.update(deltaTime);
+      this.getGW();
       this.checkGWParams();
       this.toSpeedsChecks();
       this.thrustReductionAccelerationChecks();
