@@ -1,4 +1,4 @@
-// Copyright (c) 2026 FlyByWire Simulations
+// Copyright (c) 2026-2027 FlyByWire Simulations
 //
 // SPDX-License-Identifier: GPL-3.0
 import { MathUtils } from '@flybywiresim/fbw-sdk';
@@ -79,8 +79,8 @@ export const areWindEntriesTheSame = (one: WindEntry, two: WindEntry) =>
   MathUtils.isAboutEqual(one.altitude ?? 0, two.altitude ?? 0) && areWindVectorsTheSame(one.vector, two.vector);
 export const areWindVectorsTheSame = (one: WindVector | undefined, two: WindVector | undefined) =>
   (isEmptyWindVector(one) && isEmptyWindVector(two)) ||
-  (MathUtils.isAboutEqual(one?.direction!, two?.direction!) &&
-    MathUtils.isAboutEqual(one?.magnitude!, two?.magnitude!));
+  (areNumbersAboutEqualWithUndefined(one?.direction, two?.direction) &&
+    areNumbersAboutEqualWithUndefined(one?.magnitude, two?.magnitude));
 
 export function cloneWindVector(source: WindVector): WindVector {
   return {
@@ -134,3 +134,6 @@ export function isPartlyFilledWindVector(vector: WindVector) {
 
 export const isEmptyWindVector = (vector: WindVector | undefined) =>
   vector == undefined || (vector.direction === undefined && vector.magnitude === undefined);
+
+export const areNumbersAboutEqualWithUndefined = (a: number | undefined, b: number | undefined) =>
+  (a === undefined && b === undefined) || (a !== undefined && b !== undefined && MathUtils.isAboutEqual(a, b));
