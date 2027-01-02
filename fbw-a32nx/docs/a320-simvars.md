@@ -297,6 +297,10 @@
     - Bool
     - True when the FWC decides that flight phase inhibits should be overridden (and ignored)
 
+- A32NX_SPEEDS_VS
+    - Number (Knots)
+    - 1g stall speed from the FAC selected by the captain's PFD. Zero when unavailable.
+
 - A32NX_SPEEDS_VLS
     - Number
     - Current config minimum selectable speed
@@ -314,6 +318,11 @@
     - Number
     - Green Dot speed (clean config or O)
     - is mach corrected
+
+- A32NX_SPEEDS_VFEN
+    - Number (Knots)
+    - Maximum speed for the next flap configuration from the FAC selected by the captain's PFD.
+    - Zero when unavailable, including in CONF FULL or above 15,000 ft pressure altitude.
 
 - A32NX_FM_LANDING_CONF3
     - Bool
